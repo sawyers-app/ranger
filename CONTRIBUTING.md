@@ -121,7 +121,7 @@ dev/bump --all             # bump everything it can
 
 `dev/bump` looks up the newest release (GitHub apps through the "latest release"
 API; `GITHUB_TOKEN` is used if set, to avoid rate limits, and never printed;
-w1hkj.org and whitemesa.net apps through their web folder listing), downloads
+w1hkj.org, whitemesa.net and commstat.app apps through their folder listing or download page), downloads
 the new file to compute its SHA-256, and rewrites **only `ver` and `sha256`**
 (`url` keeps its `{ver}`). It refuses to change anything if the download fails or the
 result does not pass the lint. It skips, and says why, anything it cannot follow
@@ -170,8 +170,16 @@ dev/check-links --quick    # addresses only
 
 It also runs the catalog lint and checks that the generated parts of `README.md`
 (Easy Install list, command table) are current. `.github/workflows/links.yml` runs
-it every week (and on demand) on Ubuntu 24.04 and opens or updates **one** issue
-when something fails. Fix with `dev/bump <id>`, or by hand if the author moved the file.
+it every day (and on demand) on Ubuntu 24.04 and opens or updates **one** issue
+when something fails. The same run then calls `dev/fix-links`, tests the result (lint,
+unit, and a real install of the changed apps in the Mint container) and opens or updates
+**one** pull request from `bot/link-fixes`. It never merges. Read the diff; when it says a
+file was replaced under the same version number, check with the author first, because a
+tampered file looks the same. What it cannot fix: `dev/bump <id>` (`--rehash` for a file
+replaced under the same version), or by hand if the author moved the file.
+
+The pull request needs Settings > Actions > General > "Allow GitHub Actions to create and
+approve pull requests". With that off, the bot comments a link on the issue instead.
 
 ## The trust model (what every download is checked against)
 

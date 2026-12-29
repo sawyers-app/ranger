@@ -5,11 +5,14 @@
 #                            ver= and sha256= for that one app, print the diff
 #   dev/bump --all           the same for every app that can be checked
 #   dev/bump --all --report  only list apps that have a newer release; changes nothing
+#   dev/bump --rehash <id>   also accept a file the author replaced under the SAME version
+#                            (rewrites sha256= only). A tampered file looks the same: ask
+#                            the author, or compare the contents, before you commit it
 #   dev/bump -v ...          also say why an app was skipped
 #
 # Where it looks: GitHub apps use the "latest release" API (GITHUB_TOKEN is used
-# if set, to avoid rate limits); w1hkj.org and whitemesa.net apps use the web
-# folder listing. Anything else must be bumped by hand (see CONTRIBUTING.md).
+# if set, to avoid rate limits); w1hkj.org, whitemesa.net and commstat.app
+# apps use the web folder listing or download page. Anything else must be bumped by hand (see CONTRIBUTING.md).
 # Only ver and sha256 are rewritten; url keeps its {ver} placeholder. Files are
 # only downloaded and hashed, never run. Exit: 0 ok, 1 a problem, 2 bad usage.
 set -Eeuo pipefail
@@ -18,7 +21,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 usage() {
   cat >&2 <<U
-Usage: dev/bump <app-id>
+Usage: dev/bump [--rehash] <app-id>
        dev/bump --all [--report]
 Options: -v  say why an app was skipped
 U
@@ -27,12 +30,14 @@ U
 
 VERBOSE=0
 REPORT=0
+REHASH=0
 ALL=0
 ID=""
 for a in "$@"; do
   case "$a" in
     --all) ALL=1 ;;
     --report) REPORT=1 ;;
+    --rehash) REHASH=1 ;;
     -v) VERBOSE=1 ;;
     -h|--help) usage ;;
     -*) printf 'Unknown option: %s\n' "$a" >&2; usage ;;
@@ -40,6 +45,7 @@ for a in "$@"; do
   esac
 done
 if [ "$ALL" -eq 1 ] && [ -n "$ID" ]; then usage; fi
+if [ "$REHASH" -eq 1 ] && [ -z "$ID" ]; then usage; fi
 if [ "$ALL" -eq 0 ] && [ -z "$ID" ]; then usage; fi
 if [ "$REPORT" -eq 1 ] && [ "$ALL" -eq 0 ]; then VERBOSE=1; fi
 if [ -n "$ID" ]; then VERBOSE=1; fi
@@ -78,7 +84,8 @@ latest_github() {
 
 # latest_listing <url-template>: newest version named on the author's site.
 # w1hkj.org: the web folder listing. whitemesa.net forbids folder listings, so its
-# product page (https://www.whitemesa.net/<name>/<name>.html) is read instead.
+# product page (https://www.whitemesa.net/<name>/<name>.html) is read instead, and for
+# commstat.app its downloads page. A version may end in one letter (flrig 2.0.13a).
 latest_listing() {
   local tmpl="$1" dir file page re best="" name v seg html
   dir="${tmpl%/*}/"; file="${tmpl##*/}"
@@ -89,8 +96,9 @@ latest_listing() {
     https://www.whitemesa.net/*)
       seg="${tmpl#https://www.whitemesa.net/}"; seg="${seg%%/*}"
       page="https://www.whitemesa.net/$seg/$seg.html" ;;
+    https://commstat.app/*) page="https://commstat.app/downloads.php" ;;
   esac
-  re="$(printf '%s' "$PRE" | sed 's#[][\.*^$+?(){}|/]#\\&#g')[0-9]+(\.[0-9]+)*$(printf '%s' "$SUF" | sed 's#[][\.*^$+?(){}|/]#\\&#g')"
+  re="$(printf '%s' "$PRE" | sed 's#[][\.*^$+?(){}|/]#\\&#g')[0-9]+(\.[0-9]+)*[a-z]?$(printf '%s' "$SUF" | sed 's#[][\.*^$+?(){}|/]#\\&#g')"
   html="$(dev_http_get "$page")" || return 1
   while IFS= read -r name; do
     v="${name#"$PRE"}"; v="${v%"$SUF"}"
@@ -147,7 +155,7 @@ bump_one() {
 
   case "$tmpl" in
     https://github.com/*) newv="$(latest_github "$tmpl")" || rc=$? ;;
-    https://www.w1hkj.org/*|https://www.whitemesa.net/*) newv="$(latest_listing "$tmpl")" || rc=$? ;;
+    https://www.w1hkj.org/*|https://www.whitemesa.net/*|https://commstat.app/*) newv="$(latest_listing "$tmpl")" || rc=$? ;;
     *) say_skip "$id" "no automatic source for this website: bump by hand."; return 0 ;;
   esac
   if [ "$rc" -eq 3 ]; then say_skip "$id" "${newv:-its address has no version tag we can follow: bump by hand.}"; return 0; fi
@@ -159,11 +167,11 @@ bump_one() {
     printf "%s: the newest version '%s' has unusual characters, so it was not used. Bump by hand.\n" "$id" "$newv" >&2
     return 1
   fi
-  if [ "$newv" = "$cur" ]; then
+  if [ "$newv" = "$cur" ] && [ "$REHASH" -eq 0 ]; then
     printf '%s: up to date (%s)\n' "$id" "$cur"
     return 0
   fi
-  if [ "$(printf '%s\n%s\n' "$cur" "$newv" | sort -V | tail -n 1)" = "$cur" ]; then
+  if [ "$newv" != "$cur" ] && [ "$(printf '%s\n%s\n' "$cur" "$newv" | sort -V | tail -n 1)" = "$cur" ]; then
     printf '%s: up to date (pinned %s is newer than the latest release %s)\n' "$id" "$cur" "$newv"
     return 0
   fi
@@ -176,6 +184,10 @@ bump_one() {
   if ! sha="$(dev_sha_of_url "$url")"; then
     printf "%s: could not download %s to compute its checksum, so apps.sh was not changed.\n" "$id" "$url" >&2
     return 1
+  fi
+  if [ "$sha" = "$oldsha" ]; then
+    printf '%s: up to date (%s, checksum unchanged)\n' "$id" "$cur"
+    return 0
   fi
   # The temp file lives beside apps.sh so the final mv is atomic: apps.sh is never truncated.
   if ! tmpfile="$(mktemp "$DEV_CATALOG.XXXXXX")"; then

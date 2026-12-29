@@ -211,6 +211,64 @@ app meshy \\\
   [[ "$output" == *"by hand"* ]]
 }
 
+@test "bump: a version ending in one letter is found in a folder listing" {
+  serve_upstream
+  web_put "https://www.w1hkj.org/files/tarthing/" '<a href="tarthing-4.3.0a.tar.gz">x</a>'
+  web_put "https://www.w1hkj.org/files/tarthing/tarthing-4.3.0a.tar.gz" 'tarthing-4.3.0a'
+  run -0 "$REPO_ROOT/dev/bump" tarthing
+  grep -q "ver=4.3.0a bin=tarthing" "$XX_CATALOG"
+}
+
+@test "bump: a commstat.app app is followed through its downloads page" {
+  serve_upstream
+  sed -i 's#https://www.w1hkj.org/files/tarthing/tarthing-{ver}.tar.gz#https://commstat.app/downloads/tarthing-{ver}.zip#' "$XX_CATALOG"
+  web_put "https://commstat.app/downloads.php" '<a href="downloads/tarthing-5.1.zip">TarThing-5.1.zip</a>'
+  web_put "https://commstat.app/downloads/tarthing-5.1.zip" 'tarthing-5.1'
+  run -0 "$REPO_ROOT/dev/bump" tarthing
+  grep -q "ver=5.1 bin=tarthing" "$XX_CATALOG"
+}
+
+@test "bump: a file replaced under the same version is only accepted with --rehash" {
+  serve_upstream
+  web_put "https://api.github.com/repos/acme/widget/releases/latest" '{"tag_name": "v2.3.1"}'
+  web_put "https://github.com/acme/widget/releases/download/v2.3.1/widget_2.3.1_amd64.deb" 'replaced'
+  run -0 "$REPO_ROOT/dev/bump" widget
+  grep -q "sha256=$OLD_SHA" <(sed -n '/^app widget/,/^$/p' "$XX_CATALOG")
+  run -0 "$REPO_ROOT/dev/bump" --rehash widget
+  grep -q "ver=2.3.1 pkg=widget" "$XX_CATALOG"
+  grep -q "sha256=$(printf replaced | sha256sum | cut -d' ' -f1)" <(sed -n '/^app widget/,/^$/p' "$XX_CATALOG")
+  run -2 "$REPO_ROOT/dev/bump" --rehash --all
+}
+
+# ---------------------------------------------------------------- fix-links
+
+fix_links() { XX_TESTS_DIR="$BATS_TEST_TMPDIR/tree" "$REPO_ROOT/dev/fix-links" "$BATS_TEST_TMPDIR/report" "$BATS_TEST_TMPDIR/summary"; }
+
+@test "fix-links: a vanished file is bumped, its test pins follow, and what it cannot fix is listed" {
+  serve_upstream
+  mkdir -p "$BATS_TEST_TMPDIR/tree/tests/unit" "$BATS_TEST_TMPDIR/tree/addons"
+  printf '%s\n' '[ "$(cat_get tarthing ver)" = 4.2.13 ]' '[ "$(cat_get widget ver)" = 4.2.13 ]' > "$BATS_TEST_TMPDIR/tree/tests/unit/x.bats"
+  printf '%s\n' 'ok   widget  fine' 'FAIL tarthing         gone' 'FAIL nightly          gone' 'FAIL README.md        stale' > "$BATS_TEST_TMPDIR/report"
+  run --separate-stderr -0 fix_links
+  [ "$output" = tarthing ]
+  grep -q "ver=4.3.0 bin=tarthing" "$XX_CATALOG"
+  grep -q "ver=2.3.1 pkg=widget" "$XX_CATALOG"
+  [ "$(cat "$BATS_TEST_TMPDIR/tree/tests/unit/x.bats")" = "$(printf '%s\n' '[ "$(cat_get tarthing ver)" = 4.3.0 ]' '[ "$(cat_get widget ver)" = 4.2.13 ]')" ]
+  grep -q '\*\*tarthing\*\*: 4.2.13 -> 4.3.0' "$BATS_TEST_TMPDIR/summary"
+  grep -q '\*\*nightly\*\*: not fixed' "$BATS_TEST_TMPDIR/summary"
+  run -1 grep -q 'README' "$BATS_TEST_TMPDIR/summary"
+}
+
+@test "fix-links: a file replaced under the same version comes with a warning" {
+  serve_upstream
+  web_put "https://api.github.com/repos/acme/widget/releases/latest" '{"tag_name": "v2.3.1"}'
+  web_put "https://github.com/acme/widget/releases/download/v2.3.1/widget_2.3.1_amd64.deb" 'replaced'
+  "$REPO_ROOT/dev/check-links" > "$BATS_TEST_TMPDIR/report" || true
+  run --separate-stderr -0 fix_links
+  [ "$output" = widget ]
+  grep -q 'replaced under the same version number' "$BATS_TEST_TMPDIR/summary"
+}
+
 # ---------------------------------------------------------------- new-app
 
 new_app_input() { # id name cat platform easy method desc source ver url pkg bin deps note
@@ -327,11 +385,13 @@ new_app_input() { # id name cat platform easy method desc source ver url pkg bin
 
 # ---------------------------------------------------------------- links workflow
 
-@test "links.yml: weekly + manual, minimal permissions, ubuntu-24.04, actions pinned by commit SHA" {
+@test "links.yml: daily + manual, minimal permissions, ubuntu-24.04, actions pinned by commit SHA" {
   wf="$REPO_ROOT/.github/workflows/links.yml"
-  grep -q 'cron:' "$wf"
+  grep -q 'cron: "17 6 \* \* \*"' "$wf"
   grep -q 'workflow_dispatch' "$wf"
   grep -q 'runs-on: ubuntu-24.04' "$wf"
+  # the job that runs downloaded software can only read
+  run -1 grep -q ': write' <(sed -n '/^  fix:/,/^  propose:/p' "$wf")
   grep -q 'issues: write' "$wf"
   grep -q 'contents: read' "$wf"
   grep -q 'dev/check-links' "$wf"

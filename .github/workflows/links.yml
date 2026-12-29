@@ -1,14 +1,20 @@
-# Weekly link check: every download address in apps.sh must still answer, and every
-# pinned file must still match its SHA-256. On failure, opens (or updates) ONE issue.
+# Daily link check: every download address in apps.sh must still answer, and every
+# pinned file must still match its SHA-256. On failure it opens (or updates) ONE issue,
+# then tries to fix it: dev/fix-links looks up the new versions, the fix is tested by
+# really installing the apps in a Linux Mint container, and ONE pull request (branch
+# bot/link-fixes) is opened. Nothing is ever merged by itself.
+#
+# The jobs are split on purpose: "fix" runs downloaded software, so its token can only
+# read; "propose" can write, and only applies the patch, which was made before any
+# downloaded software ran.
 name: Check download links
 
 on:
   schedule:
-    - cron: "17 6 * * 1" # Mondays, 06:17 UTC
+    - cron: "17 6 * * *" # every day, 06:17 UTC
   workflow_dispatch:
 
 permissions:
-  issues: write
   contents: read
 
 concurrency:
@@ -19,6 +25,12 @@ jobs:
   links:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      status: ${{ steps.check.outputs.status }}
+      report: ${{ steps.check.outputs.report }}
     steps:
       # actions/checkout v4.2.2
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -32,6 +44,7 @@ jobs:
           status=0
           dev/check-links 2>&1 | tee link-report.txt || status=$?
           echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "report=$(grep '^FAIL ' link-report.txt | base64 -w0)" >> "$GITHUB_OUTPUT"
           exit 0
 
       - name: Open or update the issue when something is broken
@@ -44,19 +57,19 @@ jobs:
           set -euo pipefail
           title="Broken or changed download links"
           {
-            echo "The weekly link check found problems (run: $RUN_URL)."
+            echo "The daily link check found problems (latest run: $RUN_URL)."
             echo
-            echo "Fix each one with \`dev/bump <id>\`, or edit \`apps.sh\` by hand. See CONTRIBUTING.md."
+            echo "The same run tries to fix them and proposes a pull request. What it cannot fix: \`dev/bump <id>\`, or edit \`apps.sh\` by hand. See CONTRIBUTING.md."
             echo
             echo '~~~~'
             tail -n 150 link-report.txt
             echo '~~~~'
           } > issue-body.md
-          gh label create link-check --color D93F0B --description "Weekly link check" --force
+          gh label create link-check --color D93F0B --description "Daily link check" --force
           number="$(gh issue list --state open --label link-check --json number --jq '.[0].number // empty')"
+          # An open issue is only edited: a comment every day would be noise.
           if [ -n "$number" ]; then
             gh issue edit "$number" --title "$title" --body-file issue-body.md
-            gh issue comment "$number" --body "Still failing in $RUN_URL"
           else
             gh issue create --title "$title" --label link-check --body-file issue-body.md
           fi
@@ -64,3 +77,152 @@ jobs:
       - name: Fail the run so it shows red
         if: steps.check.outputs.status != '0'
         run: exit 1
+
+  fix:
+    needs: links
+    if: ${{ !cancelled() && needs.links.outputs.status != '' && needs.links.outputs.status != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      ids: ${{ steps.fix.outputs.ids }}
+      patch: ${{ steps.fix.outputs.patch }}
+      summary: ${{ steps.fix.outputs.summary }}
+      lint: ${{ steps.lint.outcome }}
+      unit: ${{ steps.unit.outcome }}
+      smoke: ${{ steps.smoke.outcome }}
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Look up new versions and checksums
+        id: fix
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPORT: ${{ needs.links.outputs.report }}
+        run: |
+          set -euo pipefail
+          tmp="$RUNNER_TEMP"
+          printf '%s' "$REPORT" | base64 -d > "$tmp/report.txt"
+          dev/fix-links "$tmp/report.txt" "$tmp/summary.md" > "$tmp/ids.txt"
+          cat "$tmp/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          ids="$(tr '\n' ' ' < "$tmp/ids.txt")"
+          # Already proposed and unchanged since: do not build it all again every day.
+          if [ -n "$ids" ] && git fetch --quiet --depth=1 origin bot/link-fixes 2>/dev/null \
+            && git diff --quiet FETCH_HEAD -- apps.sh; then
+            echo "The same fix is already waiting on bot/link-fixes." >> "$GITHUB_STEP_SUMMARY"
+            ids=""
+          fi
+          {
+            echo "ids=${ids% }"
+            echo "patch=$(git diff --binary | base64 -w0)"
+            echo "summary=$(base64 -w0 < "$tmp/summary.md")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Lint
+        id: lint
+        if: steps.fix.outputs.ids != ''
+        continue-on-error: true
+        run: tests/run.sh lint
+
+      - name: Unit tests
+        id: unit
+        if: steps.fix.outputs.ids != ''
+        continue-on-error: true
+        run: tests/run.sh unit
+
+      - name: Really install the changed apps in a Linux Mint container
+        id: smoke
+        if: steps.fix.outputs.ids != ''
+        continue-on-error: true
+        env:
+          IDS: ${{ steps.fix.outputs.ids }}
+        run: |
+          read -ra ids <<< "$IDS"
+          tests/run.sh smoke "${ids[@]}"
+
+  propose:
+    needs: fix
+    if: ${{ !cancelled() && needs.fix.result == 'success' && needs.fix.outputs.ids != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push the fix and open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          IDS: ${{ needs.fix.outputs.ids }}
+          PATCH: ${{ needs.fix.outputs.patch }}
+          SUMMARY: ${{ needs.fix.outputs.summary }}
+          LINT: ${{ needs.fix.outputs.lint }}
+          UNIT: ${{ needs.fix.outputs.unit }}
+          SMOKE: ${{ needs.fix.outputs.smoke }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          branch=bot/link-fixes
+          bot="github-actions[bot]"
+          tmp="$RUNNER_TEMP"
+          printf '%s' "$PATCH" | base64 -d > "$tmp/fix.patch"
+          # The patch may only touch the catalog and the tests that name its versions.
+          if git apply --numstat "$tmp/fix.patch" | cut -f3 | grep -vE '^(apps\.sh|tests/unit/[a-z0-9-]+\.bats|addons/[a-z0-9-]+/(catalog\.sh|tests/[a-z0-9-]+\.bats))$'; then
+            echo "The patch touches other files (above); not used." >&2
+            exit 1
+          fi
+          # Never overwrite commits a person added to the branch.
+          if git fetch --quiet origin "$branch" 2>/dev/null \
+            && git log --format=%an "origin/main..FETCH_HEAD" | grep -vxF "$bot"; then
+            echo "$branch has commits by someone else (above); left alone." >&2
+            exit 1
+          fi
+          git config user.name "$bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -B "$branch"
+          git apply --index "$tmp/fix.patch"
+          title="fix(apps): update broken downloads: $IDS"
+          git commit -q -m "$title"
+          gh auth setup-git
+          git push -q --force origin "$branch"
+          {
+            echo "The daily link check found broken or changed downloads. Proposed fix:"
+            echo
+            printf '%s' "$SUMMARY" | base64 -d
+            echo
+            echo "| Test | Result |"
+            echo "|---|---|"
+            echo "| Lint | $LINT |"
+            echo "| Unit tests | $UNIT |"
+            echo "| Real install in a Linux Mint container | $SMOKE |"
+            echo
+            echo "Details: $RUN_URL. Read the diff before merging; nothing merges by itself."
+          } > "$tmp/body.md"
+          number="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body-file "$tmp/body.md"
+          elif ! gh pr create --base main --head "$branch" --title "$title" --body-file "$tmp/body.md"; then
+            # Settings > Actions > General > "Allow GitHub Actions to create and approve
+            # pull requests" is off: leave a link on the issue instead.
+            {
+              echo "A fix is ready on \`$branch\`, but this repository does not let Actions open pull requests. Open it here: $REPO_URL/compare/main...$branch?expand=1"
+              echo
+              cat "$tmp/body.md"
+            } > "$tmp/comment.md"
+            issue="$(gh issue list --state open --label link-check --json number --jq '.[0].number // empty')"
+            [ -n "$issue" ] || { echo "No open link-check issue to comment on." >&2; exit 1; }
+            gh issue comment "$issue" --body-file "$tmp/comment.md"
+          fi

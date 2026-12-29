@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# dev/fix-links: turn a failed dev/check-links report into proposed fixes.
+#
+#   dev/fix-links <report> <summary-out>
+#
+# For every "FAIL <app-id>" line in the report it runs dev/bump. A file that was replaced
+# under the same version gets its new checksum (dev/bump --rehash) and a warning in the
+# summary: that is also what a tampered download looks like, so a person must check it.
+# Tests that name the app's old version or checksum are updated too. Changes apps.sh and
+# tests/ in the working tree only; it never commits. Downloads are only hashed, never run.
+# Prints the ids it changed, one per line; <summary-out> gets the same in Markdown.
+# Exit: 0 (also when nothing could be fixed), 2 bad usage.
+# Used by .github/workflows/links.yml, which opens a pull request for review.
+set -Eeuo pipefail
+# shellcheck source=dev/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+if [ $# -ne 2 ] || [ ! -f "$1" ]; then
+  printf 'Usage: dev/fix-links <report> <summary-out>\n' >&2
+  exit 2
+fi
+report="$1"
+summary="$2"
+tests_dir="${XX_TESTS_DIR:-$DEV_ROOT}"
+: > "$summary"
+
+# field <id> <ver|sha256>: the value in the catalog as it is on disk now.
+field() { ( cat_load "$DEV_CATALOG" && cat_get "$1" "$2" ); }
+
+# update_tests <id> <old> <new>: in test lines that read this app's row, old -> new.
+update_tests() {
+  local id="$1" old="$2" new="$3" f line tmp
+  [ "$old" != "$new" ] || return 0
+  while IFS= read -r f; do
+    grep -qF "cat_get $id " "$f" || continue
+    tmp="$(mktemp "$XX_CACHE_DIR/test.XXXXXX")"
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in *"cat_get $id "*) line="${line//"$old"/"$new"}" ;; esac
+      printf '%s\n' "$line"
+    done < "$f" > "$tmp"
+    cmp -s "$tmp" "$f" || cat "$tmp" > "$f"
+  done < <(find "$tests_dir/tests/unit" "$tests_dir/addons" -name '*.bats' -type f 2>/dev/null | sort)
+}
+
+cat_load "$DEV_CATALOG" || dev_die "could not load $DEV_CATALOG."
+mapfile -t ids < <(awk '$1 == "FAIL" && !seen[$2]++ { print $2 }' "$report")
+for id in "${ids[@]}"; do
+  _cat_exists "$id" || continue   # "catalog", "README.md": not an app
+  oldver="$(field "$id" ver)"; oldsha="$(field "$id" sha256)"
+  opts=()
+  if awk -v id="$id" '$1 == "FAIL" && $2 == id && /no longer matches the pinned checksum/ { f = 1 } END { exit !f }' "$report"; then
+    opts=(--rehash)
+  fi
+  rc=0
+  out="$("$DEV_ROOT/dev/bump" "${opts[@]}" "$id" 2>&1)" || rc=$?
+  printf '%s\n' "$out" >&2
+  newver="$(field "$id" ver)"; newsha="$(field "$id" sha256)"
+  if [ "$newsha" = "$oldsha" ]; then
+    # shellcheck disable=SC2016  # Markdown backticks, not a command
+    printf -- '- **%s**: not fixed, do it by hand. `%s`\n' "$id" "$(printf '%s\n' "$out" | tail -n 1 | tr -d '`')" >> "$summary"
+    continue
+  fi
+  update_tests "$id" "$oldver" "$newver"
+  update_tests "$id" "$oldsha" "$newsha"
+  if [ "$newver" = "$oldver" ]; then
+    # shellcheck disable=SC2016  # Markdown backticks, not a command
+    printf -- '- **%s** %s: **the file was replaced under the same version number.** Check with the author that this was on purpose before merging. New sha256 `%s`\n' "$id" "$newver" "$newsha" >> "$summary"
+  else
+    # shellcheck disable=SC2016  # Markdown backticks, not a command
+    printf -- '- **%s**: %s -> %s, sha256 `%s`\n' "$id" "$oldver" "$newver" "$newsha" >> "$summary"
+  fi
+  printf '%s\n' "$id"
+done
