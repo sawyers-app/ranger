@@ -322,7 +322,7 @@ cache() { printf '%s/rngr/meshcore/%s\n' "$XDG_STATE_HOME" "$1"; }
   run mc flash --board "Test S3" --role companion-ble --port "$LORA"
   [ "$status" -ne 0 ]
   assert_output --partial "dialout"
-  assert_output --partial "rngr radio"
+  assert_output --partial "sudo usermod -aG dialout,audio"
   run -1 grep -q '^esptool' "$STUB_LOG"
 }
 

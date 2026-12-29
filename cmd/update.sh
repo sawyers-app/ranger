@@ -12,9 +12,8 @@ Usage: ${XX_PREFIX} update [--check | --rollback | --apps | --notify on|off]
   --notify on|off  the weekly check for a new version (on by default): a desktop notice,
                  a line on the Conky panel and before other commands. It only downloads
                  the list of versions; updating is always your choice.
-Your callsign, grid, radio and rig address come from '${XX_PREFIX} user --edit' and
-'${XX_PREFIX} radio', and are written into the apps again after an update; every other
-app setting you changed is kept.
+Your callsign and grid come from '${XX_PREFIX} user --edit' and are written into the apps
+again after an update; every other app setting you changed is kept.
 U
 }
 

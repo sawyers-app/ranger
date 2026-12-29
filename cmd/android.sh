@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# summary: Guided Android phone setup over USB: reset, Test DPC, Obtainium, debloat, ATAK
+# summary: Guided Android phone setup over USB (beta): reset, Test DPC, Obtainium, debloat, ATAK
 #
 # rngr android: walks a beginner through turning a cheap Android phone into a
 # dedicated radio phone, step by step, from this Linux computer over ADB. Sourced by

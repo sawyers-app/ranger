@@ -326,7 +326,7 @@ _doctor_radio() {
   local d
   printf '\n%s\n' "Radio"
   if [ ! -f "$(_doctor_radio_conf)" ]; then
-    _doctor_info "Radio not set up yet — run: $XX_PREFIX radio"
+    _doctor_info "$_RADIO_BY_HAND"
     return 0
   fi
   _doctor_groups

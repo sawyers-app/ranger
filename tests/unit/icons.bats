@@ -221,6 +221,7 @@ demo_repo() {
   CAT_DATA["ardopcf|url"]="https://example.test/ardopcf-fixture"
   patch_fixture ardopcf ardopcf-fixture
   method_install ardopcf
+  _ardopcf_menu_entry
   grep -qx 'Icon=rngr-ardopcf' "$APPS_DIR/ardopcf.desktop"
   cmp "$ASSETS/tnc_icon-128.png" "$HI/128x128/apps/rngr-ardopcf.png"
   method_remove ardopcf

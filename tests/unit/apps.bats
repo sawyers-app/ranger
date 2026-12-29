@@ -146,7 +146,7 @@ PART_A_IDS="hamlib fldigi flrig flmsg flamp flwrap amrron-forms flmsgviewer js8c
 }
 
 @test "special cases from the brief: varim note, qttermtcp i386, js8call-improved conflict note" {
-  [ "$(cat_get varim note)" = "needs VARA (rngr vara)" ]
+  [[ "$(cat_get varim note)" == "Needs VARA"* ]]
   [ -z "$(cat_get varim deps)" ]
   [ "$(cat_get qttermtcp i386)" = yes ]
   [ "$(cat_get qttermtcp easy)" = no ]

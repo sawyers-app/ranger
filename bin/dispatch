@@ -17,7 +17,7 @@ _usage() {
   local f name desc w=0
   local -a files=()
   # Core commands and the add-ons' (lib/addons.sh), by name.
-  mapfile -t files < <(xx_cmd_files "$XX_REPO_DIR")
+  mapfile -t files < <(xx_cmd_files_listed "$XX_REPO_DIR")
   for f in ${files[@]+"${files[@]}"}; do
     name="${f##*/}"; name="${name%.sh}"
     [ "${#name}" -le "$w" ] || w="${#name}"
@@ -112,5 +112,9 @@ fi
 
 # One line before an interactive command while a newer release is waiting (weekly check).
 uc_dispatch_note "$_cmd" "$@"
+
+if xx_cmd_untested "$_cmd_file"; then
+  printf 'Note: "%s %s" is not tested on real hardware yet. Use it with care.\n' "$XX_PREFIX" "$_cmd" >&2
+fi
 
 cmd_main "$@"

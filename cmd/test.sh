@@ -1,5 +1,6 @@
 # shellcheck shell=bash
 # summary: Check the radio: computer control, keying (only with your OK) and sound level
+# untested: yes
 # Sourced by bin/dispatch. Reads radio.conf (written by the radio command); changes nothing.
 #
 # CAT ownership: when the station's rigctld (rngr-rigctld, started by the mode command)

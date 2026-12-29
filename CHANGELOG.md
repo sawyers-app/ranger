@@ -59,6 +59,9 @@ First public release.
 
 ### Known limits
 
+- `rngr radio`, `rngr test`, `rngr mode`, `rngr pat`, `rngr vara` and `rngr opentak` are
+  not tested on real hardware yet, so they are left out of the menus and lists (see
+  `docs/not-ready.md`). `rngr android` is in beta.
 - Linux Mint 22.x on 64-bit Intel/AMD computers only (not Raspberry Pi / ARM).
 - The radio profiles were written from the radios' manuals and Hamlib data and have not
   yet been checked on real hardware. Reports are welcome.

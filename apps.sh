@@ -244,7 +244,7 @@ app mercury \
   build='export PKG_CONFIG_PATH=/opt/hamlib-4.7.2/lib/pkgconfig LDFLAGS="-L/opt/hamlib-4.7.2/lib -Wl,-rpath,/opt/hamlib-4.7.2/lib" && make -j$(nproc) && make install prefix=$PREFIX DESTDIR=$DESTDIR && { ( export GOTOOLCHAIN=go1.26.9 GOFLAGS="-modcacherw -mod=readonly" GOSUMDB=sum.golang.org GONOSUMDB= GONOSUMCHECK= GOPRIVATE= GOINSECURE= GOPATH="$PWD/.go" GOCACHE="$PWD/.gocache" && make fyne-ui && install -D -m 755 mercury-ui $DESTDIR$PREFIX/bin/mercury-ui ) || echo "rngr: the Mercury window could not be built (see above); the modem itself is installed." >&2; }' \
   icon=mercury-64.png \
   desc="Open-source HF data modem with error correction, used by the HERMES emergency network." \
-  note="New and still changing quickly; both stations need the same version. Also tries to build Mercury's window (Mercury Modem in the menu); if that part fails, the modem is still installed and runs as: mercury. Your settings go in ~/.config/mercury/mercury.ini, created once from Mercury's example: set your sound card there or in the window. For PTT set [ptt] method = hamlib, hamlib_model = 2 (NET rigctl) and device = 127.0.0.1:4532, and start a mode with rigctld first ($XX_PREFIX mode); or keep method = none with VOX. Never point Mercury at /dev/radio-cat: rigctld owns that port. If you also run VARA, give one of them other ports. The build downloads the Go 1.26.9 compiler and Mercury's window libraries, each checked by Go against Mercury's go.sum and Go's checksum database."
+  note="New and still changing quickly; both stations need the same version. Also tries to build Mercury's window (Mercury Modem in the menu); if that part fails, the modem is still installed and runs as: mercury. Your settings go in ~/.config/mercury/mercury.ini, created once from Mercury's example: set your sound card there or in the window. For PTT set [ptt] method = hamlib, hamlib_model = 2 (NET rigctl) and device = 127.0.0.1:4532 with rigctld running; or keep method = none with VOX. Never point Mercury at /dev/radio-cat: rigctld owns that port. If you also run VARA, give one of them other ports. The build downloads the Go 1.26.9 compiler and Mercury's window libraries, each checked by Go against Mercury's go.sum and Go's checksum database."
 
 # source: https://github.com/RFnexus/modem73/releases/tag/v2.5.0
 app modem73 \
@@ -327,7 +327,7 @@ app varim \
   url="https://www.whitemesa.net/varim/pkg/varim-{ver}-bin-linux-gnu-x86_64.tar.gz" \
   sha256=6b7e4c727d46f131deda09726641010f4d1c48f764f7255822d67970b720dc15 \
   desc="ARIM-style messaging that uses the VARA modem." \
-  note="needs VARA (rngr vara)"
+  note="Needs VARA, which you download and set up yourself."
 
 # source: https://www.cantab.net/users/john.wiseman/Documents/QtTermTCP.html
 app qttermtcp \
@@ -382,7 +382,7 @@ app sdrpp \
   url="https://github.com/AlexandreRouma/SDRPlusPlus/releases/download/nightly/sdrpp_ubuntu_noble_amd64.deb" \
   sha256=float \
   desc="Software-defined radio receiver with a waterfall display." \
-  note="Only a daily 'nightly' build exists, so it can change or break without warning; the installer records the file's checksum when it installs. Using an RTL-SDR stick? Also run: rngr radio --rtlsdr"
+  note="Only a daily 'nightly' build exists, so it can change or break without warning; the installer records the file's checksum when it installs. If an RTL-SDR stick is 'busy', run: sudo modprobe -r dvb_usb_rtl28xxu"
 
 # --- Radio programming --------------------------------------------------------
 
@@ -391,7 +391,7 @@ app chirp \
   name="CHIRP" cat=programming platform=none easy=yes \
   method=flatpak pkg=com.chirpmyradio.chirp \
   desc="Program channels and settings into hundreds of handheld and mobile radios." \
-  note="The newest CHIRP (CHIRP-next) from Flathub, so new radios are supported and Update Manager keeps it current. It needs the 'dialout' group to reach your radio's cable: run 'rngr radio' once (it adds you), then log out and back in."
+  note="The newest CHIRP (CHIRP-next) from Flathub, so new radios are supported and Update Manager keeps it current. It needs the 'dialout' group to reach your radio's cable: run 'sudo usermod -aG dialout \$USER' once, then log out and back in."
 
 # source: https://github.com/hmatuschek/qdmr
 app qdmr \
@@ -542,7 +542,7 @@ app wine \
   method=apt pkg="wine wine64 wine32:i386 winetricks" bin=wine i386=yes ver=20260125 \
   url="https://raw.githubusercontent.com/Winetricks/winetricks/{ver}/src/winetricks" \
   sha256=431f82fc74000e6c864409f1d8fb495d696c03928808e3e8acffc45179312a7b \
-  desc="Runs Windows programs on Linux. Needed for VARA, installed for you by 'rngr vara'." \
+  desc="Runs Windows programs on Linux. Needed for VARA." \
   note="Turns on 32-bit (i386) packages. Linux Mint's winetricks is old, so a newer winetricks, checked against a fixed checksum, is installed over it in /usr/local/bin."
 
 # --- Comms --------------------------------------------------------------------
@@ -1203,8 +1203,9 @@ pat::check() { m_deb_check pat && command -v pat >/dev/null 2>&1; }
 ardopcf::install() {
   _m_apt_ensure libasound2t64 socat libasound2-plugins || return 1
   _m_fetch ardopcf || return 1
+  # The "ARDOP screen" menu entry (_ardopcf_menu_entry) waits for '$XX_PREFIX mode' to be
+  # tested on real hardware (docs/not-ready.md).
   _apps_install_bin ardopcf "$_M_FILE" ardopcf || return 1
-  _ardopcf_menu_entry
 }
 
 # _ardopcf_menu_entry: "ARDOP screen" in the menu (Ranger · Winlink, as ardopcf's own entry):
@@ -1408,7 +1409,7 @@ mercury::configure() {
   fi
   { mkdir -p "$(dirname "$ini")" && cp "$ex" "$ini"; } \
     || { method_fail disk_full "Could not create $ini. Check free disk space, then copy $ex to $ini yourself."; return 1; }
-  ui_note "Mercury: your settings file is $ini. Set your sound card in it, or in Mercury Modem (menu). For PTT through rigctld set [ptt] method = hamlib, hamlib_model = 2 and device = 127.0.0.1:4532, then start a mode with rigctld ($XX_PREFIX mode) before Mercury; never /dev/radio-cat (rigctld owns it; a second program on that port breaks keying). If you also run VARA, give one of them other ports."
+  ui_note "Mercury: your settings file is $ini. Set your sound card in it, or in Mercury Modem (menu). For PTT through rigctld set [ptt] method = hamlib, hamlib_model = 2 and device = 127.0.0.1:4532, and start rigctld before Mercury; never /dev/radio-cat (rigctld owns it). If you also run VARA, give one of them other ports."
 }
 
 mercury::remove() {

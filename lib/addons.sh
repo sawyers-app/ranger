@@ -73,6 +73,27 @@ xx_cmd_files() {
   _xx_cmd_all "$1" | LC_ALL=C sort -s -t $'\t' -k1,1 | cut -f2-
 }
 
+# xx_cmd_untested <file>: 0 for a command marked "# untested: yes" near its top: it works
+# when typed, but is not checked on real hardware yet, so it is left out of the command
+# lists and the menus, and bin/dispatch warns. Delete that line once it is tested
+# (docs/not-ready.md lists what else to put back).
+xx_cmd_untested() {
+  local l i=0
+  while [ "$i" -lt 5 ] && IFS= read -r l; do
+    [ "$l" != "# untested: yes" ] || return 0
+    i=$((i + 1))
+  done < "$1"
+  return 1
+}
+
+# xx_cmd_files_listed <root>: xx_cmd_files without the untested ones.
+xx_cmd_files_listed() {
+  local f
+  while IFS= read -r f; do
+    xx_cmd_untested "$f" || printf '%s\n' "$f"
+  done < <(xx_cmd_files "$1")
+}
+
 # xx_cmd_file <root> <name>: the file of that command (rc 1 when there is none).
 xx_cmd_file() {
   local n f

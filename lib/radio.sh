@@ -39,6 +39,8 @@
 # for radio_apply, state + template (template_render_all).
 
 _RADIO_GROUPS="dialout audio plugdev"
+# Shown while 'rngr radio' is not offered (docs/not-ready.md).
+_RADIO_BY_HAND="To use a radio, pick your radio, cable and sound card in each app's own settings. If an app cannot open the radio's USB port, run: sudo usermod -aG dialout,audio \$USER   then log out and back in."
 
 _radio_dir() { printf '%s\n' "${XX_RADIO_DIR:-$XX_REPO_DIR/radios}"; }
 _radio_byid_dir() { printf '%s\n' "${XX_SERIAL_BYID_DIR:-/dev/serial/by-id}"; }

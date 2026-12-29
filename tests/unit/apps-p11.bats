@@ -547,10 +547,12 @@ MK
   grep -q 'go.sum' "$REPO_ROOT/CONTRIBUTING.md"
 }
 
-@test "final C-M2: ardopcf adds an 'ARDOP screen' menu entry that runs 'rngr mode gui' in a terminal; remove takes it away" {
+@test "final C-M2: the 'ARDOP screen' menu entry (not added while 'mode' is untested) runs 'rngr mode gui' in a terminal; remove takes it away" {
   CAT_DATA["ardopcf|url"]="https://example.test/ardopcf-fixture"
   patch_fixture ardopcf ardopcf-fixture
   method_install ardopcf
+  [ ! -e "$HOME/.local/share/applications/ardopcf.desktop" ]
+  _ardopcf_menu_entry
   local f="$HOME/.local/share/applications/ardopcf.desktop"
   grep -qx 'Name=ARDOP screen' "$f"
   grep -qx 'Terminal=true' "$f"

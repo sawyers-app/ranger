@@ -89,12 +89,14 @@ installed() { # installed <id…>: mark as already installed (state + check)
   [ "$status" -ne 0 ]
 }
 
-@test "setup --easy --yes skips the VARA and radio offers and says what to run next" {
+@test "setup --easy --yes says what to do next and names no untested command" {
   have_user
   run rngr setup --easy --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"rngr vara"* ]]
-  [[ "$output" == *"Next: run 'rngr radio' to connect your radio"* ]]
+  [[ "$output" == *"Next: run 'rngr doctor'"* ]]
+  [[ "$output" == *"pick your radio, cable and sound card in each app's own settings"* ]]
+  [[ "$output" != *"rngr vara"* ]]
+  [[ "$output" != *"rngr radio"* ]]
 }
 
 @test "setup: Next points at doctor once radio.conf exists" {
@@ -319,18 +321,19 @@ CAT
 @test "setup menu: Exit item exits 0" {
   have_user
   installed conky gum
-  run rngr setup <<< "7"
+  run rngr setup <<< "6"
   [ "$status" -eq 0 ]
 }
 
-@test "setup menu: Easy Install offers VARA and the radio, declining both is fine" {
+@test "setup menu: Easy Install asks nothing about VARA or the radio; the radio is not in the menu" {
   have_user
   installed conky gum
-  run rngr setup <<< "$(printf '1\nn\nn\nq\n')"
+  run rngr setup <<< "$(printf '1\nq\n')"
   [ "$status" -eq 0 ]
   grep -qx 'install js8call' "$CALLS"
-  [[ "$output" == *"VARA"* ]]
-  [[ "$output" == *"rngr radio"* ]]
+  [[ "$output" != *"VARA"* ]]
+  [[ "$output" != *"rngr radio"* ]]
+  [[ "$output" != *"Set up my radio"* ]]
   run grep -q harden "$CALLS"
   [ "$status" -ne 0 ]
 }
@@ -338,7 +341,7 @@ CAT
 @test "setup menu: Harden calls harden_menu" {
   have_user
   installed conky gum
-  run rngr setup <<< "$(printf '4\nq\n')"
+  run rngr setup <<< "$(printf '3\nq\n')"
   [ "$status" -eq 0 ]
   grep -qx 'harden_menu' "$CALLS"
 }
@@ -516,13 +519,13 @@ make_fixture_repo() {
   [ -L "$HOME/.local/bin/rngr" ]
   [ "$(readlink -f "$HOME/.local/bin/rngr")" = "$(readlink -f "$SRC/bin/dispatch")" ]
   [[ "$output" == *"Usage: rngr setup"* ]]
-  # The launcher resolves every command.
+  # The launcher resolves every command and lists the tested ones.
   run "$HOME/.local/bin/rngr" help
   [ "$status" -eq 0 ]
   local f name
   for f in "$REPO_ROOT"/cmd/*.sh; do
     name="${f##*/}"; name="${name%.sh}"
-    [[ "$output" == *"rngr $name "* ]] || { echo "launcher does not list $name"; return 1; }
+    grep -qx '# untested: yes' "$f" || [[ "$output" == *"rngr $name "* ]] || { echo "launcher does not list $name"; return 1; }
     [ -f "$SRC/cmd/$name.sh" ]
   done
 }

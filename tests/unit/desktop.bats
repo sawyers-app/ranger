@@ -131,15 +131,10 @@ apps_with_entries() {
 
 # ---- review fixes ----
 
-@test "review: Easy Install puts VARA on the desktop right after the VARA step" {
+@test "a VARA launcher that is there gets a desktop shortcut too" {
   apps_with_entries
-  _setup_run() { _setup_desktop_offer; }
-  _setup_sub() {
-    [ "$1" != vara ] || entry "$APPS/rngr-vara-hf.desktop" "/home/x/.local/share/rngr/bin/vara-hf"
-  }
-  _setup_next() { :; }
-  # desktop offer: yes; set up VARA: yes; set up radio: no
-  run _setup_easy <<< $'y\ny\nn'
+  entry "$APPS/rngr-vara-hf.desktop" "/home/x/.local/share/rngr/bin/vara-hf"
+  run _setup_desktop_offer <<< y
   [ "$status" -eq 0 ]
   [ -f "$XX_DESKTOP_DIR/wsjtx.desktop" ]
   [ -x "$XX_DESKTOP_DIR/rngr-vara-hf.desktop" ]

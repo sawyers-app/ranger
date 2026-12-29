@@ -1,5 +1,6 @@
 # shellcheck shell=bash
 # summary: Set up your radio and interface (USB names, groups, app settings)
+# untested: yes
 # Sourced by bin/dispatch, which has already loaded core, ui, state, journal, identity,
 # template and radio.
 

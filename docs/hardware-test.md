@@ -19,6 +19,11 @@ your callsign) for every transmitting step, with the power at the lowest setting
 
 ---
 
+> **Hidden for now:** radio, test, mode, pat, vara and opentak are left out of the menus
+> until their sections here pass (`docs/not-ready.md`). They still run when typed, after a
+> "not tested on real hardware yet" note, so every section can be done. Setup itself no
+> longer offers VARA or the radio: skip those questions where a step mentions them.
+
 ## 1. Fresh install
 
 ### 1.1 The one-line bootstrap

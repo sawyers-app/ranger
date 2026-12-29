@@ -66,7 +66,7 @@ commands_body() {
     desc="$(printf '%s' "${desc:0:1}" | tr '[:lower:]' '[:upper:]')${desc:1}"
     # shellcheck disable=SC2016  # the backticks are Markdown, not a command
     printf '| `%s %s` | %s |\n' "$XX_PREFIX" "$name" "$desc"
-  done < <(xx_cmd_files "$DEV_ROOT")
+  done < <(xx_cmd_files_listed "$DEV_ROOT")
 }
 
 # splice <name> <body-function> <in> <out>: replace what is between the markers.

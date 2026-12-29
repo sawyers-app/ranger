@@ -154,7 +154,7 @@ case "$field" in
     if [ -f "$XX_STATE_DIR/mode" ]; then IFS= read -r m < "$XX_STATE_DIR/mode" || [ -n "$m" ]; fi
     printf '%s\n' "${m:-idle}" ;;
   rig)
-    kv "$XX_CONFIG_DIR/radio.conf" XX_RIG_NAME || printf 'not set: run rngr radio\n' ;;
+    kv "$XX_CONFIG_DIR/radio.conf" XX_RIG_NAME || printf 'not set\n' ;;
   radio)
     dev="${XX_DEV_DIR:-/dev}"
     if [ -e "$dev/radio-cat" ] || [ -e "$dev/digirig" ]; then printf 'connected\n'; else printf 'not connected\n'; fi ;;

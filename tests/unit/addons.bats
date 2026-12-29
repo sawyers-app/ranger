@@ -153,11 +153,18 @@ EOF
   run -70 env XX_REPO_DIR="$CORE" "$CORE/bin/dispatch" doctor
 }
 
-@test "with the OpenTAK add-on, 'rngr' lists the same commands in the same order as before the move" {
+@test "untested commands are left out of the list, but still run and warn; the tested ones are listed" {
+  local c
   run -0 "$REPO_ROOT/bin/dispatch"
-  [[ "$output" == *"rngr mode "*$'\n'"  rngr opentak  "*$'\n'"  rngr pat "* ]]
-  # The summary column is as wide as the longest command name (meshcore), so match any gap.
-  [[ "$output" =~ "rngr opentak "\ +"OpenTAK Server: show its login, open its firewall ports, plain ports on/off" ]]
+  for c in radio test mode pat vara opentak; do [[ "$output" != *"rngr $c "* ]]; done
+  for c in setup android meshcore update doctor log user grid backup restore harden keys keygen; do [[ "$output" == *"rngr $c "* ]]; done
+  run --separate-stderr "$REPO_ROOT/bin/dispatch" mode
+  [[ "$stderr" == *'"rngr mode" is not tested on real hardware yet'* ]]
+  run --separate-stderr "$REPO_ROOT/bin/dispatch" user
+  [[ "$stderr" != *"not tested"* ]]
+}
+
+@test "the OpenTAK add-on's command still answers help, and its app is a hidden catalog row" {
   run -0 "$REPO_ROOT/bin/dispatch" help opentak
   [[ "$output" == "Usage: rngr opentak <password | firewall | plain on | plain off>"* ]]
   cat_load "$REPO_ROOT/apps.sh"

@@ -114,8 +114,8 @@ write_radio_conf() { # extra lines…
 @test "doctor: no radio.conf is informational, not a failure" {
   load_cmd doctor
   run -0 cmd_main
-  [[ "$output" == *"Radio not set up yet"* ]]
-  [[ "$output" == *"$XX_PREFIX radio"* ]]
+  [[ "$output" == *"pick your radio, cable and sound card in each app's own settings"* ]]
+  [[ "$output" != *"$XX_PREFIX radio"* ]]
 }
 
 @test "doctor: a missing radio device link fails with a fix" {

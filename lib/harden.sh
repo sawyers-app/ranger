@@ -486,8 +486,7 @@ _harden_explain() {
       printf '%s\n' "FIREWALL (ufw)" \
         "  What it does: blocks all unsolicited incoming connections and lets your computer connect out as usual." \
         "                It opens only: LocalSend (port 53317) and Reticulum (UDP 29716 and 42671, home network only)." \
-        "                Pat's web page (port 8080) only listens on this computer itself, so it needs no hole at all" \
-        "                (unless you open it to your network with '$XX_PREFIX pat lan on', which adds its own rule)." \
+        "                Pat's web page (port 8080) only listens on this computer itself, so it needs no hole at all." \
         "                It also keeps other computers away from ardopcf (ports 8514-8516), which accepts connections" \
         "                from your local network while a Winlink ARDOP mode runs." \
         "  Why it helps:  other devices on a shared or public network cannot poke at programs running here." \

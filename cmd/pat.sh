@@ -1,5 +1,6 @@
 # shellcheck shell=bash
 # summary: Pat Winlink helpers: add nearby gateways to Pat's connect list, open Pat to your network
+# untested: yes
 # shellcheck disable=SC2016  # the '...' strings given to jq are jq programs ($k, $a), not shell
 # rngr pat: sourced by bin/dispatch.
 #

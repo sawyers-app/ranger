@@ -529,5 +529,5 @@ backup_restore() {
     fi
     ui_note "If you use VARA: the VARA licence key was not in this backup: enter it again in VARA (Settings, Registration)."
   fi
-  ui_note "On a newly installed computer, next run '$XX_PREFIX setup' to install the apps and '$XX_PREFIX radio' to set up the radio's USB connection again."
+  ui_note "On a newly installed computer, next run '$XX_PREFIX setup' to install the apps."
 }

@@ -1,5 +1,6 @@
 # shellcheck shell=bash
 # summary: Guided VARA HF/FM setup under Wine from a zip you downloaded
+# untested: yes
 #
 # rngr vara: guided VARA HF / VARA FM setup under Wine, plus VarAC and Winlink
 # Express from installers you downloaded yourself. Sourced by bin/dispatch.

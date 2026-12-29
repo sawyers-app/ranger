@@ -1,5 +1,6 @@
 # shellcheck shell=bash
 # summary: Switch the radio mode (Winlink, JS8Call, FT8, Tri-Mode, APRS...) and start what it needs
+# untested: yes
 # rngr mode: sourced by bin/dispatch.
 
 _mode_usage() {

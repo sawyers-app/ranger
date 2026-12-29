@@ -17,8 +17,8 @@ Usage: ${XX_PREFIX} setup [options]
   --remove <id,id…>     remove these apps
   --upgrade             bring Linux Mint up to date first (with Mint's own updater);
                         on its own, it only updates the system
-  --yes                 ask no questions (VARA, radio setup and the system update are
-                        skipped; add --upgrade to update)
+  --yes                 ask no questions (the system update is skipped; add
+                        --upgrade to update)
   --force               keep going on a system this installer is not tested on
   --reinstall           install the chosen apps again even if they are already current
   --desktop-shortcuts   put shortcuts to your installed radio apps on the desktop (and
@@ -36,7 +36,6 @@ _SETUP_UPGRADE=0
 _SETUP_MENU=(
   "Easy Install (Recommended) — the usual radio apps, all at once"
   "Pick categories — choose exactly which apps to install or remove"
-  "Set up my radio — tell the apps which radio and cable you use"
   "Harden this system — optional firewall and privacy settings"
   "Status / Doctor — check that everything works"
   "Update — get the newest version of this installer and your apps"
@@ -216,10 +215,9 @@ _setup_render() {
 _setup_next() {
   if [ "${1:-0}" -ne 0 ]; then
     printf "\nNext: fix the failed apps first (see the Retry lines above), then run '%s setup' again.\n" "$XX_PREFIX"
-  elif [ -f "$XX_CONFIG_DIR/radio.conf" ]; then
-    printf "\nNext: run '%s doctor' to check that everything works.\n" "$XX_PREFIX"
   else
-    printf "\nNext: run '%s radio' to connect your radio.\n" "$XX_PREFIX"
+    printf "\nNext: run '%s doctor' to check that everything works.\n" "$XX_PREFIX"
+    [ -f "$XX_CONFIG_DIR/radio.conf" ] || printf '%s\n' "$_RADIO_BY_HAND"
   fi
 }
 
@@ -882,7 +880,7 @@ _setup_desktop_now() {
 
 # --------------------------------------------------------------- menus
 
-# _setup_easy: every easy=yes app plus core, then the VARA and radio offers.
+# _setup_easy: every easy=yes app plus core.
 # Hardening is never part of it.
 _setup_easy() {
   local rc=0
@@ -890,21 +888,6 @@ _setup_easy() {
   mapfile -t ids < <(cat_ids_where easy yes)
   ui_note "Easy Install: the recommended apps for HF digital, Winlink, packet, mesh and more. It does not change your firewall or network privacy settings."
   _setup_run "${ids[@]}" || rc=$?
-  if [ "${XX_YES:-}" = 1 ]; then
-    ui_skip "VARA skipped: it needs a file you download yourself. When you have it, run: $XX_PREFIX vara"
-  else
-    printf '\n'
-    ui_note "VARA HF is a fast modem for Winlink. Its author doesn't allow sharing it, so you download the zip yourself from https://rosmodem.wordpress.com/ and this installer sets it up."
-    if ui_confirm "Set up VARA now? (Only if you already downloaded the VARA zip.)"; then
-      # Its launchers can go on the desktop now (asks nothing new once answered).
-      if _setup_sub vara; then _setup_desktop_offer; else rc=3; fi
-    else
-      ui_note "No problem. Run '$XX_PREFIX vara' whenever you have the VARA zip."
-    fi
-    if ui_confirm "Set up your radio now ($XX_PREFIX radio)? You pick your radio and how it is plugged in."; then
-      _setup_sub radio || rc=3
-    fi
-  fi
   _setup_next "$rc"
   return "$rc"
 }
@@ -1009,7 +992,6 @@ _setup_menu() {
     case "$choice" in
       "Easy Install"*) _setup_easy || rc=$? ;;
       "Pick categories"*) _setup_pick || rc=$? ;;
-      "Set up my radio"*) _setup_sub radio || rc=$? ;;
       "Harden this system"*) harden_menu || rc=$? ;;
       "Status / Doctor"*) _setup_sub doctor || rc=$? ;;
       "Update"*)

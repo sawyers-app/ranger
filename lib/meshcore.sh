@@ -414,7 +414,7 @@ mc_dialout_ok() {
     mc_fail "This login session cannot open USB serial ports yet: you were added to the radio groups, but that only takes effect at the next login." "$(radio_relogin_msg "$XX_PREFIX meshcore flash")"
     return 1
   fi
-  mc_fail "Your account is not in the 'dialout' group, so it cannot open USB serial ports." "Run '$XX_PREFIX radio' (it adds you to the groups the radio apps need), log out and back in, then try again."
+  mc_fail "Your account is not in the 'dialout' group, so it cannot open USB serial ports." "Run: sudo usermod -aG dialout,audio \$USER   then log out and back in, and try again."
 }
 
 # mc_modemmanager_note: ModemManager can grab a newly plugged-in serial port for a few seconds.

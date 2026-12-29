@@ -3,18 +3,16 @@
 Ranger (the command is `rngr`) turns a fresh **Linux Mint 22** computer into a working ham-radio and
 emergency-communications station. It installs the programs hams actually use
 (FT8, JS8Call, fldigi, Winlink, packet radio, mesh networking, secure messaging
-and more), sets them up with your callsign and grid square, and helps you hook up
-your radio. Every change it makes to your system is written down so it can be undone.
+and more) and sets them up with your callsign and grid square. It can also set up an
+Android phone. Every change it makes to your system is written down so it can be undone.
 
 It is made for everyone: if you have never typed a command, the menus walk you
 through it. If you already know your way around, every step also has a plain
 command-line form.
 
 > **Status:** early release. Linux Mint 22.x on a 64-bit Intel/AMD computer only
-> (not Raspberry Pi / ARM yet). The radio profiles were written from the radios'
-> manuals and Hamlib's data and are still being checked on real hardware (a profile
-> says `TESTED=no` until someone reports that it works, and `rngr radio` tells you). Reports are
-> welcome: use the **Radio test report** form (see Getting help).
+> (not Raspberry Pi / ARM yet). The app installer is the main part; the Android phone setup
+> is in beta. Guided radio setup is not ready yet (see [Your radio](#your-radio)).
 
 ## Install
 
@@ -158,20 +156,6 @@ overlay (Conky) is always installed and started with your desktop.
 Everything else in the catalog (more apps, other modems, security tools) is one
 `rngr setup --only <name>` away, or in the "Pick categories" menu.
 
-VARA (a fast Winlink modem) is not included: its author does not allow anyone to
-share it. Download it yourself from the author's site, then run `rngr vara` and
-the installer sets it up for you. The same goes for **VarAC** and **Winlink Express**:
-download the installer yourself (VarAC: <https://www.varac-hamradio.com/download>,
-Winlink Express: <https://winlink.org/WinlinkExpress>), then run `rngr vara --varac`
-or `rngr vara --winlink-express`. They go into the same Wine folder as VARA; .NET 4.8
-comes from Microsoft through winetricks, which is slow. In VarAC tick Settings > Misc >
-**Linux Compatible Mode**. To keep an older VARA beside the main one (with its own menu
-entry), run for example
-`rngr vara --hf --keep-version --zip "~/Downloads/VARA HF v4.9.0 setup.zip"`. Run one
-VARA at a time. Use VARA HF 4.9.3 / FM 4.4.3 or newer: its author says to replace
-HF 4.9.1 and FM 4.4.1, which stop connecting to older VARA from 2027-01-01, and
-`rngr vara` warns if you give it one of those.
-
 ## Commands
 
 You only need `rngr setup` to start. Run `rngr help` any time for this list.
@@ -181,7 +165,7 @@ You only need `rngr setup` to start. Run `rngr help` any time for this list.
 
 | Command | What it does |
 |---|---|
-| `rngr android` | Guided Android phone setup over USB: reset, Test DPC, Obtainium, debloat, ATAK |
+| `rngr android` | Guided Android phone setup over USB (beta): reset, Test DPC, Obtainium, debloat, ATAK |
 | `rngr backup` | Save your station settings to one file you can restore later |
 | `rngr doctor` | Check that everything is installed and working (changes nothing) |
 | `rngr grid` | Show or set your Maidenhead grid square, or read it from a GPS |
@@ -190,81 +174,25 @@ You only need `rngr setup` to start. Run `rngr help` any time for this list.
 | `rngr keys` | Optional keyboard setting: Caps Lock as a Hyper key (off unless you turn it on) |
 | `rngr log` | Show the log of your last install or update |
 | `rngr meshcore` | Put MeshCore firmware on a LoRa board (Companion or Repeater), online or offline |
-| `rngr mode` | Switch the radio mode (Winlink, JS8Call, FT8, Tri-Mode, APRS...) and start what it needs |
-| `rngr opentak` | OpenTAK Server: show its login, open its firewall ports, plain ports on/off |
-| `rngr pat` | Pat Winlink helpers: add nearby gateways to Pat's connect list, open Pat to your network |
-| `rngr radio` | Set up your radio and interface (USB names, groups, app settings) |
 | `rngr restore` | Put settings back from a file made by backup |
 | `rngr setup` | Install radio apps: a guided menu, Easy Install, or apps by name |
-| `rngr test` | Check the radio: computer control, keying (only with your OK) and sound level |
 | `rngr update` | Update the installer and your apps (--check, --rollback, --notify) |
 | `rngr user` | Show or change your callsign, grid and name |
-| `rngr vara` | Guided VARA HF/FM setup under Wine from a zip you downloaded |
 <!-- commands:end -->
 
 Run `rngr <command> --help` for the options of any command.
 
-## Your radio: quick start
+## Your radio
 
-1. **Plug it in and tell `rngr` what you have:**
-   ```bash
-   rngr radio
-   ```
-   Pick your radio (for example Yaesu FT-891) and how it is connected (for
-   example Digirig). This gives the radio fixed names, adds you to the groups
-   that may use it, and writes every app's radio settings.
-   You may be asked to log out and back in once, so the new groups apply.
-2. **Check that it works:**
-   ```bash
-   rngr test
-   ```
-   It checks that the radio answers, offers a one-second test transmission
-   (only after you say yes, so put a dummy load or a free frequency on it), and
-   checks your sound level.
-3. **Pick what you want to do with it:**
-   ```bash
-   rngr mode winlink-ardop
-   ```
-   A *mode* starts exactly the programs that job needs and stops the previous
-   one. See them all with `rngr mode`. Winlink over ARDOP is the usual first
-   choice: open Pat in your browser at <http://localhost:8080> to send mail.
+Ranger installs the radio programs and fills in your callsign and grid square. Connecting
+the radio is up to you for now: in each program's own settings, pick your radio, its
+control port and the sound card. If a program cannot open the radio's USB port, run
+`sudo usermod -aG dialout,audio $USER`, then log out and back in. Let only one program use
+the radio's control port at a time.
 
-Only one program may talk to the radio's control port at a time. `rngr`
-handles this for you: a small background program (`rigctld`) owns the port, and
-WSJT-X, JS8Call, fldigi, Pat and Dire Wolf all go through it.
-
-**Radios.** `rngr radio` lists 23 radios, among them the Yaesu FT-817/818/857/897
-and FT-990 (through a Digirig's CAT cable), FT-991A, FT-710, FTDX10, FTDX-3000, Icom
-IC-7100, IC-7200, IC-7410, IC-718, IC-706MkIIG (through a Digirig) and Elecraft KX2/KX3
-(KXUSB). **Other radio** finds any radio Hamlib knows by name and sets up computer
-control on the port you choose. For scripts:
-`rngr radio --profile other --iface digirig --rig-model <n> --cat-port <name in /dev/serial/by-id>`.
-
-**More modes.**
-- `rngr mode trimode` (**Tri-Mode**): ARDOP (for ARIM/gARIM), fldigi and JS8Call at
-  the same time, all sharing the radio through rigctld. Everything listens at once;
-  transmit with one program at a time. Tri-Mode switches fldigi to the shared desktop
-  sound while it runs and back afterwards; run `rngr radio` with the radio plugged in
-  first so its sound card is known.
-- With a CAT or RTS radio, ARDOP keys the radio itself (through rigctld), so ARIM and
-  gARIM transmit too.
-- `rngr mode gui` turns on ARDOP's own screen (signal, levels) and opens it at
-  <http://localhost:8514>. It is off by default and only allowed while the firewall is
-  on (`rngr harden`), because ardopcf shares that screen with your whole network.
-  `rngr mode gui off` turns it off. The menu entry **ARDOP screen** (Ranger · Winlink)
-  runs `rngr mode gui` in a terminal.
-
-**Winlink helpers.**
-- `rngr pat aliases` finds Winlink gateways near a grid square (by band, ARDOP or VARA)
-  and adds them to Pat's Connect list. `--list` shows them, `--remove` takes some out,
-  `--refresh` downloads fresh gateway lists. On the command line, put quotes around a
-  gateway name: `pat connect "K0ABC ARDOP 40m 7.098.50"`.
-- `rngr pat lan on` lets your phone or tablet open Pat's web page over your home
-  network. It is off by default, needs the firewall on first (`rngr harden`), and Pat
-  has no password, so use it only on a network you trust. `rngr pat lan off` closes it.
-- **Gateway lists.** `findardop` / `getardoplist` (ARDOP) and `findvara` / `getvaralist`
-  (VARA) list nearby Winlink gateways; the lists refresh every night at 23:30
-  (`systemctl --user list-timers rngr-gatewaylist.timer`).
+Guided radio setup, mode switching, VARA setup and OpenTAK Server are written but not
+tested on real hardware yet, so they are left out of the menus and this page. See
+[docs/not-ready.md](docs/not-ready.md) if you want to help test them.
 
 **AmRRONNet (Reticulum).** Installing Reticulum creates `~/.reticulum/config` (local
 network only) and starts `rnsd` for you (user service `rngr-rnsd`). To join AmRRON's
@@ -336,29 +264,7 @@ tools stops gpsd from grabbing every USB serial port, so it leaves your radio al
   PGPony when it is installed. The Western Actual key expires on 2027-06-18;
   `rngr doctor` warns 90 days before.
 
-## OpenTAK Server
-
-Optional: `rngr setup --only opentakserver` sets up your own TAK server for ATAK
-(Android) and iTAK (iPhone/iPad). Phones on your network share positions, chat, photos
-and video with no internet needed.
-- **Log in.** The web page is https://<this computer's address> (accept the certificate
-  warning). `rngr opentak password` shows the login (`administrator`) and the random
-  password made at install, plus the random certificate password. Add a user per person.
-- **Phones.** In ATAK add a server: this computer's address, port 8089, SSL, "Enroll for
-  Client Certificate" with that person's user name and password.
-- **Old TAK apps** that cannot use certificates: `rngr opentak plain on` opens plain
-  ports 8088 and 8080, unencrypted and without login (it asks first, and only works while
-  the firewall is on, which keeps them to your local network);
-  `rngr opentak plain off` closes them. Pat also uses 8080 on this computer, so the two
-  clash while plain is on.
-- **Firewall.** Without the firewall the server is open to every network you join. Turn
-  it on with `rngr harden`, then `rngr opentak firewall` (local network only, IPv4).
-  `rngr doctor` checks this.
-- Removing it keeps `~/ots` (settings, certificates) and its database; the closing note
-  says how to delete them. Its logs: `journalctl -u opentakserver`.
-- OpenTAK Server 1.8.4 briefly passes its certificate password to openssl on the command line while it makes certificates; on a computer other people log in to, they could see it.
-
-## Android phone
+## Android phone (beta)
 
 `rngr android` walks you, over USB, through turning an Android phone into a dedicated
 radio phone: the reset, carrier-activation bypass with Google's Test DPC (its QR code is
@@ -429,9 +335,8 @@ Removing the tools keeps the saved firmware; delete that folder yourself to free
   release on the same day is `v26.12.18.2`.
 - **To update:** `rngr update`. It switches to the new version, upgrades the apps
   whose versions changed, and can be undone with `rngr update --rollback`.
-- **Your settings are kept.** Your callsign, grid, radio and rig address come from
-  `rngr user --edit` and `rngr radio`, and are written into the apps again after an
-  update. Every other app setting you changed is kept, and so are your Conky rows,
+- **Your settings are kept.** Your callsign and grid come from `rngr user --edit` and are
+  written into the apps again after an update. Every other app setting you changed is kept, and so are your Conky rows,
   nets and saved passwords.
 - `rngr update --check` checks right now. `rngr update --notify off` turns the
   weekly check off (`--notify on` turns it back on).
@@ -444,10 +349,8 @@ Removing the tools keeps the saved firmware; delete that folder yourself to free
 - **An install failed?** Run `rngr log --failures` to see which apps failed and
   why. The end-of-run summary also prints a `Retry:` line for each one.
 - **Want the whole log?** `rngr log` (or `rngr log --path` for its location).
-- **Undo:** `rngr doctor --journal` lists every system change; `rngr radio --undo`
-  takes back the radio setup, `rngr grid --gps-time-off` the GPS clock,
-  `rngr keys --hyper off` the Hyper key, `rngr vara --undo` VARA, VarAC and Winlink
-  Express, and `rngr harden --undo` the hardening (firewall, fail2ban, Wi-Fi address,
+- **Undo:** `rngr doctor --journal` lists every system change; `rngr grid --gps-time-off` the GPS clock,
+  `rngr keys --hyper off` the Hyper key, and `rngr harden --undo` the hardening (firewall, fail2ban, Wi-Fi address,
   key-only SSH, Pat on your network). `rngr setup --remove <name>` removes an app.
 - **Still stuck, or found a bug?** Open an issue on the project page and choose the
   **Something is broken** form: it asks for the output of `rngr doctor` and `rngr log`
@@ -473,11 +376,8 @@ Removing the tools keeps the saved firmware; delete that folder yourself to free
 - Passwords are kept in a private file only you can read.
 - Hardening (firewall, brute-force protection, network privacy) is opt-in and undoable: pick **Security** in Pick categories (one question, then it is on), or fine-tune with `rngr harden` (or `rngr setup` then "Harden this system"). `rngr harden --undo` puts it all back. Easy Install may install the UFW package but never turns it on.
 - Pat's web page listens only on this computer (`localhost:8080`). The ARDOP modem
-  (ardopcf, ports 8515-8516) accepts connections from your local network while a
-  Winlink ARDOP mode runs; turn on the firewall with `rngr harden` to keep other
-  computers away from it (`rngr mode` reminds you while the firewall is off).
-- Anything that opens a port to your network (Pat on your network, ARDOP's screen)
-  is off by default and refuses to turn on unless the firewall is on.
+  (ardopcf, ports 8515-8516) accepts connections from your local network while it
+  runs; turn on the firewall with `rngr harden` to keep other computers away from it.
 
 See `CONTRIBUTING.md` for the full list of rules.
 

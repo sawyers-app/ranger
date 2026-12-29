@@ -9,7 +9,7 @@ _OTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # source: https://github.com/brian7704/OpenTAKServer
 app opentakserver \
-  name="OpenTAK Server" cat=comms platform=messaging easy=no \
+  name="OpenTAK Server" cat=comms platform=messaging easy=no hidden=yes \
   method=config ver=1.8.4 \
   desc="Your own TAK server: phones and tablets running ATAK or iTAK share map positions, chat, photos and video over your local network, with no internet needed." \
   note="A server: it runs in the background all the time and opens network ports (to your local network only, if your firewall is on). It also installs PostgreSQL, RabbitMQ, nginx and MediaMTX (about 1 GB). Its web page login is 'administrator' with a random password made at install: see it with 'rngr opentak password'."
