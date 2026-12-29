@@ -269,6 +269,16 @@ fix_links() { XX_TESTS_DIR="$BATS_TEST_TMPDIR/tree" "$REPO_ROOT/dev/fix-links" "
   grep -q 'replaced under the same version number' "$BATS_TEST_TMPDIR/summary"
 }
 
+@test "fix-links: the replaced-file warning stays when a newer version is out too" {
+  serve_upstream
+  web_put "https://github.com/acme/widget/releases/download/v2.3.1/widget_2.3.1_amd64.deb" 'replaced'
+  "$REPO_ROOT/dev/check-links" > "$BATS_TEST_TMPDIR/report" || true
+  run --separate-stderr -0 fix_links
+  [ "$output" = widget ]
+  grep -q '2.3.1 -> 2.3.2' "$BATS_TEST_TMPDIR/summary"
+  grep -q 'Warning.*2.3.1 file was also replaced under the same version number' "$BATS_TEST_TMPDIR/summary"
+}
+
 # ---------------------------------------------------------------- new-app
 
 new_app_input() { # id name cat platform easy method desc source ver url pkg bin deps note
@@ -374,12 +384,16 @@ new_app_input() { # id name cat platform easy method desc source ver url pkg bin
   run -0 "$REPO_ROOT/dev/gen-readme-easy" --check
 }
 
-@test "gen-readme-easy: the command table lists every cmd/*.sh and add-on command with its summary" {
+@test "gen-readme-easy: the command table lists every tested command, and no untested one" {
   grep -q '^<!-- commands:start -->$' "$REPO_ROOT/README.md"
   local f name
   for f in "$REPO_ROOT"/cmd/*.sh "$REPO_ROOT"/addons/*/cmd/*.sh; do [ -f "$f" ] || continue;
     name="$(basename "$f" .sh)"
-    grep -q "^| \`rngr $name\` | " "$REPO_ROOT/README.md"
+    if grep -qx '# untested: yes' "$f"; then
+      run -1 grep -q "^| \`rngr $name\` | " "$REPO_ROOT/README.md"
+    else
+      grep -q "^| \`rngr $name\` | " "$REPO_ROOT/README.md"
+    fi
   done
 }
 

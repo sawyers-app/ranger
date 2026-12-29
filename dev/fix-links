@@ -47,9 +47,9 @@ mapfile -t ids < <(awk '$1 == "FAIL" && !seen[$2]++ { print $2 }' "$report")
 for id in "${ids[@]}"; do
   _cat_exists "$id" || continue   # "catalog", "README.md": not an app
   oldver="$(field "$id" ver)"; oldsha="$(field "$id" sha256)"
-  opts=()
+  opts=(); replaced=0
   if awk -v id="$id" '$1 == "FAIL" && $2 == id && /no longer matches the pinned checksum/ { f = 1 } END { exit !f }' "$report"; then
-    opts=(--rehash)
+    opts=(--rehash); replaced=1
   fi
   rc=0
   out="$("$DEV_ROOT/dev/bump" "${opts[@]}" "$id" 2>&1)" || rc=$?
@@ -68,6 +68,9 @@ for id in "${ids[@]}"; do
   else
     # shellcheck disable=SC2016  # Markdown backticks, not a command
     printf -- '- **%s**: %s -> %s, sha256 `%s`\n' "$id" "$oldver" "$newver" "$newsha" >> "$summary"
+  fi
+  if [ "$replaced" = 1 ] && [ "$newver" != "$oldver" ]; then
+    printf -- '  - **Warning:** the pinned %s file was also replaced under the same version number. Check with the author that this was on purpose before merging.\n' "$oldver" >> "$summary"
   fi
   printf '%s\n' "$id"
 done
