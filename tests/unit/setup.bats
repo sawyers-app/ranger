@@ -1120,20 +1120,60 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   [ ! -s "$CALLS" ]
 }
 
-@test "restart: in a full setup the installs carry on and the restart is offered at the very end" {
+@test "restart: in a full setup the restart is offered right after the update; yes stops before the installs" {
   have_user
   installed conky gum
   rm -f "$UPG"
   mint_upgrade_into_calls
   reboot_into_calls
   : > "$XX_REBOOT_REQUIRED_FILE"
-  # update offer (Enter = yes) / restart offer (y)
+  # update offer (Enter = yes) / restart now (y)
   XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\ny')"
   [ "$status" -eq 0 ]
+  [ "$(cat "$CALLS")" = "$(printf 'upgrade system\nreboot')" ]
+  [[ "$output" == *"Linux Mint is up to date"*"run the same command again"*"$REBOOT_NOW_Q [Y/n]"* ]]
+  [[ "$output" != *"$REBOOT_END_Q"* ]]
+  [[ "$output" != *"$REBOOT_LATER"* ]]
+}
+
+@test "restart: offered after an update that changed packages, even without Mint's restart flag" {
+  have_user
+  installed conky gum
+  rm -f "$UPG"
+  reboot_into_calls
+  export XX_DPKG_STATUS_FILE="$BATS_TEST_TMPDIR/dpkg-status"
+  echo "linux-image 1" > "$XX_DPKG_STATUS_FILE"
+  printf '#!/bin/bash\n[ "$1" != upgrade ] || echo "linux-image 2" > "$XX_DPKG_STATUS_FILE"\n' > "$BATS_TEST_TMPDIR/bin/mintupdate-cli"
+  chmod +x "$BATS_TEST_TMPDIR/bin/mintupdate-cli"
+  XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\ny')"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Linux Mint was updated. Restart now so the updates take effect? [Y/n]"* ]]
+  [ "$(cat "$CALLS")" = reboot ]
+}
+
+@test "restart: a refused restart does not stop the installs, and is offered again at the end" {
+  have_user
+  installed conky gum
+  rm -f "$UPG"
+  : > "$XX_REBOOT_REQUIRED_FILE"
+  SYSTEMCTL_STUB_FAIL_ON=reboot XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\ny\nn\n')"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Could not restart the computer"*"$REBOOT_END_Q"* ]]
+  grep -qx 'install wsjtx' "$CALLS"
+}
+
+@test "restart: after a no, the installs carry on and the restart is offered again at the very end" {
+  have_user
+  installed conky gum
+  rm -f "$UPG"
+  mint_upgrade_into_calls
+  reboot_into_calls
+  : > "$XX_REBOOT_REQUIRED_FILE"
+  # update offer (Enter = yes) / restart now (n) / restart at the end (y)
+  XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\nn\ny')"
+  [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf 'upgrade system\ninstall wsjtx\nreboot')" ]
-  [[ "$output" == *"Linux Mint needs a restart to finish updating; you will be asked at the end"* ]]
-  [[ "$output" == *"WSJT-X"*"$REBOOT_END_Q [Y/n]"* ]]
-  [[ "$output" != *"$REBOOT_NOW_Q"* ]]
+  [[ "$output" == *"$REBOOT_NOW_Q [Y/n]"*"you will be asked again at the end"*"WSJT-X"*"$REBOOT_END_Q [Y/n]"* ]]
   grep -q 'Restarting the computer' "$XDG_STATE_HOME/rngr/logs/latest.log"
 }
 
@@ -1143,8 +1183,8 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   rm -f "$UPG"
   reboot_into_calls
   : > "$XX_REBOOT_REQUIRED_FILE"
-  # update offer (Enter) / menu q / restart offer n
-  XX_ASSUME_TTY=1 run rngr setup <<< "$(printf '\nq\nn\n')"
+  # update offer (Enter) / restart now n / menu q / restart offer n
+  XX_ASSUME_TTY=1 run rngr setup <<< "$(printf '\nn\nq\nn\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"What would you like to do"*"$REBOOT_END_Q"* ]]
   [[ "$output" == *"$REBOOT_LATER"* ]]

@@ -18,11 +18,17 @@
 #                              print "<pct><TAB><detail>" for ui_progress: how far the
 #                              update in progress has got (see Progress below).
 #   upgrade_reboot_needed      0 when Linux Mint wants a restart to finish updating.
+#   upgrade_restart_wanted     0 when a restart is needed, or the update in this run
+#                              changed packages (_UPGRADE_CHANGED=1).
+#   upgrade_can_ask            0 when questions may be asked (not --yes, a terminal).
 #   upgrade_restart_offer <question>
-#                              when a restart is needed, ask <question> (Enter = yes) and
-#                              restart the computer on yes. Never asks under --yes or
-#                              without a terminal: says to restart later. rc 1 = the
-#                              restart was refused (said why and how to do it by hand).
+#                              when a restart is wanted, ask <question> (Enter = yes) and
+#                              restart the computer on yes (_UPGRADE_RESTARTING=1). Never
+#                              asks under --yes or without a terminal: says to restart
+#                              later. rc 1 = the restart was refused (said why and how to
+#                              do it by hand).
+#   upgrade_pkg_stamp          print a checksum of dpkg's package list; it differs after
+#                              any package change. Empty when it cannot be read.
 #   upgrade_decision           print the recorded answer to the update offer:
 #                              "accepted <epoch>" / "declined <epoch>", or nothing.
 #   upgrade_decision_set <accepted|declined>
@@ -34,7 +40,8 @@
 # ("N upgraded, M newly installed", Get:, Unpacking, Setting up, Removing, Processing
 # triggers) go to both.
 #
-# Test hooks: XX_REBOOT_REQUIRED_FILE (default /var/run/reboot-required); XX_ASSUME_TTY=1
+# Test hooks: XX_REBOOT_REQUIRED_FILE (default /var/run/reboot-required);
+# XX_DPKG_STATUS_FILE (default /var/lib/dpkg/status); XX_ASSUME_TTY=1
 # (upgrade_restart_offer treats stdin as a terminal).
 
 # mintupdate-cli upgrade options (verified against linuxmint/mintupdate,
@@ -304,13 +311,30 @@ upgrade_progress_state() {
 
 upgrade_reboot_needed() { [ -e "${XX_REBOOT_REQUIRED_FILE:-/var/run/reboot-required}" ]; }
 
-# upgrade_restart_offer <question>: see the top. Linux Mint's Update Manager also goes by
-# /var/run/reboot-required (upgrade_reboot_needed). systemctl reboot needs no password
+# /var/run/reboot-required is not enough on Linux Mint: the script that writes it for a new
+# kernel is in Ubuntu's update-notifier-common, which mintupdate does not depend on, and
+# mintupdate-cli says nothing about restarts. So a run that changed packages counts too.
+_UPGRADE_CHANGED=0
+_UPGRADE_RESTARTING=0
+upgrade_restart_wanted() { [ "$_UPGRADE_CHANGED" = 1 ] || upgrade_reboot_needed; }
+
+upgrade_can_ask() {
+  [ "${XX_YES:-}" != 1 ] && { [ "${XX_ASSUME_TTY:-}" = 1 ] || [ -t 0 ]; }
+}
+
+upgrade_pkg_stamp() {
+  local out
+  out="$(sha256sum "${XX_DPKG_STATUS_FILE:-/var/lib/dpkg/status}" 2>/dev/null)" || return 0
+  printf '%s\n' "${out%% *}"
+}
+
+# upgrade_restart_offer <question>: see the top. systemctl reboot needs no password
 # for the desktop user (polkit); elsewhere (SSH, a text console) sudo is asked.
 upgrade_restart_offer() {
   local later="Restart the computer when you can to finish the updates."
-  upgrade_reboot_needed || return 0
-  if [ "${XX_YES:-}" = 1 ] || { [ "${XX_ASSUME_TTY:-}" != 1 ] && [ ! -t 0 ]; }; then
+  _UPGRADE_RESTARTING=0
+  upgrade_restart_wanted || return 0
+  if ! upgrade_can_ask; then
     ui_note "$later"
     return 0
   fi
@@ -321,9 +345,9 @@ upgrade_restart_offer() {
   log_info "Restarting the computer to finish the Linux Mint updates. This $XX_PREFIX run is finished."
   sync || log_warn "sync failed; restarting anyway."
   ui_note "Restarting now…"
-  if run_logged systemctl reboot; then return 0; fi
+  if run_logged systemctl reboot; then _UPGRADE_RESTARTING=1; return 0; fi
   log_info "systemctl reboot was refused (no polkit permission here); asking sudo."
-  if run_logged sudo systemctl reboot; then return 0; fi
+  if run_logged sudo systemctl reboot; then _UPGRADE_RESTARTING=1; return 0; fi
   ui_fail "Could not restart the computer (details: $XX_PREFIX log)."
   printf '    Fix: restart it from the menu (Menu → Quit → Restart), or run: sudo systemctl reboot\n' >&2
   return 1

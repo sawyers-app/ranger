@@ -481,9 +481,10 @@ _setup_upgrade_failed() {
 }
 
 # _setup_upgrade_run <only>: update Linux Mint now. rc 0 = carry on with the installs,
-# 10 = stop with exit 0 (--upgrade on its own is done: a restart it needs was offered
-# here), 3 = failed and stopping. In a full setup a restart the update needs is left to
-# the end (_SETUP_RESTART=1, _setup_restart_at_end), so nothing is cut short.
+# 10 = stop with exit 0 (--upgrade on its own is done, or the computer is restarting),
+# 3 = failed and stopping. The restart is offered right after the update; in a full setup
+# a "no" (or no way to ask) carries on with the installs and it is offered again at the
+# end (_SETUP_RESTART=1, _setup_restart_at_end).
 _SETUP_UPG_TMP=""
 _SETUP_RESTART=0
 _SETUP_UPG_OUT=""  # the terminal's stdout/stderr, saved for the INT handler
@@ -506,7 +507,7 @@ _setup_upgrade_on_int() {
 }
 
 _setup_upgrade_run() {
-  local only="$1" tmp rc=0 class="" left="" refresh=0 saved_trap
+  local only="$1" tmp rc=0 class="" left="" refresh=0 saved_trap stamp now q
   # Update Manager may have started on its own since the preflight checks.
   if ! pf_apt_lock; then
     _setup_upgrade_failed lock_check "$only" "$PF_MSG" "$PF_FIX"
@@ -523,6 +524,8 @@ _setup_upgrade_run() {
   }
   ui_note "This can take 10–30 minutes. The details go to the log ($XX_PREFIX log)."
   _SETUP_UPG_TMP="$tmp"
+  _UPGRADE_CHANGED=0
+  stamp="$(upgrade_pkg_stamp)"
   exec {_SETUP_UPG_OUT}>&1 {_SETUP_UPG_ERR}>&2
   saved_trap="$(trap -p INT)"
   trap _setup_upgrade_on_int INT
@@ -554,18 +557,28 @@ _setup_upgrade_run() {
     ui_ok "Linux Mint is up to date."
   fi
   [ "$refresh" = 0 ] || ui_note "Some update sources could not be reached, so their updates may be missing. Update Manager shows which source (details: $XX_PREFIX log)."
+  now="$(upgrade_pkg_stamp)"
+  [ "$now" = "$stamp" ] || _UPGRADE_CHANGED=1
+  q="Linux Mint was updated. Restart now so the updates take effect?"
+  ! upgrade_reboot_needed || q="Linux Mint needs a restart to finish the updates. Restart now?"
   if [ "$only" = 1 ]; then
     # On a refused restart it has said how to restart by hand.
-    upgrade_restart_offer "Linux Mint needs a restart to finish the updates. Restart now?" \
-      || log_info "The restart after the update did not happen."
+    upgrade_restart_offer "$q" || log_info "The restart after the update did not happen."
     return 10
   fi
-  if upgrade_reboot_needed; then
-    _SETUP_RESTART=1
-    # Should the run end early (Ctrl+C during the installs exits 130), still say it.
-    trap _setup_restart_on_exit EXIT
-    ui_note "Linux Mint needs a restart to finish updating; you will be asked at the end, after your apps are installed."
+  upgrade_restart_wanted || return 0
+  _SETUP_RESTART=1
+  # Should the run end early (Ctrl+C during the installs exits 130), still say it.
+  trap _setup_restart_on_exit EXIT
+  # Under --yes or without a terminal nothing can be asked: the end of the run says it.
+  upgrade_can_ask || return 0
+  ui_note "Your apps are not installed yet. If you restart now, run the same command again afterwards to install them."
+  upgrade_restart_offer "$q" || log_info "The restart after the update did not happen."
+  if [ "$_UPGRADE_RESTARTING" = 1 ]; then
+    _SETUP_RESTART=0
+    return 10
   fi
+  ui_note "Carrying on with your apps; you will be asked again at the end."
   return 0
 }
 

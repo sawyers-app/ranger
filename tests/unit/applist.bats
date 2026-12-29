@@ -76,13 +76,20 @@ installed() { # installed <id…>: already installed (state + check)
   run -1 grep -nE '(^|[^a-z-])(freedv|putty|minicom|onboard)([^a-z-]|$)' "$REPO_ROOT/apps.sh" "$REPO_ROOT/tests/integration/known-container-gaps.txt"
 }
 
-@test "catalog: exactly these thirteen apps are hidden" {
+@test "catalog: exactly these fifteen apps are hidden" {
   load_libs
   cat_load "$REPO_ROOT/apps.sh"
   local got want
   got="$(cat_ids_where hidden yes | sort | tr '\n' ' ')"
-  want="adb amrron-keys apksigner fail2ban gum hamlib jq keyd lynis meshcore-tools qrencode uad-ng ufw "
+  want="adb amrron-keys apksigner fail2ban gum hamlib jq keyd lynis meshcore-tools qrencode uad-ng ufw voacapl wine "
   [ "$got" = "$want" ]
+}
+
+@test "catalog: apps that save Firefox bookmarks bring jq (without it the bookmarks are skipped)" {
+  load_libs
+  cat_load "$REPO_ROOT/apps.sh"
+  local id
+  for id in amrron-library blackmail; do [[ " $(cat_get "$id" deps) " == *" jq "* ]]; done
 }
 
 @test "catalog: PythonProp is part of Easy Install; the PGP keys are not a menu choice" {

@@ -57,12 +57,13 @@ your callsign) for every transmitting step, with the power at the lowest setting
   package… (this can take a minute)" (apt is never cut off mid-package), then "The update was stopped
   part-way. Don't turn the computer off; run `rngr setup --upgrade` (it will offer to
   repair the package system)." and exit; running that command offers the repair if needed.
-- [ ] If a kernel update came in.  **Expect:** "Linux Mint needs a restart to finish
-  updating; you will be asked at the end, after your apps are installed." The installs
-  carry on; after the summary (or when you leave the menu): "Restart now to finish the
-  Linux Mint updates? [Y/n]". Enter restarts the computer (no password on the desktop).
-  With `rngr setup --upgrade` on its own the question comes right after the update:
-  "Linux Mint needs a restart to finish the updates. Restart now?". Under `--yes`:
+- [ ] If the update changed any package.  **Expect:** right after it: "Linux Mint was
+  updated. Restart now so the updates take effect? [Y/n]" (or "Linux Mint needs a restart
+  to finish the updates. Restart now?" when Mint has flagged one). Enter restarts the
+  computer (no password on the desktop); run the same command again afterwards to install
+  your apps. On "n" the installs carry on, and after the summary (or when you leave the
+  menu) it asks once more: "Restart now to finish the Linux Mint updates? [Y/n]". With
+  nothing to update, no question. Under `--yes`:
   "Restart the computer when you can to finish the updates." and no restart.
 - [ ] `rngr doctor` while a restart is pending.  **Expect:** an info line "Linux Mint
   needs a restart to finish installing updates — restart when you can".

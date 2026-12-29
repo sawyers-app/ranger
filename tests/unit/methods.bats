@@ -663,6 +663,15 @@ source_cat() {
   [ "$(fail_file_class)" = build ]
 }
 
+@test "source: a build folder with read-only parts (Go's downloads) is deleted completely" {
+  d="$BATS_TEST_TMPDIR/build.x"
+  mkdir -p "$d/src/.go/pkg"
+  echo x > "$d/src/.go/pkg/f"
+  chmod -R a-w "$d/src/.go"
+  _m_rm_build "$d"
+  [ ! -e "$d" ]
+}
+
 @test "source: a stow failure removes the copied /opt dir and check says not installed" {
   source_cat
   STOW_STUB_RC=1 run method_install hello
@@ -873,11 +882,28 @@ ffp_urls() { jq -r '.policies.Bookmarks[] | select(.Folder == "Ranger") | .URL' 
   run fetch_pinned "the test file" "$U/good.deb" "$(sha page.html)"
   assert_failure
   [ "$(fail_file_class)" = checksum ]
-  assert_output --partial "Could not get the test file (download step failed, code 12). Check your internet connection and run the installer again."
+  assert_output --partial "Could not get the test file (download step failed, code 12). The file is not the one $XX_DISPLAY_NAME expects"
+  refute_output --partial "internet connection"
   CURL_STUB_RC=6 run fetch_pinned --fix "Check your internet connection and retry." "X" "$U/other.deb" "$(sha good.deb)"
   assert_failure
   [ "$(fail_file_class)" = network ]
   assert_output --partial "Could not get X (download step failed, code 10). Check your internet connection and retry."
+}
+
+@test "fetch_pinned: only a network failure blames the internet connection (--fix is for that case only)" {
+  CURL_STUB_RC=6 run fetch_pinned "X" "$U/other.deb" "$(sha good.deb)"
+  assert_failure
+  assert_output --partial "code 10). Check your internet connection and run the installer again."
+  CURL_STUB_RC=22 run fetch_pinned --fix "Check your internet connection and retry." "X" "$U/other.deb" "$(sha good.deb)"
+  assert_failure
+  [ "$(fail_file_class)" = download ]
+  assert_output --partial "code 11). The website answered but did not give the file"
+  refute_output --partial "internet connection"
+  CURL_STUB_RC=23 run fetch_pinned "X" "$U/other.deb" "$(sha good.deb)"
+  assert_failure
+  [ "$(fail_file_class)" = disk_full ]
+  assert_output --partial "code 13). Free some disk space"
+  refute_output --partial "internet connection"
 }
 
 @test "desktop_entry_write: [Desktop Entry] then each line as given, in order" {

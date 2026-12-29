@@ -240,8 +240,20 @@ _m_ensure_i386() {
   _m_apt_refresh force
 }
 
+# _m_dl_fix <dl_fetch rc> <network fix>: what to do about a failed download. Only a network
+# failure (10) is about the user's connection.
+_m_dl_fix() {
+  case "$1" in
+    10) printf '%s\n' "$2" ;;
+    11) printf '%s\n' "The website answered but did not give the file: the author may have moved it or put out a newer version, or the site is having trouble. Try again later; if it keeps failing, $XX_DISPLAY_NAME needs an update: get the newest version, or report it." ;;
+    12) printf '%s\n' "The file is not the one $XX_DISPLAY_NAME expects (usually the author replaced it), so it was not used. Try once more; if it happens again, $XX_DISPLAY_NAME needs an update: get the newest version, or report it." ;;
+    13) printf '%s\n' "Free some disk space and run the installer again." ;;
+    *) printf '%s\n' "Details are in the log ($XX_PREFIX log)." ;;
+  esac
+}
+
 # fetch_pinned [--fix <text>] <what> <url> <sha256|float> [name]: dl_fetch with a classed
-# failure naming <what>; <text> replaces the default fix. The cached path lands in _M_FILE
+# failure naming <what>; <text> replaces the default fix for a network failure. The cached path lands in _M_FILE
 # (run it in the current shell, never in $(...)).
 fetch_pinned() {
   local fix="Check your internet connection and run the installer again." rc=0
@@ -249,7 +261,7 @@ fetch_pinned() {
   _M_FILE=""
   _M_FILE="$(dl_fetch "$2" "$3" "${4:-}")" || rc=$?
   [ "$rc" -eq 0 ] && return 0
-  method_fail "$(dl_class_for_rc "$rc" || echo unknown)" "Could not get $1 (download step failed, code $rc). $fix"
+  method_fail "$(dl_class_for_rc "$rc" || echo unknown)" "Could not get $1 (download step failed, code $rc). $(_m_dl_fix "$rc" "$fix")"
 }
 
 # _m_fetch <id>: fetch_pinned the app's url/sha256.
@@ -481,7 +493,7 @@ m_apt_repo_install() {
 
   keyfile="$(dl_fetch "$url" float "$id.signing-key" 3>/dev/null)" || {
     rc=$?
-    method_fail "$(dl_class_for_rc "$rc" || echo unknown)" "Could not download the signing key for $name (code $rc). Check your internet connection and retry."
+    method_fail "$(dl_class_for_rc "$rc" || echo unknown)" "Could not download the signing key for $name (code $rc). $(_m_dl_fix "$rc" "Check your internet connection and retry.")"
     return 1
   }
   fprs="$(_m_key_primary_fprs "$keyfile")" \
@@ -896,6 +908,13 @@ _m_source_paths() {
 # before it is needed. Like build_deps it is shared, so no app's removal takes it away.
 _m_stow_ensure() { _m_apt_ensure stow; }
 
+# _m_rm_build <dir>: delete a build folder. Go makes the compiler and modules it downloads
+# read-only (Mercury), and rm cannot empty a read-only folder.
+_m_rm_build() {
+  chmod -R u+w "$1" 2>/dev/null || log_info "Could not make all of $1 writable before deleting it."
+  rm -rf "$1" || log_warn "Could not delete the build folder $1; it can be deleted by hand."
+}
+
 m_source_install() {
   local id="$1" build deps tmp src stage prefix rc=0
   build="$(cat_get "$id" build)" || return 1
@@ -921,28 +940,28 @@ m_source_install() {
   stage="$tmp/stage"
   mkdir -p "$stage"
   if ! _m_extract "$_M_FILE" "$src"; then
-    rm -rf "$tmp"
+    _m_rm_build "$tmp"
     method_fail build "Could not unpack the source code for $(cat_name "$id"). The download may be damaged; delete ~/.cache/$XX_NAME/downloads and retry."
     return 1
   fi
   log_info "Building $id in $src (PREFIX=$prefix)"
   ( cd "$src" && run_logged env PREFIX="$prefix" DESTDIR="$stage" bash -c "$build" ) || rc=$?
   if [ "$rc" -ne 0 ]; then
-    rm -rf "$tmp"
+    _m_rm_build "$tmp"
     method_fail build "Building $(cat_name "$id") from source failed (code $rc). The build log is in latest.log; fix the cause or skip this app and report it."
     return 1
   fi
   if [ ! -d "$stage$prefix" ]; then
-    rm -rf "$tmp"
+    _m_rm_build "$tmp"
     method_fail build "The build of $(cat_name "$id") finished but installed nothing under \$DESTDIR\$PREFIX. This is a catalog bug; report it."
     return 1
   fi
   if ! _m_source_deploy "$stage$prefix"; then
-    rm -rf "$tmp"
+    _m_rm_build "$tmp"
     method_fail build "Could not install $(cat_name "$id") into $_M_STARGET. Check free disk space and that sudo works ('sudo -v'), then retry."
     return 1
   fi
-  rm -rf "$tmp"
+  _m_rm_build "$tmp"
   # Libraries stowed into /usr/local/lib are only found once the linker cache is refreshed.
   if ! run_logged sudo ldconfig; then
     method_fail build "$(cat_name "$id") was installed, but 'sudo ldconfig' (which makes its libraries findable) failed. Run 'sudo ldconfig' yourself, then retry."

@@ -64,7 +64,7 @@
 #                installed-apps lists, and its "installed" line is left out of the
 #                results at the end of a run. It is still installed when another app
 #                lists it in `deps`, or when a command (rngr android, rngr
-#                meshcore) installs it by id. A failure is always shown.
+#                meshcore, rngr vara) installs it by id. A failure is always shown.
 #   note         Extra advice shown next to the app.
 #   key_url, key_fpr, sources   apt-repo only: signing key address, its
 #                full 40-character fingerprint, and the .sources text.
@@ -127,9 +127,9 @@ app fldigi \
 # source: https://www.w1hkj.org/files/flrig/
 app flrig \
   name="flrig" cat=digital platform=hf-digital easy=yes deps="hamlib" \
-  method=source ver=2.0.13a bin=flrig \
+  method=source ver=2.1.00 bin=flrig \
   url="https://www.w1hkj.org/files/flrig/flrig-{ver}.tar.gz" \
-  sha256=bdebf4d7e92308efb4344c8a378bce5b50e08f1afd2c7e3aef936ccf82574ac9 \
+  sha256=34287588d1cbff081513ac1d54a911898a6bfde3a5ca3bd881f8067704f14a12 \
   build_deps="build-essential pkg-config libfltk1.3-dev libpng-dev libjpeg-dev libxft-dev libxinerama-dev libxcursor-dev libxfixes-dev libxrender-dev libx11-dev libfontconfig1-dev libudev-dev libusb-1.0-0-dev gettext" \
   build='export PKG_CONFIG_PATH=/opt/hamlib-4.7.2/lib/pkgconfig LDFLAGS=-Wl,-rpath,/opt/hamlib-4.7.2/lib && ./configure --prefix=$PREFIX && make -j$(nproc) && make install DESTDIR=$DESTDIR' \
   desc="Controls your radio's frequency, mode and power from the computer, and works with fldigi." \
@@ -175,7 +175,7 @@ app amrron-forms \
 
 # source: https://amrron.com/communications-resources/
 app amrron-library \
-  name="AmRRON reference library" cat=digital platform=none easy=yes \
+  name="AmRRON reference library" cat=digital platform=none easy=yes deps="jq" \
   method=config \
   desc="Firefox toolbar bookmarks (in the \"Ranger\" folder) to AmRRON's forms, white papers, net schedule, AmCON level and a grid-square map." \
   note="Links only: the pages stay on amrron.com (and arrl.org for the map), so you always read the current version."
@@ -210,9 +210,9 @@ app js8call-improved \
 # source: https://commstat.app/downloads.php
 app commstat \
   name="CommStat" cat=digital platform=hf-digital easy=yes \
-  method=config ver=6.2 bin=commstat \
+  method=config ver=6.3 bin=commstat \
   url="https://commstat.app/downloads/commstat-{ver}.zip" \
-  sha256=299e79e0b1b53f808f06e31e98f12e5c7dac2f21845b7f2c9d5411bb8010bf6e \
+  sha256=7ae2aac72c30e7b378600f7066ba460ca01cfd3f24e733f6b391161fd8ab0bec \
   icon=commstat-256.png \
   desc="Map and log of STATREP and message traffic heard through JS8Call." \
   note="Downloaded from commstat.app when you install; not stored in this project."
@@ -404,7 +404,7 @@ app qdmr \
 
 # source: https://github.com/jawatson/voacapl/releases/tag/v0.7.7
 app voacapl \
-  name="VOACAP (voacapl)" cat=propagation platform=none easy=yes \
+  name="VOACAP (voacapl)" cat=propagation platform=none easy=yes hidden=yes \
   method=source ver=0.7.7 bin=voacapl \
   url="https://github.com/jawatson/voacapl/archive/refs/tags/v{ver}.tar.gz" \
   sha256=744ba977bb97394e3ba68fd53e82fc0d51ef1234023ebee89b4fe4bbc98c922c \
@@ -538,7 +538,7 @@ app filezilla \
 
 # source: https://www.winehq.org/ (Ubuntu noble packages; winetricks from github.com/Winetricks/winetricks tag 20260125)
 app wine \
-  name="Wine (Windows programs)" cat=utilities platform=none easy=no \
+  name="Wine (Windows programs)" cat=utilities platform=none easy=no hidden=yes \
   method=apt pkg="wine wine64 wine32:i386 winetricks" bin=wine i386=yes ver=20260125 \
   url="https://raw.githubusercontent.com/Winetricks/winetricks/{ver}/src/winetricks" \
   sha256=431f82fc74000e6c864409f1d8fb495d696c03928808e3e8acffc45179312a7b \
@@ -631,7 +631,7 @@ app nmail \
 
 # source: https://black.com
 app blackmail \
-  name="Black Mail (black.com)" cat=email platform=email easy=yes \
+  name="Black Mail (black.com)" cat=email platform=email easy=yes deps="jq" \
   method=bookmark url="https://black.com" \
   desc="Adds a Firefox toolbar bookmark for the black.com private email service." \
   note="A web service, not a program: the installer only saves a bookmark."

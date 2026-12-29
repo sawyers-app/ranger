@@ -25,8 +25,9 @@ needs to be run as root; it asks for your password only when a step needs it.
 The first time, `rngr setup` offers to bring Linux Mint up to date before it
 installs anything (recommended; it uses Mint's own updater, or run it any time with
 `rngr setup --upgrade`). While it works, one live progress line shows what is
-happening. If the update needs a restart, setup asks at the very end, after your apps
-are installed, so you can restart right there.
+happening. Right after an update, setup offers to restart the computer; run the same
+command again afterwards to install your apps. If you say no, it carries on and asks
+once more at the end.
 
 Want to read the script first? Good idea: open the address in the command in your
 browser before you run it.
@@ -112,7 +113,6 @@ overlay (Conky) is always installed and started with your desktop.
 
 **Propagation**
 
-- VOACAP (voacapl): HF propagation prediction engine: which bands will be open, and when.
 - PythonProp: Point-and-click window for VOACAP propagation predictions.
 
 **Chat, voice and video**

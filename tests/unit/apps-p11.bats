@@ -418,10 +418,11 @@ commstatone_stubs() {
 
 # --- controller additions -----------------------------------------------------------
 
-@test "flrig is 2.0.13a (2.0.12, then 2.0.13 were replaced upstream), pinned from w1hkj.org" {
-  [ "$(cat_get flrig ver)" = 2.0.13a ]
-  [ "$(cat_get flrig url)" = https://www.w1hkj.org/files/flrig/flrig-2.0.13a.tar.gz ]
-  [ "$(cat_get flrig sha256)" = bdebf4d7e92308efb4344c8a378bce5b50e08f1afd2c7e3aef936ccf82574ac9 ]
+@test "flrig and CommStat come from their authors' own sites, pinned (both authors replace old files)" {
+  local id
+  [ "$(cat_get flrig url)" = "https://www.w1hkj.org/files/flrig/flrig-$(cat_get flrig ver).tar.gz" ]
+  [ "$(cat_get commstat url)" = "https://commstat.app/downloads/commstat-$(cat_get commstat ver).zip" ]
+  for id in flrig commstat; do [[ "$(cat_get "$id" sha256)" =~ ^[0-9a-f]{64}$ ]]; done
 }
 
 @test "ardopcf brings socat and libasound2-plugins (the rigctld keying bridge needs them)" {
