@@ -640,6 +640,52 @@ kml_zip() {
   grep -qx '/sdcard/atak/overlays/towns.KMZ' "$P/pushed"
 }
 
+@test "atak: the plugins on the phone are set to load by themselves, before ATAK opens" {
+  atak_on_phone 5.6.0.18
+  local_plugin tfr.apk com.atakmap.android.tfr.plugin
+  local_plugin uv.apk com.uvpro.plugin
+  run -0 android --step atak --files "$FILES" < /dev/null
+  local d="$P/fs/sdcard/atak/config/prefs/defaults" n
+  [ -f "$d" ]
+  n="$(grep -c '<entry key="shouldLoad-[a-zA-Z0-9_.]*" class="class java.lang.Boolean">true</entry>' "$d")"
+  [ "$n" -eq 2 ]
+  grep -q 'shouldLoad-com.uvpro.plugin"' "$d"
+  [[ "$output" == *"ATAK will load its $n plugin(s) by itself"*"ATAK is opening"* ]]
+  run -1 grep -q 'am force-stop' "$STUB_LOG"
+  # a second run finds the plugins already there and lists the same ones
+  cp "$d" "$BATS_TEST_TMPDIR/first"; rm -f "$d"
+  export ADB_STUB_ATAK_RUNS=1
+  run -0 android --step atak --files "$FILES" < /dev/null
+  cmp "$d" "$BATS_TEST_TMPDIR/first"
+  grep -q 'am force-stop com.atakmap.app.civ' "$STUB_LOG"
+  [[ "$output" == *"has been closed"* ]]
+}
+
+@test "atak: someone else's ATAK setup file on the phone is left alone" {
+  atak_on_phone 5.6.0.18
+  local_plugin tfr.apk com.atakmap.android.tfr.plugin
+  local_plugin uv.apk com.uvpro.plugin
+  echo '<preferences/>' > "$P/atak-defaults"
+  run -0 android --step atak --files "$FILES" < /dev/null
+  [ ! -e "$P/fs/sdcard/atak/config/prefs/defaults" ]
+  [[ "$output" == *"left alone"* ]]
+}
+
+@test "atak: no KML folder -> one on a USB stick is offered; with none anywhere it says so" {
+  atak_on_phone 5.6.0.18
+  rm -rf "$FILES/KML"; : > "$P/pushed"
+  export XX_ANDROID_KML_ROOTS="$BATS_TEST_TMPDIR/media:$BATS_TEST_TMPDIR/dl"
+  run -0 android --step atak --files "$FILES" < /dev/null
+  [[ "$output" == *"No map layers (KML) were copied"* ]]
+  mkdir -p "$BATS_TEST_TMPDIR/media/MY STICK/KML"
+  printf 'x' > "$BATS_TEST_TMPDIR/media/MY STICK/KML/Trails.kml"
+  run -0 android --step atak --files "$FILES" < <(printf 'n\n')
+  run -1 grep -q 'Trails.kml' "$P/pushed"
+  run -0 android --step atak --files "$FILES" < <(printf 'y\n')
+  [[ "$output" == *"MY STICK/KML"* ]]
+  grep -qx '/sdcard/atak/overlays/Trails.kml' "$P/pushed"
+}
+
 @test "atak: at the end ATAK is opened on the phone, with the taps that are left" {
   atak_on_phone 5.6.0.18
   run -0 android --step atak --files "$FILES" < /dev/null

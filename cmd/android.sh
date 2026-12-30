@@ -743,9 +743,11 @@ _android_atak_signature() {
 # comes from "ATAK Plugins" in the files folder, or else from its GitHub release, and must
 # match its sha256, TAK's plugin signing certificate and package. Plugins built for another
 # ATAK version than the phone's are skipped with a note. rc 1 when one was refused or failed.
+# _AND_PLUGINS_ON: the pinned ones now on the phone, for _android_autoload_plugins.
 _android_plugins() {
   local tsv="${AND_PLUGINS_TSV:-$(and_conf_dir)/atak-plugins.tsv}" dir="$AND_FILES/ATAK Plugins"
   local ver name file url sha pkg atak apk got rc=0 st f known=" "
+  _AND_PLUGINS_ON=()
   ver="$(and_sh "dumpsys package $AND_ATAK_PKG" | sed -n 's/^[[:space:]]*versionName=//p' | sed -n 1p)" || ver=""
   [ -f "$tsv" ] || { log_error "The plugin list $tsv is missing."; return 1; }
   # Ask about apksigner here, once: inside the loop below its question would read the list.
@@ -764,7 +766,7 @@ _android_plugins() {
          continue ;;
     esac
     st=0; and_has_pkg "$pkg" || st=$?
-    if [ "$st" -eq 0 ]; then ui_ok "$name is already on the phone."; continue; fi
+    if [ "$st" -eq 0 ]; then ui_ok "$name is already on the phone."; _AND_PLUGINS_ON+=("$pkg"); continue; fi
     if [ "$st" -ne 1 ]; then ui_fail "Could not read the phone's app list; $name was not installed."; rc=1; continue; fi
     if [ -f "$dir/$file" ]; then
       apk="$dir/$file"
@@ -790,6 +792,7 @@ _android_plugins() {
     if ! _android_install_apk "$apk" "$name"; then rc=1; continue; fi
     st=0; and_has_pkg "$pkg" || st=$?
     if [ "$st" -ne 0 ]; then ui_fail "$name did not show up on the phone as $pkg."; rc=1; continue; fi
+    _AND_PLUGINS_ON+=("$pkg")
   done < <(awk '!/^#/ && NF' "$tsv")
   for f in "$dir"/*.apk; do
     [ -f "$f" ] || continue
@@ -881,6 +884,73 @@ _android_kml_zip() {
   return "$rc"
 }
 
+# _android_autoload_plugins: have ATAK load the pinned plugins on the phone at its next
+# start, so nobody has to switch them on in its plugin menu. ATAK reads
+# atak/config/prefs/defaults once when it starts, then deletes it: its own way to prepare
+# many phones (PreferenceControl.ingestDefaults); "shouldLoad-<package>" is what its plugin
+# menu sets (AtakPluginRegistry). com.atakmap.civ_preferences is the name ATAK maps to its
+# own settings. Read in the public 5.5.1.8 source. Never fatal: the menu still works.
+_android_autoload_plugins() {
+  local dir=/sdcard/atak/config/prefs tmp p old pid
+  [ "${#_AND_PLUGINS_ON[@]}" -gt 0 ] || return 0
+  old="$(and_sh "cat $dir/defaults 2>/dev/null")" || old=""
+  if [ -n "$old" ] && [[ "$old" != *"written by ${XX_NAME}"* ]]; then
+    ui_note "The phone already has an ATAK setup file waiting ($dir/defaults), so it was left alone and the plugins were not switched on."
+    return 0
+  fi
+  tmp="$(mktemp "$XX_CACHE_DIR/atak-defaults.XXXXXX")" || { log_error "Could not make a temporary file. Free some disk space."; return 0; }
+  {
+    printf "<?xml version='1.0' standalone='yes'?>\n<preferences>\n<!-- written by %s -->\n" "$XX_NAME"
+    printf '<preference version="1" name="com.atakmap.civ_preferences">\n'
+    for p in "${_AND_PLUGINS_ON[@]}"; do
+      printf '<entry key="shouldLoad-%s" class="class java.lang.Boolean">true</entry>\n' "$p"
+    done
+    printf '</preference>\n</preferences>\n'
+  } > "$tmp"
+  # A running ATAK reads the file only at its next start.
+  pid="$(and_sh "pidof $AND_ATAK_PKG")" || pid=""
+  if [[ "$pid" =~ ^[0-9\ ]+$ ]]; then
+    and_sh "am force-stop $AND_ATAK_PKG" >/dev/null || log_info "ATAK could not be closed; it reads the file at its next start."
+    ui_note "ATAK was open and has been closed. If it asks 'Load Plugins?', tap 'Load Plugins'."
+  fi
+  if and_sh "mkdir -p $dir" >/dev/null \
+    && adb -s "$AND_SERIAL" push "$tmp" "$dir/defaults" < /dev/null >> "$XX_LOG_FILE" 2>&1; then
+    ui_ok "ATAK will load its ${#_AND_PLUGINS_ON[@]} plugin(s) by itself when it opens."
+  else
+    ui_note "The plugins could not be switched on from this computer; do it in ATAK (see below)."
+  fi
+  rm -f "$tmp"
+}
+
+# _android_find_kml: set _AND_KML_DIR to the folder with the user's map layers: KML in the
+# files folder, else (after a yes) one named KML on a USB stick or in Downloads.
+_android_find_kml() {
+  local roots root d n u="${USER:-$(id -un)}"
+  local -a roots_a=() dirs=()
+  _AND_KML_DIR="$AND_FILES/KML"
+  _android_kml_count "$_AND_KML_DIR" >/dev/null && return 0
+  roots="${XX_ANDROID_KML_ROOTS:-/media/$u:/run/media/$u:$HOME/Downloads}"
+  # The list is read first: a question inside the loop would read the list as its answer.
+  mapfile -t roots_a < <(tr ':' '\n' <<< "$roots")
+  for root in "${roots_a[@]}"; do
+    [ -d "$root" ] || continue
+    mapfile -t dirs < <(find "$root" -maxdepth 3 -type d -iname kml 2>/dev/null | sort)
+    for d in "${dirs[@]}"; do
+      n="$(_android_kml_count "$d")" || continue
+      if ui_confirm "Use the $n map layer file(s) in $d?" --default-yes; then _AND_KML_DIR="$d"; return 0; fi
+    done
+  done
+  ui_note "No map layers (KML) were copied. Ranger looks in $AND_FILES/KML, on USB sticks and in Downloads. To add some, put them in a folder named KML on a USB stick, plug it in, and run: ${XX_PREFIX} android --step atak"
+}
+
+# _android_kml_count <folder>: print how many files are in it; rc 1 when there are none.
+_android_kml_count() {
+  local f n=0
+  for f in "$1"/*; do [ ! -f "$f" ] || n=$((n + 1)); done
+  printf '%s\n' "$n"
+  [ "$n" -gt 0 ]
+}
+
 # _android_open_atak: start ATAK on the phone and list the taps only a person can do.
 _android_open_atak() {
   local out comp
@@ -894,8 +964,8 @@ _android_open_atak() {
   fi
   printf '%s\n' "On the phone:" \
     "  1. Allow what ATAK asks for: location, files, notifications." \
-    "  2. Settings > Tool Preferences > Plugins: load each plugin." \
-    "  3. For a UV-PRO radio: Tools > UV-PRO, and pair it." \
+    "  2. For a UV-PRO radio: Tools > UV-PRO, and pair it." \
+    "If a plugin is missing: Settings > Tool Preferences > Plugins, and load it there." \
     "KML layers show under Overlay Manager; map sources under Maps."
   _android_pause "Press Enter when you are done in ATAK."
 }
@@ -931,7 +1001,8 @@ _step_atak() {
     return 1
   }
   n=0
-  for f in "$AND_FILES/KML"/*; do
+  _android_find_kml
+  for f in "$_AND_KML_DIR"/*; do
     [ -f "$f" ] || continue
     case "$(printf '%s' "${f##*/}" | tr '[:upper:]' '[:lower:]')" in
       *.kml|*.kmz) dest="$overlays" ;;
@@ -959,6 +1030,7 @@ _step_atak() {
     and_fail "Some ATAK files did not install or copy (see above)." "Unlock the phone and run: ${XX_PREFIX} android --step atak"
     return 1
   fi
+  _android_autoload_plugins
   _android_open_atak
   and_mark_done atak
 }

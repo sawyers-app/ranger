@@ -188,6 +188,9 @@ one() {  # one shell command, as a word list
       elif [ "${ADB_STUB_OWNERS_EMPTY:-}" != 1 ]; then echo "no owners"; fi ;;
     "dumpsys activity service com.afwsamples.testdpc/.DeviceAdminService clear-device-owner")
       [ "${ADB_STUB_DPC_STUCK:-}" = 1 ] || printf 'Current Device Policy Manager state:\n  Enabled Device Admins (User 0, provisioningState: 3):\n\n' > "$P/policy" ;;
+    "pidof com.atakmap.app.civ") [ -n "${ADB_STUB_ATAK_RUNS:-}" ] && echo 4242 ;;
+    "am force-stop "*) ;;
+    "cat /sdcard/atak/config/prefs/defaults "*) [ ! -f "$P/atak-defaults" ] || cat "$P/atak-defaults" ;;
     "mkdir -p "*|"appops set "*|"am get-current-user") [ "$a" != "am get-current-user" ] || echo 0 ;;
     *) echo "adb stub: unknown shell command: $a" >&2; return 1 ;;
   esac
