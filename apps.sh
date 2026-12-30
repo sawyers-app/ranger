@@ -63,8 +63,8 @@
 #                setup menus (Easy Install lists, category lists) and of the
 #                installed-apps lists, and its "installed" line is left out of the
 #                results at the end of a run. It is still installed when another app
-#                lists it in `deps`, or when a command (rngr android, rngr
-#                meshcore, rngr vara) installs it by id. A failure is always shown.
+#                lists it in `deps`, or when a command (ranger android, ranger
+#                meshcore, ranger vara) installs it by id. A failure is always shown.
 #   note         Extra advice shown next to the app.
 #   key_url, key_fpr, sources   apt-repo only: signing key address, its
 #                full 40-character fingerprint, and the .sources text.
@@ -239,7 +239,7 @@ app mercury \
   url="https://github.com/Rhizomatica/mercury/archive/refs/tags/v{ver}.tar.gz" \
   sha256=f8632866368221e71f73f43433c0cbd08bc214ff3f402c39255a6d4d80276880 \
   build_deps="build-essential pkg-config libasound2-dev libpulse-dev make golang-go libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev" \
-  build='export PKG_CONFIG_PATH=/opt/hamlib-4.7.2/lib/pkgconfig LDFLAGS="-L/opt/hamlib-4.7.2/lib -Wl,-rpath,/opt/hamlib-4.7.2/lib" && make -j$(nproc) && make install prefix=$PREFIX DESTDIR=$DESTDIR && { ( export GOTOOLCHAIN=go1.26.9 GOFLAGS="-modcacherw -mod=readonly" GOSUMDB=sum.golang.org GONOSUMDB= GONOSUMCHECK= GOPRIVATE= GOINSECURE= GOPATH="$PWD/.go" GOCACHE="$PWD/.gocache" && make fyne-ui && install -D -m 755 mercury-ui $DESTDIR$PREFIX/bin/mercury-ui ) || echo "rngr: the Mercury window could not be built (see above); the modem itself is installed." >&2; }' \
+  build='export PKG_CONFIG_PATH=/opt/hamlib-4.7.2/lib/pkgconfig LDFLAGS="-L/opt/hamlib-4.7.2/lib -Wl,-rpath,/opt/hamlib-4.7.2/lib" && make -j$(nproc) && make install prefix=$PREFIX DESTDIR=$DESTDIR && { ( export GOTOOLCHAIN=go1.26.9 GOFLAGS="-modcacherw -mod=readonly" GOSUMDB=sum.golang.org GONOSUMDB= GONOSUMCHECK= GOPRIVATE= GOINSECURE= GOPATH="$PWD/.go" GOCACHE="$PWD/.gocache" && make fyne-ui && install -D -m 755 mercury-ui $DESTDIR$PREFIX/bin/mercury-ui ) || echo "Ranger: the Mercury window could not be built (see above); the modem itself is installed." >&2; }' \
   icon=mercury-64.png \
   desc="Open-source HF data modem with error correction, used by the HERMES emergency network." \
   note="New and still changing quickly; both stations need the same version. Also tries to build Mercury's window (Mercury Modem in the menu); if that part fails, the modem is still installed and runs as: mercury. Your settings go in ~/.config/mercury/mercury.ini, created once from Mercury's example: set your sound card there or in the window. For PTT set [ptt] method = hamlib, hamlib_model = 2 (NET rigctl) and device = 127.0.0.1:4532 with rigctld running; or keep method = none with VOX. Never point Mercury at /dev/radio-cat: rigctld owns that port. If you also run VARA, give one of them other ports. The build downloads the Go 1.26.9 compiler and Mercury's window libraries, each checked by Go against Mercury's go.sum and Go's checksum database."
@@ -454,8 +454,8 @@ app meshcore-tools \
   method=apt pkg=stlink-tools bin=esptool ver=4.14.0 \
   url="https://github.com/espressif/esptool/releases/download/v{ver}/esptool-v{ver}-linux-amd64.tar.gz" \
   sha256=7892d8c8e04227dd4fa57dc03b504212c537794c6b27ff9042c0f35bc488bb1f \
-  desc="Puts MeshCore firmware on LoRa boards (ESP32, nRF52, RP2040, STM32) with the rngr meshcore command." \
-  note="Run 'rngr meshcore' and follow the steps. 'rngr meshcore download --all' saves every firmware file for flashing without internet."
+  desc="Puts MeshCore firmware on LoRa boards (ESP32, nRF52, RP2040, STM32) with the ranger meshcore command." \
+  note="Run 'ranger meshcore' and follow the steps. 'ranger meshcore download --all' saves every firmware file for flashing without internet."
 
 # --- Utilities ----------------------------------------------------------------
 
@@ -490,15 +490,15 @@ app adb \
 app qrencode \
   name="QR code tool" cat=utilities platform=none easy=no hidden=yes \
   method=apt pkg=qrencode bin=qrencode \
-  desc="Draws QR codes in the terminal. rngr android uses it to show the phone setup code." \
-  note="Installed by rngr android when it is needed."
+  desc="Draws QR codes in the terminal. ranger android uses it to show the phone setup code." \
+  note="Installed by ranger android when it is needed."
 
 # source: https://packages.ubuntu.com/noble/apksigner
 app apksigner \
   name="APK signature checker" cat=utilities platform=none easy=no hidden=yes \
   method=apt pkg=apksigner bin=apksigner \
-  desc="Checks an Android app's signature. rngr android uses it before installing ATAK from a file." \
-  note="Installed by rngr android when it is needed. It brings Java with it."
+  desc="Checks an Android app's signature. ranger android uses it before installing ATAK from a file." \
+  note="Installed by ranger android when it is needed. It brings Java with it."
 
 # source: https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/releases/tag/v1.3.1
 app uad-ng \
@@ -733,21 +733,21 @@ app opensnitch \
   url="https://github.com/evilsocket/opensnitch/releases/download/v{ver}/opensnitch_{ver}-1_amd64.deb" \
   sha256=9f517926877f07761ca95ec43dc9daefecac582574f9856079e1064be3fa1c8a \
   desc="Application firewall: asks you before a program may connect to the internet." \
-  note="Only installed when you pick it. The installer switches it off straight after installing (and keeps its tray icon from starting at login), because it would ask a question for every connection. It is switched on only by Hardening (rngr harden)."
+  note="Only installed when you pick it. The installer switches it off straight after installing (and keeps its tray icon from starting at login), because it would ask a question for every connection. It is switched on only by Hardening (ranger harden)."
 
 # source: https://packages.ubuntu.com/noble/fail2ban
 app fail2ban \
   name="Fail2ban" cat=security platform=none easy=no hidden=yes \
   method=apt pkg=fail2ban bin=fail2ban-client \
   desc="Blocks computers that keep guessing your passwords." \
-  note="Only installed when you pick it. The installer switches it off straight after installing, because the Linux Mint package would start watching SSH logins on its own. It is switched on only by Hardening (rngr harden)."
+  note="Only installed when you pick it. The installer switches it off straight after installing, because the Linux Mint package would start watching SSH logins on its own. It is switched on only by Hardening (ranger harden)."
 
 # source: https://packages.ubuntu.com/noble/ufw
 app ufw \
   name="UFW firewall" cat=security platform=none easy=no hidden=yes \
   method=apt pkg=ufw bin=ufw \
   desc="A simple firewall that blocks unwanted connections to your computer." \
-  note="Installed only, and not turned on. Choose its rules in Hardening (rngr harden)."
+  note="Installed only, and not turned on. Choose its rules in Hardening (ranger harden)."
 
 # One choice for the four hardening items. The packages come in as its deps; the question
 # and the turning-on happen in the foreground after the install (harden_security in
@@ -757,7 +757,7 @@ app security \
   name="Security (firewall, login protection, Wi-Fi privacy, security check)" cat=security platform=none easy=no \
   method=config deps="ufw fail2ban lynis" \
   desc="Turns on the firewall, Wi-Fi address privacy, SSH login protection and a security check, after one question." \
-  note="Asks once, then turns on: the UFW firewall (blocks unwanted incoming connections), a stable fake Wi-Fi MAC address, Fail2ban for SSH logins (only if an SSH server is installed), and a Lynis security check. 'rngr harden --undo' puts it all back."
+  note="Asks once, then turns on: the UFW firewall (blocks unwanted incoming connections), a stable fake Wi-Fi MAC address, Fail2ban for SSH logins (only if an SSH server is installed), and a Lynis security check. 'ranger harden --undo' puts it all back."
 
 security::check() { pkg_installed ufw && pkg_installed fail2ban && pkg_installed lynis; }
 security::remove() { harden_undo; }
@@ -789,7 +789,7 @@ app keyd \
   build_deps="build-essential" \
   build='make FORCE_SYSTEMD=1 PREFIX=$PREFIX && make install FORCE_SYSTEMD=1 PREFIX=$PREFIX DESTDIR=$DESTDIR' \
   desc="Small key-remapping service used for the optional Caps Lock Hyper key." \
-  note="Installing it changes nothing: Caps Lock stays normal until you run 'rngr keys --hyper on'. Built from source (Linux Mint 22 has no keyd package)."
+  note="Installing it changes nothing: Caps Lock stays normal until you run 'ranger keys --hyper on'. Built from source (Linux Mint 22 has no keyd package)."
 
 # source: https://github.com/charmbracelet/gum/releases/tag/v2.0.2
 app gum \
@@ -1000,7 +1000,7 @@ amrron-forms::remove() {
 }
 
 # === Menu icons for apps installed earlier ===
-# apps_menu_refresh: `rngr update` (and update --apps) gives the menu entries of apps
+# apps_menu_refresh: `ranger update` (and update --apps) gives the menu entries of apps
 # installed by an earlier version the icon this version names, and adds QtTermTCP's
 # entry, so nothing needs reinstalling. Only entries we wrote (<id>.desktop, for apps
 # with a catalog icon) are looked at, and in them only the Icon= line of the
@@ -1040,7 +1040,7 @@ apps_menu_refresh() {
     [ "$(state_get "$id" status 2>/dev/null)" = ok ] || continue
     f="$apps/$id.desktop"
     if [ "$id" = qttermtcp ] && [ ! -e "$f" ] && [ ! -L "$f" ] && [ -x "$(_apps_bin_path QtTermTCP)" ]; then
-      if _qttermtcp_menu_entry; then changed=1; else log_warn "Could not add QtTermTCP to the app menu. Retry: $XX_PREFIX setup --only qttermtcp"; fi
+      if _qttermtcp_menu_entry; then changed=1; else log_warn "Could not add QtTermTCP to the app menu. Retry: $XX_CMD setup --only qttermtcp"; fi
       continue
     fi
     if [ -L "$f" ]; then
@@ -1065,7 +1065,7 @@ apps_menu_refresh() {
     if _apps_entry_set_icon "$f" "$v"; then
       changed=1
     else
-      log_warn "Could not set the menu icon in $f. Retry: $XX_PREFIX setup --only $id"
+      log_warn "Could not set the menu icon in $f. Retry: $XX_CMD setup --only $id"
     fi
   done
   [ "$changed" = 0 ] || menu_refresh
@@ -1160,7 +1160,7 @@ _commstatone_clean_db() {
   sql+="INSERT INTO marquees_Data (idnum,callsign,groupname,date,color,message) VALUES ('0000','RNGR','RNGR','$now','1','Welcome to CommStat One');"$'\n'
   sql+="VACUUM;"$'\n'
   printf '%s' "$sql" | run_logged sqlite3 "$db" \
-    || { method_fail unknown "Could not empty the old sample traffic in $db. Delete that file and run 'rngr setup --only commstatone' again; details are in the log (latest.log)."; return 1; }
+    || { method_fail unknown "Could not empty the old sample traffic in $db. Delete that file and run 'ranger setup --only commstatone' again; details are in the log (latest.log)."; return 1; }
 }
 
 commstatone::install() {
@@ -1215,22 +1215,22 @@ pat::check() { m_deb_check pat && command -v pat >/dev/null 2>&1; }
 ardopcf::install() {
   _m_apt_ensure libasound2t64 socat libasound2-plugins || return 1
   _m_fetch ardopcf || return 1
-  # The "ARDOP screen" menu entry (_ardopcf_menu_entry) waits for '$XX_PREFIX mode' to be
+  # The "ARDOP screen" menu entry (_ardopcf_menu_entry) waits for '$XX_CMD mode' to be
   # tested on real hardware (docs/not-ready.md).
   _apps_install_bin ardopcf "$_M_FILE" ardopcf || return 1
 }
 
 # _ardopcf_menu_entry: "ARDOP screen" in the menu (Winlink and Packet, as ardopcf's own entry):
-# runs '$XX_PREFIX mode gui' in a terminal (it keeps the firewall check) and waits for Enter
+# runs '$XX_CMD mode gui' in a terminal (it keeps the firewall check) and waits for Enter
 # so the messages can be read.
 _ardopcf_menu_entry() {
   local dir cmd
   dir="$(desktop_apps_dir)"
   app_icon_install ardopcf
-  printf -v cmd "%q mode gui; read -r -p 'Press Enter to close this window. ' _" "$HOME/.local/bin/$XX_PREFIX"
+  printf -v cmd "%q mode gui; read -r -p 'Press Enter to close this window. ' _" "$HOME/.local/bin/$XX_CMD"
   if ! { mkdir -p "$dir" \
       && desktop_entry_write "$dir/ardopcf.desktop" Type=Application "Name=ARDOP screen" \
-        "Comment=ARDOP's web screen (runs: $XX_PREFIX mode gui)" "Exec=bash -c $(_m_desktop_quote "$cmd")" \
+        "Comment=ARDOP's web screen (runs: $XX_CMD mode gui)" "Exec=bash -c $(_m_desktop_quote "$cmd")" \
         Terminal=true "Icon=$_M_ICON" "Categories=HamRadio;Network;"; }; then
     method_fail disk_full "Could not write the ARDOP screen menu entry in $dir. Check free disk space and retry."
     return 1
@@ -1412,7 +1412,7 @@ mercury::configure() {
   else
     rm -f "$(desktop_apps_dir)/mercury.desktop"
     app_icon_remove mercury
-    ui_note "Mercury: the modem is installed (run it with: mercury), but its window could not be built, so there is no menu entry. The reason is in the log (latest.log); to try again run: $XX_PREFIX setup --only mercury"
+    ui_note "Mercury: the modem is installed (run it with: mercury), but its window could not be built, so there is no menu entry. The reason is in the log (latest.log); to try again run: $XX_CMD setup --only mercury"
   fi
   [ ! -e "$ini" ] || return 0
   if [ ! -f "$ex" ]; then
@@ -1535,7 +1535,7 @@ _chirp_forget_apt() {
 
 chirp::install() { _chirp_forget_apt || return 1; m_flatpak_install chirp; }
 
-# Also run on remove: someone who upgraded rngr and removes CHIRP without reinstalling
+# Also run on remove: someone who upgraded ranger and removes CHIRP without reinstalling
 # it still has only the old apt line in the record.
 chirp::remove() {
   _chirp_forget_apt || return 1
@@ -1561,7 +1561,7 @@ voacapl::configure() {
 #   - ~/.reticulum/config is created if missing (local AutoInterface). An existing
 #     config is kept; only interface blocks it lacks are added.
 #   - AmRRONNet (AmRRON's Reticulum hub) is added only when you have stored its network
-#     name and passphrase with 'rngr user --set-amrronnet'. Those two values are
+#     name and passphrase with 'ranger user --set-amrronnet'. Those two values are
 #     AmRRON's to hand out, so they are never written into this project; the hub
 #     address is the one in AmRRON's public setup script.
 #   - The ratspeak.org community hubs Ruby and Emerald are added switched OFF (they
@@ -1640,7 +1640,7 @@ reticulum_write_config() {
   cfg="$(_rns_cfg)"
   if [ ! -f "$cfg" ]; then
     if ! { mkdir -p "$(dirname "$cfg")" && (umask 077; printf '%s\n' \
-        '# Reticulum settings, first written by rngr. Edit freely: rngr only ever adds' \
+        '# Reticulum settings, first written by ranger. Edit freely: ranger only ever adds' \
         '# interface blocks that are missing, it never changes the ones you have.' \
         '[reticulum]' '  enable_transport = No' '  share_instance = Yes' '  shared_instance_port = 37428' \
         '  instance_name = default' '' '[logging]' '  loglevel = 4' '' '[interfaces]' '' \
@@ -1655,7 +1655,7 @@ reticulum_write_config() {
   if _rns_have_amrronnet; then
     _rns_has_block "$cfg" AmRRONNet || _rns_add_block "$cfg" AmRRONNet || return 1
   elif ! _rns_has_block "$cfg" AmRRONNet; then
-    ui_note "Reticulum: to join AmRRONNet (AmRRON's Reticulum hub), get its network name and passphrase from AmRRON, then run: $XX_PREFIX user --set-amrronnet"
+    ui_note "Reticulum: to join AmRRONNet (AmRRON's Reticulum hub), get its network name and passphrase from AmRRON, then run: $XX_CMD user --set-amrronnet"
   fi
 }
 
@@ -1674,7 +1674,7 @@ reticulum::configure() {
   if [ -z "$XX_RNSD_BIN" ] && [ -x "$HOME/.local/bin/rnsd" ]; then XX_RNSD_BIN="$HOME/.local/bin/rnsd"; fi
   if [ -z "$XX_RNSD_BIN" ]; then
     XX_RNSD_BIN="$HOME/.local/bin/rnsd"
-    ui_note "Reticulum: rnsd was not found on your PATH, so the rngr-rnsd service expects it at $XX_RNSD_BIN. If it lives elsewhere, run: $XX_PREFIX setup --only reticulum"
+    ui_note "Reticulum: rnsd was not found on your PATH, so the rngr-rnsd service expects it at $XX_RNSD_BIN. If it lives elsewhere, run: $XX_CMD setup --only reticulum"
   fi
   _apps_units_write rngr-rnsd.service || return 1
   _apps_units_enable rngr-rnsd.service
@@ -1688,7 +1688,7 @@ reticulum::remove() {
 
 # reticulum_set_amrronnet: ask (hidden input) for AmRRONNet's network name and
 # passphrase, store them with secret_put, and rewrite the AmRRONNet block. Enter skips.
-# Used by 'rngr user --set-amrronnet'.
+# Used by 'ranger user --set-amrronnet'.
 reticulum_set_amrronnet() {
   local name pass err rc=0 v re='^[A-Za-z0-9._@+:/!%^&*()=?~ -]+$'
   ui_note "AmRRONNet is AmRRON's Reticulum hub. Its network name and passphrase come from AmRRON (ask your AmRRON contact or see amrron.com); they are stored only on this computer, readable by you alone."
@@ -1712,13 +1712,13 @@ reticulum_set_amrronnet() {
   [ "$rc" -ne 0 ] || err="$(secret_put amrronnet_pass "$pass" 2>&1)" || rc=$?
   pass=""
   if [ "$rc" -ne 0 ]; then
-    ui_fail "Could not save the AmRRONNet details (${err##*Error: }). Fix that, then run: $XX_PREFIX user --set-amrronnet"
+    ui_fail "Could not save the AmRRONNet details (${err##*Error: }). Fix that, then run: $XX_CMD user --set-amrronnet"
     return 1
   fi
   ui_ok "Saved the AmRRONNet network name and passphrase."
   if [ -f "$(_rns_cfg)" ]; then
     if ! { _rns_drop_block "$(_rns_cfg)" AmRRONNet && reticulum_write_config; }; then
-      ui_fail "Saved, but $(_rns_cfg) could not be updated (see the message above). Fix that, then run: $XX_PREFIX user --set-amrronnet"
+      ui_fail "Saved, but $(_rns_cfg) could not be updated (see the message above). Fix that, then run: $XX_CMD user --set-amrronnet"
       return 1
     fi
     ui_ok "Added AmRRONNet to $(_rns_cfg)."
@@ -1727,7 +1727,7 @@ reticulum_set_amrronnet() {
         || ui_note "Restart Reticulum to use it: systemctl --user restart rngr-rnsd"
     fi
   else
-    ui_note "Reticulum is not set up yet; AmRRONNet is added when you install it: $XX_PREFIX setup --only reticulum"
+    ui_note "Reticulum is not set up yet; AmRRONNet is added when you install it: $XX_CMD setup --only reticulum"
   fi
 }
 
@@ -1752,7 +1752,7 @@ meshchatx::install() {
 # === SDR++ ===
 # USB permissions for RTL-SDR, HackRF and Airspy receivers (udev rules + plugdev group),
 # journaled under "radio" (lib/radio.sh). The RTL-SDR TV-driver blacklist is only added
-# when the user says they have that stick: rngr radio --rtlsdr.
+# when the user says they have that stick: ranger radio --rtlsdr.
 sdrpp::configure() { radio_sdr_apply; }
 
 # === Conky ===
@@ -1778,7 +1778,7 @@ conky::configure() {
   fi
   case "$status" in
     *[\$\{\}\'\"]*|*$'\n'*)
-      method_fail unknown "The installer folder path ($status) contains a character Conky cannot handle ( \$ { } quotes). Move the installer to a plain path such as ~/.local/share and run 'rngr setup --only conky' again."
+      method_fail unknown "The installer folder path ($status) contains a character Conky cannot handle ( \$ { } quotes). Move the installer to a plain path such as ~/.local/share and run 'ranger setup --only conky' again."
       return 1 ;;
   esac
   qstatus="$(_apps_sq "$status")"
@@ -1826,7 +1826,7 @@ conky::configure() {
     *) CONKY_UPDATE="\${if_existing $XX_STATE_DIR/update-available}\${color1}Update\${color}\${alignr}\${execi 300 $qstatus update}\${endif}" ;;
   esac
   template_render "$(_tpl_dir)/conky.conf.tmpl" "$conf" \
-    || { method_fail unknown "Could not write the Conky config $conf. Read the message above, then run 'rngr setup --only conky' again."; return 1; }
+    || { method_fail unknown "Could not write the Conky config $conf. Read the message above, then run 'ranger setup --only conky' again."; return 1; }
   { mkdir -p "$(dirname "$auto")" \
     && desktop_entry_write "$auto" Type=Application "Name=Conky status panel" "Comment=Ranger station status on the desktop" \
       "Exec=conky -c $(_m_desktop_quote "$conf")" X-GNOME-Autostart-Delay=10 X-GNOME-Autostart-enabled=true Terminal=false; } \
@@ -1857,12 +1857,12 @@ _apps_amcon_timer() {
     AMCON_FETCH="$XX_REPO_DIR/config/conky/rngr-amcon-fetch.sh"
     case "$AMCON_FETCH" in
       *[\"\\%\$]*|*$'\n'*)
-        log_warn "Conky: the AmCON level cannot be fetched because the installer folder ($XX_REPO_DIR) has a character systemd cannot handle (\" \\ % \$). Move the installer to a plain path such as ~/.local/share and run '$XX_PREFIX setup --only conky' again."
+        log_warn "Conky: the AmCON level cannot be fetched because the installer folder ($XX_REPO_DIR) has a character systemd cannot handle (\" \\ % \$). Move the installer to a plain path such as ~/.local/share and run '$XX_CMD setup --only conky' again."
         return 0 ;;
     esac
     if ! { template_render "$(_tpl_dir)/systemd/$svc.tmpl" "$dir/$svc" \
            && template_render "$(_tpl_dir)/systemd/$tmr.tmpl" "$dir/$tmr"; }; then
-      log_warn "Conky: could not write the AmCON timer into $dir (see the message above), so the AmCON level will not update. Run '$XX_PREFIX setup --only conky' again."
+      log_warn "Conky: could not write the AmCON timer into $dir (see the message above), so the AmCON level will not update. Run '$XX_CMD setup --only conky' again."
       return 0
     fi
     if ! out="$(systemctl --user daemon-reload 2>&1 && systemctl --user enable --now "$tmr" 2>&1)"; then
@@ -1997,7 +1997,7 @@ veracrypt::install() {
 # (10c4:ea60 Digirig and Icom CP2102, 067b:2303 Prolific CAT cables) to gpsd. Once a gpsd client
 # watches, gpsd would open them: raising RTS keys a Digirig, and its probe bytes land on the CAT
 # port beside rigctld. So installing the GPS tools turns the auto-grab off (journaled; AmRRON's
-# script does the same), and removing them puts it back. `rngr grid --gps-time` names the GPS.
+# script does the same), and removing them puts it back. `ranger grid --gps-time` names the GPS.
 _gps_usbauto() { # _gps_usbauto <true|false>: the command that sets USBAUTO in gpsd's defaults
   local f="${XX_GPSD_DEFAULT:-/etc/default/gpsd}"
   printf "if [ -e '%s' ]; then sudo sed -i 's/^USBAUTO=.*/USBAUTO=\"%s\"/' '%s'; fi" "$f" "$1" "$f"
@@ -2205,7 +2205,7 @@ vicinae::install() {
   f="$(_apps_vicinae_autostart)"
   if ! { mkdir -p "${f%/*}" \
       && desktop_entry_write "$f" Type=Application "Name=Vicinae launcher" \
-           "Comment=Starts the Vicinae launcher in the background (added by $XX_PREFIX)" \
+           "Comment=Starts the Vicinae launcher in the background (added by $XX_DISPLAY_NAME)" \
            "Exec=$(_apps_vicinae_exec) server --replace" NoDisplay=true X-GNOME-Autostart-enabled=true; }; then
     method_fail disk_full "Could not add Vicinae to the programs that start at login. Check free disk space and retry."
     return 1
@@ -2235,15 +2235,15 @@ _apps_vicinae_template() {
     return 0
   fi
   cfg="${XDG_CONFIG_HOME:-$HOME/.config}/vicinae"
-  mkdir -p "$cfg" || { ui_note "Could not create $cfg, so the Ranger Vicinae settings were not added. Check permissions, then run: $XX_PREFIX setup --reinstall --only vicinae"; return 0; }
+  mkdir -p "$cfg" || { ui_note "Could not create $cfg, so the Ranger Vicinae settings were not added. Check permissions, then run: $XX_CMD setup --reinstall --only vicinae"; return 0; }
   for f in "${files[@]}"; do
     n="$XX_PREFIX-${f##*/}"
-    cp -f "$f" "$cfg/$n" || { ui_note "Could not copy $n into $cfg. Check free disk space, then run: $XX_PREFIX setup --reinstall --only vicinae"; return 0; }
+    cp -f "$f" "$cfg/$n" || { ui_note "Could not copy $n into $cfg. Check free disk space, then run: $XX_CMD setup --reinstall --only vicinae"; return 0; }
     names+="${names:+, }\"$n\""
   done
   if [ ! -e "$cfg/settings.json" ]; then
     printf '{\n  "imports": [%s]\n}\n' "$names" > "$cfg/settings.json" \
-      || ui_note "Could not write $cfg/settings.json. Check free disk space, then run: $XX_PREFIX setup --reinstall --only vicinae"
+      || ui_note "Could not write $cfg/settings.json. Check free disk space, then run: $XX_CMD setup --reinstall --only vicinae"
     return 0
   fi
   # Your settings.json is yours (Vicinae also writes to it): never edited, only checked.
@@ -2261,7 +2261,7 @@ _apps_vicinae_shortcut() { printf 'Vicinae (%s)\n' "$XX_PREFIX"; }
 vicinae::configure() {
   _apps_vicinae_template
   keys_shortcut_set "$(_apps_vicinae_shortcut)" "<Alt>space" "$(_apps_vicinae_command)" vicinae "vicinae toggle" \
-    || ui_note "Vicinae is installed, but Alt+Space could not be set up (see: $XX_PREFIX log). Set it yourself in Keyboard settings: a custom shortcut running '$(_apps_vicinae_command)'."
+    || ui_note "Vicinae is installed, but Alt+Space could not be set up (see: $XX_CMD log). Set it yourself in Keyboard settings: a custom shortcut running '$(_apps_vicinae_command)'."
 }
 
 vicinae::remove() {
@@ -2287,7 +2287,7 @@ vicinae::remove() {
 # === keyd (Caps Lock Hyper key) ===
 # Built from source (Linux Mint 22 / Ubuntu 24.04 have no keyd package; it arrived in
 # 25.04). Only its programs are linked into /usr/local/bin; nothing is switched on here.
-# The service and /etc/keyd settings are written only by "rngr keys --hyper on"
+# The service and /etc/keyd settings are written only by "ranger keys --hyper on"
 # (lib/keys.sh, journal scope "hyper"). The keyd group is what upstream's "make install"
 # and sysusers.d file create; keyd uses it for its control socket.
 keyd::install() {
@@ -2301,7 +2301,7 @@ keyd::install() {
 keyd::remove() {
   if [ "$(keys_hyper_status)" = on ] || [ -n "$(journal_list hyper)" ]; then
     keys_hyper_off \
-      || { method_fail unknown "Caps Lock could not be put back to normal, so keyd was kept. Run '$XX_PREFIX keys --hyper off', then retry."; return 1; }
+      || { method_fail unknown "Caps Lock could not be put back to normal, so keyd was kept. Run '$XX_CMD keys --hyper off', then retry."; return 1; }
   fi
   m_source_remove keyd || return 1
   journal_cmd_uninstall install "sudo groupadd --system keyd" \
@@ -2370,7 +2370,7 @@ _amrron_keys_pgpony_list() {
   printf '%s\n' "$out" | awk '$1 ~ /^[0-9A-Fa-f]{40}$/ { print toupper($1) }'
 }
 
-_amrron_keys_pgpony_fix() { printf 'Close PGPony if it is open, then run: %s setup --only amrron-keys\n' "$XX_PREFIX"; }
+_amrron_keys_pgpony_fix() { printf 'Close PGPony if it is open, then run: %s setup --only amrron-keys\n' "$XX_CMD"; }
 
 # _amrron_keys_pgpony: load the keys into PGPony when it is installed (no-op otherwise).
 _amrron_keys_pgpony() {
@@ -2420,7 +2420,7 @@ amrron-keys::check() {
   done
 }
 
-# amrron-keys::doctor: for `rngr doctor` (changes nothing). Rows "ok|info|bad<TAB>message<TAB>fix":
+# amrron-keys::doctor: for `ranger doctor` (changes nothing). Rows "ok|info|bad<TAB>message<TAB>fix":
 # a bundled key that expires within 90 days, or has expired, means the bundle needs refreshing.
 amrron-keys::doctor() {
   local e file exp now day d warned=0
@@ -2432,10 +2432,10 @@ amrron-keys::doctor() {
     case "$exp" in ''|*[!0-9]*) continue ;; esac
     d="$(date -u -d "@$exp" +%Y-%m-%d)"
     if [ "$exp" -le "$now" ]; then
-      printf "bad\tAmRRON's key %s expired on %s, so new messages signed with it cannot be checked.\trun '%s update' for a refreshed copy; if it is still expired, get AmRRON's current key from AmRRON\n" "${file##*/}" "$d" "$XX_PREFIX"
+      printf "bad\tAmRRON's key %s expired on %s, so new messages signed with it cannot be checked.\trun '%s update' for a refreshed copy; if it is still expired, get AmRRON's current key from AmRRON\n" "${file##*/}" "$d" "$XX_CMD"
       warned=1
     elif [ "$exp" -le $((now + 90 * day)) ]; then
-      printf "info\tAmRRON's key %s expires on %s (within 90 days). Once AmRRON renews it, run '%s update' to get the renewed copy.\t\n" "${file##*/}" "$d" "$XX_PREFIX"
+      printf "info\tAmRRON's key %s expires on %s (within 90 days). Once AmRRON renews it, run '%s update' to get the renewed copy.\t\n" "${file##*/}" "$d" "$XX_CMD"
       warned=1
     fi
   done
@@ -2472,7 +2472,7 @@ pgpony::configure() { _amrron_keys_pgpony; }
 # PFTE (deb): the generic methods do everything; nothing to override.
 
 # === meshcore-tools ===
-# meshcore-tools::doctor: one row for `rngr doctor` (changes nothing): esptool and st-flash
+# meshcore-tools::doctor: one row for `ranger doctor` (changes nothing): esptool and st-flash
 # are there, and the firmware saved for offline use matches the list (lib/meshcore.sh).
 meshcore-tools::doctor() {
   # shellcheck source=lib/meshcore.sh

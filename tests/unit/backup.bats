@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# rngr backup / rngr restore.
+# ranger backup / ranger restore.
 load '../helpers'
 bats_require_minimum_version 1.5.0
 
@@ -238,7 +238,7 @@ _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus
   tar -czf "$BATS_TEST_TMPDIR/other.tar.gz" -C "$HOME" .fldigi/fldigi_def.xml
   run backup_restore "$BATS_TEST_TMPDIR/other.tar.gz" 1
   [ "$status" -eq 1 ]
-  assert_output --partial "not a $XX_NAME backup"
+  assert_output --partial "not a $XX_DISPLAY_NAME backup"
 }
 
 @test "restore: refuses absolute paths, '..' and symlinks inside the archive" {
@@ -283,7 +283,7 @@ _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus
   run -2 "$REPO_ROOT/bin/dispatch" restore a b
 }
 
-@test "rngr backup then rngr restore --yes through the dispatcher" {
+@test "ranger backup then ranger restore --yes through the dispatcher" {
   export XX_REPO_DIR="$REPO_ROOT"
   run "$REPO_ROOT/bin/dispatch" backup --output "$OUT"
   [ "$status" -eq 0 ]
@@ -294,14 +294,14 @@ _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus
   grep -q 'MyCall=N0CALL' "$C/JS8Call.ini"
 }
 
-@test "rngr backup with no --output writes a dated file in the home folder" {
+@test "ranger backup with no --output writes a dated file in the home folder" {
   export XX_REPO_DIR="$REPO_ROOT"
   run "$REPO_ROOT/bin/dispatch" backup
   [ "$status" -eq 0 ]
   ls "$HOME/$XX_NAME"-backup-*.tar.gz
 }
 
-@test "rngr restore re-applies the stored Winlink password to Pat after a backup without secrets" {
+@test "ranger restore re-applies the stored Winlink password to Pat after a backup without secrets" {
   export XX_REPO_DIR="$REPO_ROOT"
   state_set pat 0.16.0 deb ok
   "$REPO_ROOT/bin/dispatch" backup --output "$OUT"

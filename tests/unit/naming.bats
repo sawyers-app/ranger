@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# Naming guard. The project is called Ranger; everything a machine reads is `rngr`
-# (never `ranger`: Linux Mint's file manager owns that command and its folders).
+# Naming guard. The project is called Ranger; the command people type is
+# `ranger`. Folders, services and files on the computer are `rngr` (never `ranger`: the
+# ranger file manager owns ~/.config/ranger and friends).
 # The AmRRON name stays only where it names AmRRON's own things.
 load '../helpers'
 
@@ -65,21 +66,37 @@ _NAMING_ALLOW="$_NAMING_ALLOW"'|\.nbems/CUSTOM/AmRRON|ETC/AmRRON'
   [ -z "$bad" ] || { printf 'Rename these files:\n%s' "$bad" >&2; return 1; }
 }
 
-@test "naming: nothing uses ranger as a command, folder or file name (Mint's file manager owns it)" {
+@test "naming: nothing uses ranger as a folder name (the ranger file manager owns those)" {
   local f n line bad=""
   while IFS= read -r f; do
     while IFS=: read -r n line; do
       bad="$bad$f:$n:$line"$'\n'
-    done < <(sed 's#sawyers-app/ranger#REPO#g' "$REPO_ROOT/$f" | grep -nE '/ranger/|/ranger"|bin/ranger|\.config/ranger|\.local/share/ranger|(^|[`$|;(] *)ranger [a-z-]' || true) # allow-fail: no hit is the normal case
+    done < <(sed 's#sawyers-app/ranger#REPO#g; s#owns ~/\.config/ranger##' "$REPO_ROOT/$f" | grep -nE '/ranger/|(\.config|\.cache|share|state|Download)/ranger' || true) # allow-fail: no hit is the normal case
   done < <(_naming_files)
   if [ -n "$bad" ]; then
-    printf 'These lines use ranger as a path or command:\n%s' "$bad" >&2
+    printf 'These lines use ranger as a folder:\n%s' "$bad" >&2
+    return 1
+  fi
+}
+
+@test "naming: the command is written ranger, never rngr" {
+  local f n line bad="" words
+  words="$(cd "$REPO_ROOT" && for f in cmd/*.sh addons/*/cmd/*.sh; do f="${f##*/}"; printf '%s|' "${f%.sh}"; done)"
+  while IFS= read -r f; do
+    while IFS=: read -r n line; do
+      bad="$bad$f:$n:$line"$'\n'
+    done < <(grep -nE "(^|[^./_[:alnum:]-])rngr (${words}help|--)|[.]local/bin/rngr([^-[:alnum:]]|\$)" "$REPO_ROOT/$f" || true) # allow-fail: no hit is the normal case
+  done < <(_naming_files)
+  # The switch from the old name (lib/core.sh) and its tests may say it.
+  bad="$(printf '%s' "$bad" | grep -vE '^(lib/core\.sh|tests/unit/setup\.bats):' || true)" # allow-fail: nothing left is the good case
+  if [ -n "$bad" ]; then
+    printf 'These lines use the old command name:\n%s\n' "$bad" >&2
     return 1
   fi
 }
 
 @test "naming: brand.sh holds exactly the decided values" {
-  run bash -c ". '$REPO_ROOT/lib/brand.sh'; printf '%s|%s|%s\n' \"\$XX_NAME\" \"\$XX_PREFIX\" \"\$XX_DISPLAY_NAME\""
+  run bash -c ". '$REPO_ROOT/lib/brand.sh'; printf '%s|%s|%s|%s\n' \"\$XX_CMD\" \"\$XX_NAME\" \"\$XX_PREFIX\" \"\$XX_DISPLAY_NAME\""
   [ "$status" -eq 0 ]
-  [ "$output" = "rngr|rngr|Ranger" ]
+  [ "$output" = "ranger|rngr|rngr|Ranger" ]
 }

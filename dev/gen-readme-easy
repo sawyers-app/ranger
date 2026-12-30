@@ -65,7 +65,7 @@ commands_body() {
     desc="$(sed -n 's/^# summary: *//p' "$f" | sed -n 1p)"
     desc="$(printf '%s' "${desc:0:1}" | tr '[:lower:]' '[:upper:]')${desc:1}"
     # shellcheck disable=SC2016  # the backticks are Markdown, not a command
-    printf '| `%s %s` | %s |\n' "$XX_PREFIX" "$name" "$desc"
+    printf '| `%s %s` | %s |\n' "$XX_CMD" "$name" "$desc"
   done < <(xx_cmd_files_listed "$DEV_ROOT")
 }
 

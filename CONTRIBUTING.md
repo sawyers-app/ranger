@@ -1,4 +1,4 @@
-# Maintaining rngr
+# Maintaining ranger
 
 This is the maintainer's guide: how the pieces fit, how to add or update an app,
 how to change what Easy Install includes, and the rules every change must follow.
@@ -10,8 +10,8 @@ how to change what Easy Install includes, and the rules every change must follow
 |---|---|
 | `apps.sh` | **The catalog.** One `app ...` row per program, plus per-app override functions below the `# === Overrides ===` marker. Data, not logic. |
 | `lib/` | The engine (sourced, never run): `catalog.sh` (rows, lint), `methods.sh` (how each install method works), `download.sh` (verified downloads), `runner.sh` (install loop, summary), `journal.sh` (undo), `radio.sh`, `modes.sh`, `template.sh`, `harden.sh`, ... |
-| `cmd/*.sh` | One file per `rngr <command>`. Line 2 is `# summary: ...`, which feeds `rngr help` and the README command table. |
-| `bin/dispatch` | The single launcher (`~/.local/bin/rngr` points here). |
+| `cmd/*.sh` | One file per `ranger <command>`. Line 2 is `# summary: ...`, which feeds `ranger help` and the README command table. |
+| `bin/dispatch` | The single launcher (`~/.local/bin/ranger` points here). |
 | `install.sh` | The one-line bootstrap. |
 | `assets/icons/` | Menu icons for the entries the installer writes itself (AmRRON's images, GPL-3.0), each listed with its SHA-256 in `SOURCE.md`. Named by an app's `icon` field. |
 | `config/`, `radios/` | App config templates, udev rules, systemd units, radio and interface profiles. |
@@ -21,7 +21,7 @@ how to change what Easy Install includes, and the rules every change must follow
 | `docs/hardware-test.md` | The by-hand checklist for real radio hardware. |
 | `docs/specs/app-sources.md` | Where each app in the catalog comes from: its official source, version and any red flags, checked live when written. |
 
-Brand lives only in `lib/brand.sh` (`XX_NAME`, `XX_PREFIX`); every path and command
+Brand lives only in `lib/brand.sh` (`XX_NAME`, `XX_CMD`); every path and command
 name derives from it.
 
 ## Supported desktops
@@ -142,7 +142,7 @@ web flasher's `config.json` (pinned from meshcore-dev/nRF52-Flash-Format when it
 otherwise from `https://flasher.meshcore.io/firmware/`, MeshCore's own site, downloaded once,
 checked to be an nRF52840 UF2 (magic and family ID) and hashed), and prints the diff. Never edit the list by hand: a row whose URL is
 not a meshcore-dev GitHub release download (or, for an `erase` row only, a `.uf2` under
-`https://flasher.meshcore.io/firmware/`) with a 64-hex sha256 makes `rngr meshcore` refuse
+`https://flasher.meshcore.io/firmware/`) with a 64-hex sha256 makes `ranger meshcore` refuse
 the whole list.
 
 ## Change what Easy Install installs
@@ -158,7 +158,7 @@ tests/run.sh unit               # lint rule: every platform keeps at least one e
 Rules: every `platform` value (all except `none`) must keep at least one `easy=yes`
 app. Easy Install may install the UFW package but never enables or configures it;
 fail2ban and OpenSnitch stay `easy=no` and switched off. Users opt in with
-`rngr harden` (or `rngr setup` -> Harden this system).
+`ranger harden` (or `ranger setup` -> Harden this system).
 Conky is `core`: always installed and autostarted.
 
 ## Keeping links alive
@@ -166,7 +166,7 @@ Conky is `core`: always installed and autostarted.
 ```bash
 dev/check-links            # full: every address answers; pinned files are downloaded and re-hashed
 dev/check-links --quick    # addresses only
-dev/check-links phone meshcore   # only what `rngr android` / `rngr meshcore` download
+dev/check-links phone meshcore   # only what `ranger android` / `ranger meshcore` download
 ```
 
 It also runs the catalog lint and checks that the generated parts of `README.md`
@@ -198,14 +198,14 @@ approve pull requests". With that off, the bot comments a link on the issue inst
 Always: https only (plain http and non-https redirects are refused), never pipe a
 download into a shell, never run a downloaded file before its checksum matches, and
 every system change outside `$HOME` goes through the `journal_*` helpers so
-`rngr` can undo it. Source builds are staged as the normal user, copied to
+`ranger` can undo it. Source builds are staged as the normal user, copied to
 `/opt/<id>-<ver>` and linked into `/usr/local` with `stow`. Python apps use pipx or
 a venv under `~/.local/share/rngr/venvs/<id>`.
 
 ## Never re-host
 
 Do **not** host, mirror, or commit any of these, ever. The installer links to the
-author and has the user download the file themselves (the `rngr vara` prompt):
+author and has the user download the file themselves (the `ranger vara` prompt):
 
 - VARA HF / VARA FM (and the VB6 runtime that goes with it)
 - Winlink Express
@@ -213,7 +213,7 @@ author and has the user download the file themselves (the `rngr vara` prompt):
 - PFTE (Paranoia File and Text Encryption; downloaded from Paranoia Works' own site)
 - AmRRON Forms and CommStat (downloaded from AmRRON's / the author's own site)
 - ETC logos and images (never copied)
-- AmRRONNet's network name and passphrase: asked at run time (`rngr user
+- AmRRONNet's network name and passphrase: asked at run time (`ranger user
   --set-amrronnet`) and kept only in the user's secrets file. A test (apps-p11.bats)
   compares the sha256 of words in the code, config, docs and tests against them, so
   never write them anywhere, not even in a test.
@@ -245,7 +245,7 @@ bash on macOS (3.2).
 tests/run.sh lint                # ShellCheck + "no || true without # allow-fail: reason"
 tests/run.sh unit                # bats unit tests with stubbed sudo/apt/curl (native + parallel; --mint for the Mint image): run before every commit
 tests/run.sh smoke <id>...       # REALLY install those apps in the container (network + sudo): after adding/bumping an app
-tests/run.sh integration         # end to end: `rngr setup --easy --yes` for real, twice; then doctor. Slow (hours when emulated): run it in the background
+tests/run.sh integration         # end to end: `ranger setup --easy --yes` for real, twice; then doctor. Slow (hours when emulated): run it in the background
 ```
 
 - `lint` and `unit` default to a fast native-architecture `ubuntu:24.04` image (the same
@@ -280,16 +280,16 @@ dpkg_interrupted dependency build disk_full unsupported user_skipped unknown`.
    the README's install line.
 5. AmRRON's PGP keys (`config/pgp-keys/`, fingerprints in apps.sh): when AmRRON renews
    one (Western Actual expires 2027-06-18), replace the file and its pinned fingerprint.
-6. Set `XX_VERSION` in `lib/brand.sh` to the tag without the `v` (`26.12.20`). `rngr --version` and
-   `rngr update` read the git tag itself, but the banner at the top of every menu and the
+6. Set `XX_VERSION` in `lib/brand.sh` to the tag without the `v` (`26.12.20`). `ranger --version` and
+   `ranger update` read the git tag itself, but the banner at the top of every menu and the
    backup header print this value, so it must not still say `0.1.0-dev`. Commit it.
 7. In `CHANGELOG.md`, move what is under `## Unreleased` to a new heading for the tag (`## v26.12.18 - 2026-12-18`) and leave an empty `## Unreleased` above it.
 8. Tag the release (from the commit that has steps 6 and 7) with today's date, year first: vYY.M.D (e.g. v26.12.18); a second
    release the same day adds .2, .3 … (`v26.12.18.2`; `v26.12.18` counts as .1). No
-   leading zeros (`v27.1.3`, not `v27.01.03`). `install.sh` and `rngr update` use the
+   leading zeros (`v27.1.3`, not `v27.01.03`). `install.sh` and `ranger update` use the
    newest such tag (`sort -V`: v26.12.18 < v26.12.18.2 < v27.1.3). Users are told within a
    week: the weekly check (`rngr-update-check.timer`, `lib/updatecheck.sh`) sees the new
    tag and shows a desktop notice, a Conky row and a line before commands. Other tags
    (`v27.1.3-rc1`, `v26.12`) are never offered.
 9. Push the tag (`git push origin <tag>`). Then check from a clean account that the
-   install line prints `Using version <tag>.` and that `rngr --version` shows the tag.
+   install line prints `Using version <tag>.` and that `ranger --version` shows the tag.

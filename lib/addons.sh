@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Add-ons: optional parts of the installer kept in addons/<name>/ of this same checkout, so
-# '$XX_PREFIX update' brings them along. Only the add-ons named in XX_ADDONS below (reviewed,
+# '$XX_CMD update' brings them along. Only the add-ons named in XX_ADDONS below (reviewed,
 # shipped with this version) are loaded; any other folder in addons/ is ignored (one line in
 # the log). An add-on folder holds any of:
 #   catalog.sh   app rows and their <id>::<hook> functions; cat_load sources it after apps.sh
@@ -64,7 +64,7 @@ xx_cmd_check() {
   done < <(_xx_cmd_all "$1")
   [ -n "$dup" ] || return 0
   printf "Error: a command is defined twice: %s. Each command may come from one file only: remove the extra file, or run '%s update' to restore the installer's files.\n" \
-    "$dup" "${XX_PREFIX:-rngr}" >&2
+    "$dup" "${XX_CMD:-ranger}" >&2
   return 1
 }
 

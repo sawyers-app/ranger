@@ -1,18 +1,18 @@
 # shellcheck shell=bash
 # summary: OpenTAK Server: show its login, open its firewall ports, plain ports on/off
 # untested: yes
-# rngr opentak: sourced by bin/dispatch, which has loaded the catalog with this add-on's
+# ranger opentak: sourced by bin/dispatch, which has loaded the catalog with this add-on's
 # catalog.sh (where the OpenTAK Server install lives). Passwords are printed on your screen
 # only, never logged.
 
 _opentak_usage() {
   cat <<U
-Usage: ${XX_PREFIX} opentak <password | firewall | plain on | plain off>
+Usage: ${XX_CMD} opentak <password | firewall | plain on | plain off>
   password    show the web page login (administrator) and the passwords made at install
   firewall    open OpenTAK Server's ports to your local network only (the firewall must be on)
   plain on    also let old TAK apps that cannot use certificates connect: plain TAK on port
               8088 and the Marti API on 8080. These are unencrypted and have no login. Asks first;
-              needs the firewall on ('${XX_PREFIX} harden'), which keeps them to your local network.
+              needs the firewall on ('${XX_CMD} harden'), which keeps them to your local network.
   plain off   switch those plain ports off again (the default)
 U
 }
@@ -21,7 +21,7 @@ U
 _opentak_ready() {
   _ots_paths
   [ -s "$_OTS_DONE" ] && return 0
-  ui_fail "OpenTAK Server is not installed, or its install did not finish. Fix: run $XX_PREFIX setup --only opentakserver"
+  ui_fail "OpenTAK Server is not installed, or its install did not finish. Fix: run $XX_CMD setup --only opentakserver"
   return 1
 }
 
@@ -29,7 +29,7 @@ _opentak_password() {
   local admin ca
   _opentak_ready || return 1
   if ! admin="$(secret_get opentakserver_admin 2>/dev/null)"; then
-    ui_fail "No web page password was saved for OpenTAK Server. Fix: run $XX_PREFIX setup --reinstall --only opentakserver (it makes one when none is saved)."
+    ui_fail "No web page password was saved for OpenTAK Server. Fix: run $XX_CMD setup --reinstall --only opentakserver (it makes one when none is saved)."
     return 1
   fi
   printf 'OpenTAK Server web page: https://localhost (from another device: https://<this computer'"'"'s address>)\n'
@@ -54,7 +54,7 @@ _opentak_firewall() {
 _opentak_plain_on() {
   _opentak_ready || return 1
   if [ -s "$_OTS_PLAIN_REC" ]; then
-    ui_ok "The plain ports (8080, 8088) are already on. Switch them off with: $XX_PREFIX opentak plain off"
+    ui_ok "The plain ports (8080, 8088) are already on. Switch them off with: $XX_CMD opentak plain off"
     return 0
   fi
   # Like Pat's LAN page: a no-login port is only opened behind a firewall that refuses
@@ -69,7 +69,7 @@ _opentak_plain_on() {
     return 1
   fi
   _ots_plain_on || return 1
-  ui_ok "Plain ports on: TAK on port 8088 (TCP, no SSL) and the Marti API on 8080. Switch them off with: $XX_PREFIX opentak plain off"
+  ui_ok "Plain ports on: TAK on port 8088 (TCP, no SSL) and the Marti API on 8080. Switch them off with: $XX_CMD opentak plain off"
 }
 
 _opentak_plain_off() {
@@ -86,7 +86,7 @@ cmd_main() {
   # Help answers before anything else (bin/dispatch shows it before loading the catalog).
   case "${1:-}" in -h|--help) _opentak_usage; return 0 ;; esac
   if ! declare -F _ots_paths >/dev/null; then
-    printf 'Internal error: the OpenTAK Server part of the catalog (addons/opentak/catalog.sh) is not loaded. Reinstall or update %s.\n' "$XX_NAME" >&2
+    printf 'Internal error: the OpenTAK Server part of the catalog (addons/opentak/catalog.sh) is not loaded. Reinstall or update %s.\n' "$XX_DISPLAY_NAME" >&2
     return 70
   fi
   case "${1:-}" in

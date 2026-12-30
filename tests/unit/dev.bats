@@ -415,9 +415,9 @@ new_app_input() { # id name cat platform easy method desc source ver url pkg bin
   for f in "$REPO_ROOT"/cmd/*.sh "$REPO_ROOT"/addons/*/cmd/*.sh; do [ -f "$f" ] || continue;
     name="$(basename "$f" .sh)"
     if grep -qx '# untested: yes' "$f"; then
-      run -1 grep -q "^| \`rngr $name\` | " "$REPO_ROOT/README.md"
+      run -1 grep -q "^| \`ranger $name\` | " "$REPO_ROOT/README.md"
     else
-      grep -q "^| \`rngr $name\` | " "$REPO_ROOT/README.md"
+      grep -q "^| \`ranger $name\` | " "$REPO_ROOT/README.md"
     fi
   done
 }

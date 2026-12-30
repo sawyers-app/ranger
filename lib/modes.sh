@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Radio modes: which background services (systemd --user units) and GUI apps each
-# mode needs, plus the Maidenhead grid helpers used by `rngr grid`.
+# mode needs, plus the Maidenhead grid helpers used by `ranger grid`.
 #
 # Units are rendered from config/templates/systemd/rngr-<name>.service.tmpl into
 # ~/.config/systemd/user (user scope: no sudo) and removed again when the mode stops.
@@ -113,19 +113,19 @@ _mode_rigctld_args() {
   local out v hs
   for v in "$XX_RIG_MODEL" "$XX_RIG_BAUD"; do
     if ! _mode_safe "$v"; then
-      log_error "radio.conf has '$v' where a Hamlib model or baud rate belongs. Run '$XX_PREFIX radio' again."
+      log_error "radio.conf has '$v' where a Hamlib model or baud rate belongs. Run '$XX_CMD radio' again."
       return 1
     fi
   done
   out="-m $XX_RIG_MODEL"
   if _mode_has_dev "$XX_CAT_DEV"; then
     if ! _mode_safe "$XX_CAT_DEV"; then
-      log_error "XX_CAT_DEV '$XX_CAT_DEV' is not a usable device path. Run '$XX_PREFIX radio' again."
+      log_error "XX_CAT_DEV '$XX_CAT_DEV' is not a usable device path. Run '$XX_CMD radio' again."
       return 1
     fi
     out+=" -r $XX_CAT_DEV"
   elif [ "$XX_PTT_METHOD" = cat ]; then
-    log_error "PTT is set to cat but radio.conf has no CAT device. Run '$XX_PREFIX radio' again."
+    log_error "PTT is set to cat but radio.conf has no CAT device. Run '$XX_CMD radio' again."
     return 1
   fi
   hs="$(radio_conf_get XX_RIG_HANDSHAKE)" || hs=""
@@ -133,7 +133,7 @@ _mode_rigctld_args() {
   case "$hs" in
     None|Hardware|XONXOFF) ;;
     *)
-      log_error "XX_RIG_HANDSHAKE is '$hs'. Use None, Hardware or XONXOFF (edit radio.conf or run '$XX_PREFIX radio' again)."
+      log_error "XX_RIG_HANDSHAKE is '$hs'. Use None, Hardware or XONXOFF (edit radio.conf or run '$XX_CMD radio' again)."
       return 1 ;;
   esac
   out+=" -s $XX_RIG_BAUD -C serial_handshake=$hs"
@@ -141,7 +141,7 @@ _mode_rigctld_args() {
     cat) out+=" -P RIG" ;;
     rts)
       if ! _mode_safe "$XX_PTT_DEV"; then
-        log_error "XX_PTT_DEV '$XX_PTT_DEV' is not a usable device path. Run '$XX_PREFIX radio' again."
+        log_error "XX_PTT_DEV '$XX_PTT_DEV' is not a usable device path. Run '$XX_CMD radio' again."
         return 1
       fi
       out+=" -P RTS -p $XX_PTT_DEV" ;;
@@ -184,7 +184,7 @@ _mode_ardop_url() {
   printf 'http://localhost:%s\n' "$(_mode_ardop_gui_port "$port")"
 }
 
-# The user asked for ARDOP's web screen (`rngr mode gui`); `mode gui off` removes it.
+# The user asked for ARDOP's web screen (`ranger mode gui`); `mode gui off` removes it.
 _mode_gui_file() { printf '%s/ardop-gui\n' "$XX_STATE_DIR"; }
 
 # _mode_gui_allowed: rc 0 when the web screen may run: ufw is on, refuses incoming
@@ -196,7 +196,7 @@ _mode_gui_allowed() {
   harden_fw_ports_closed "$(_mode_ardop_gui_port "$port")" "$port" "$((port + 1))"
 }
 
-# _mode_gui_allowed_nosudo: rc 0 when the firewall still looks as it did when rngr checked it
+# _mode_gui_allowed_nosudo: rc 0 when the firewall still looks as it did when ranger checked it
 # for the web screen (the start script's test, readable without root).
 _mode_gui_allowed_nosudo() {
   local run stamp
@@ -221,10 +221,10 @@ _mode_gui_refusal() {
 
 # mode_gui_check: rc 0 (quiet) unless the running ARDOP unit has its web screen on and the
 # firewall no longer allows it; then print the warning with the fix and return 1. Used by
-# `mode status` (and `rngr doctor`). The unit's start script drops -G at its next start anyway.
-# --no-sudo (`rngr doctor`, which never runs sudo): judge by the same world-readable signs the
+# `mode status` (and `ranger doctor`). The unit's start script drops -G at its next start anyway.
+# --no-sudo (`ranger doctor`, which never runs sudo): judge by the same world-readable signs the
 # unit's start script checks (ufw on, incoming refused by default, ufw.service running, rule
-# files unchanged since rngr last checked); a changed rule file counts as a problem.
+# files unchanged since ranger last checked); a changed rule file counts as a problem.
 # shellcheck disable=SC2120  # the optional --no-sudo comes from cmd/doctor.sh
 mode_gui_check() {
   grep -q -- ' -G ' "$(user_unit_dir)/$(_mode_unit_name ardop)" 2>/dev/null || return 0
@@ -233,7 +233,7 @@ mode_gui_check() {
   else
     _mode_gui_allowed && return 0
   fi
-  ui_fail "Warning: ARDOP's screen is on but the firewall no longer keeps it in. $(_mode_gui_refusal) Or turn the screen off: $XX_PREFIX mode gui off"
+  ui_fail "Warning: ARDOP's screen is on but the firewall no longer keeps it in. $(_mode_gui_refusal) Or turn the screen off: $XX_CMD mode gui off"
   return 1
 }
 
@@ -268,13 +268,13 @@ _mode_ardop_args() {
   fi
   for v in "$cap" "$play" "$XX_LOG_DIR"; do
     if ! _mode_safe "$v"; then
-      log_error "Audio or port setting '$v' has characters that cannot go in a service file. Run '$XX_PREFIX radio' again to pick the device."
+      log_error "Audio or port setting '$v' has characters that cannot go in a service file. Run '$XX_CMD radio' again to pick the device."
       return 1
     fi
   done
   for v in "$cap" "$play"; do
     if [ "${#v}" -gt 79 ]; then
-      log_error "The sound device name '$v' is too long for ardopcf (79 characters at most). Run '$XX_PREFIX radio' again, or set ARDOP_CAPTURE/ARDOP_PLAYBACK in $envf to a short name such as plughw:1,0."
+      log_error "The sound device name '$v' is too long for ardopcf (79 characters at most). Run '$XX_CMD radio' again, or set ARDOP_CAPTURE/ARDOP_PLAYBACK in $envf to a short name such as plughw:1,0."
       return 1
     fi
   done
@@ -293,7 +293,7 @@ _mode_ardop_pulse() {
     if [ "$2" = IN ]; then v="${XX_AUDIO_PULSE_IN:-}"; else v="${XX_AUDIO_PULSE_OUT:-}"; fi
   fi
   if [ -n "$v" ] && ! _mode_safe "$v"; then
-    log_error "Sound device name '$v' has characters that cannot go in a service file. Run '$XX_PREFIX radio' again to pick the device."
+    log_error "Sound device name '$v' has characters that cannot go in a service file. Run '$XX_CMD radio' again to pick the device."
     return 1
   fi
   printf '%s\n' "$v"
@@ -317,7 +317,7 @@ _mode_ufw_stamp() {
 
 # _mode_write_ardop_run: write the start script for ardopcf. It drops -G (the web screen, which
 # ardopcf shares with every network) at every start or restart unless the firewall still looks
-# as it did when rngr checked it with `ufw status`: ufw switched on (ufw.conf), incoming refused
+# as it did when ranger checked it with `ufw status`: ufw switched on (ufw.conf), incoming refused
 # by default (/etc/default/ufw), ufw.service running, and the rule files not changed since. A user
 # service cannot run `ufw status` (root only), so a changed rule file always means "re-check".
 _mode_write_ardop_run() {
@@ -349,11 +349,11 @@ _mode_validate() {
           _mode_rigctld_args >/dev/null || exit 1
           for d in "$XX_CAT_DEV" "$( [ "$XX_PTT_METHOD" = rts ] && printf '%s' "$XX_PTT_DEV" )"; do
             if _mode_has_dev "$d" && [ ! -e "$d" ]; then
-              ui_fail "The radio's device $d is not there. Plug in and power on the radio, then run: $XX_PREFIX mode $mode"
+              ui_fail "The radio's device $d is not there. Plug in and power on the radio, then run: $XX_CMD mode $mode"
               exit 1
             fi
             if _mode_has_dev "$d" && { [ ! -r "$d" ] || [ ! -w "$d" ]; }; then
-              ui_fail "Your account cannot open the radio's device $d yet. $(radio_relogin_msg "$XX_PREFIX mode $mode")"
+              ui_fail "Your account cannot open the radio's device $d yet. $(radio_relogin_msg "$XX_CMD mode $mode")"
               exit 1
             fi
           done ;;
@@ -372,12 +372,12 @@ mode_check() {
     case "$u" in
       rigctld)
         if [ ! -x "$bin" ]; then
-          ui_fail "Hamlib's rigctld was not found at $bin. Install it with: $XX_PREFIX setup --only hamlib"
+          ui_fail "Hamlib's rigctld was not found at $bin. Install it with: $XX_CMD setup --only hamlib"
           bad=1
         fi ;;
       direwolf)
         if [ ! -f "$dw" ]; then
-          ui_fail "Dire Wolf has no config yet ($dw). Save your callsign and grid with '$XX_PREFIX user --edit' (it writes the config), then try again."
+          ui_fail "Dire Wolf has no config yet ($dw). Save your callsign and grid with '$XX_CMD user --edit' (it writes the config), then try again."
           bad=1
         elif ! _mode_safe "$dw"; then
           ui_fail "The Dire Wolf config path $dw has characters a service file cannot hold."
@@ -385,7 +385,7 @@ mode_check() {
         fi ;;
       vara-hf|vara-fm)
         if [ ! -x "$(_mode_vara_launcher "$u")" ]; then
-          ui_fail "VARA is not set up yet. run: $XX_PREFIX vara first"
+          ui_fail "VARA is not set up yet. run: $XX_CMD vara first"
           bad=1
         fi ;;
       ardop-cat)
@@ -395,7 +395,7 @@ mode_check() {
         fi
         # Not fatal: ARDOP still works, but nothing un-keys the radio if ardopcf dies mid-transmit.
         if [ ! -x "${XX_RIGCTL_BIN:-${bin%/*}/rigctl}" ]; then
-          log_warn "Hamlib's rigctl (${XX_RIGCTL_BIN:-${bin%/*}/rigctl}) is missing, so the radio cannot be un-keyed automatically if ARDOP stops while transmitting. Fix: install it with: $XX_PREFIX setup --only hamlib."
+          log_warn "Hamlib's rigctl (${XX_RIGCTL_BIN:-${bin%/*}/rigctl}) is missing, so the radio cannot be un-keyed automatically if ARDOP stops while transmitting. Fix: install it with: $XX_CMD setup --only hamlib."
         fi ;;
       ardop)
         if [ "$m" = trimode ] && ! _mode_alsa_pulse_ok; then
@@ -403,7 +403,7 @@ mode_check() {
           bad=1
         fi
         if [ "$m" = trimode ] && { [ -z "$(radio_conf_get XX_AUDIO_PULSE_IN)" ] || [ -z "$(radio_conf_get XX_AUDIO_PULSE_OUT)" ]; }; then
-          ui_fail "Tri-Mode picks the radio's sound card in the desktop sound system by name, and radio.conf does not have those names yet. Fix: plug in and power on the radio, run: $XX_PREFIX radio (it finds them), then: $XX_PREFIX mode trimode"
+          ui_fail "Tri-Mode picks the radio's sound card in the desktop sound system by name, and radio.conf does not have those names yet. Fix: plug in and power on the radio, run: $XX_CMD radio (it finds them), then: $XX_CMD mode trimode"
           bad=1
         fi ;;
     esac
@@ -411,7 +411,7 @@ mode_check() {
   [ "$bad" -eq 0 ] || return 1
   # Every service a mode runs opens the radio's serial port or sound card.
   if [ $# -gt 0 ] && ! radio_session_ready; then
-    ui_fail "This login session cannot use the radio's serial port and sound card yet. $(radio_relogin_msg "$XX_PREFIX mode $m")"
+    ui_fail "This login session cannot use the radio's serial port and sound card yet. $(radio_relogin_msg "$XX_CMD mode $m")"
     return 1
   fi
   _mode_validate "$m" "$@"
@@ -489,7 +489,7 @@ _mode_launch() {
   shift
   if _mode_app_running "$app"; then ui_note "$app is already running."; return 0; fi
   if ! command -v "$app" >/dev/null 2>&1; then
-    ui_fail "$app is not installed. Install it with: $XX_PREFIX setup --only $app"
+    ui_fail "$app is not installed. Install it with: $XX_CMD setup --only $app"
     return 1
   fi
   setsid -f env "$@" "$app" >/dev/null 2>&1 < /dev/null || { ui_fail "Could not start $app."; return 1; }
@@ -541,19 +541,19 @@ _mode_wait_closed() {
 _mode_fldigi_tri_on() {
   [ -f "$(_mode_fldigi_cfg)" ] || return 0
   _mode_fldigi_shared && return 0
-  _mode_fldigi_set_audio 2 || { ui_fail "Could not switch fldigi to the shared sound. Fix: check $(_mode_fldigi_cfg) can be written, then run: $XX_PREFIX mode trimode"; return 1; }
+  _mode_fldigi_set_audio 2 || { ui_fail "Could not switch fldigi to the shared sound. Fix: check $(_mode_fldigi_cfg) can be written, then run: $XX_CMD mode trimode"; return 1; }
   : > "$(_mode_fldigi_flag)" || { ui_fail "Could not write $(_mode_fldigi_flag). Check free disk space."; return 1; }
   ui_ok "fldigi now shares the radio's sound card with JS8Call and ardopcf (back to its own setting when you leave Tri-Mode)."
 }
 
 # mode_fldigi_reapply: while Tri-Mode has fldigi on the shared sound (its flag file exists),
-# put AUDIOIO 2 back after the app templates were rendered again (`rngr radio`/`user`
+# put AUDIOIO 2 back after the app templates were rendered again (`ranger radio`/`user`
 # re-merge AUDIOIO 1 from fldigi_def.xml.tmpl). rc 0 when there is nothing to do.
 mode_fldigi_reapply() {
   [ -e "$(_mode_fldigi_flag)" ] || return 0
   [ -f "$(_mode_fldigi_cfg)" ] || return 0
   _mode_fldigi_shared && return 0
-  _mode_fldigi_set_audio 2 || { ui_fail "Could not keep fldigi on Tri-Mode's shared sound. Fix: run: $XX_PREFIX mode trimode"; return 1; }
+  _mode_fldigi_set_audio 2 || { ui_fail "Could not keep fldigi on Tri-Mode's shared sound. Fix: run: $XX_CMD mode trimode"; return 1; }
 }
 
 # _mode_fldigi_tri_off: after Tri-Mode, put fldigi back on its direct sound card (only if
@@ -598,7 +598,7 @@ _mode_verify_started() {
     fi
   done
   [ "$bad" = 0 ] && return 0
-  ui_note "Fix: correct what the log lines above name (the full log: journalctl --user -u <service> -e), then run: $XX_PREFIX mode $m (or stop everything with: $XX_PREFIX mode off)"
+  ui_note "Fix: correct what the log lines above name (the full log: journalctl --user -u <service> -e), then run: $XX_CMD mode $m (or stop everything with: $XX_CMD mode off)"
   return 1
 }
 
@@ -639,7 +639,7 @@ _mode_nocall_gate() {
     *" pat "*)
       if why="$(_mode_pat_auto)"; then
         ui_fail "No callsign set, and Pat is set to transmit by itself (\"$why\" in its settings: answering other stations over the radio, or connecting on a timer). Nothing was started."
-        printf '    Fix: empty "listen" (telnet may stay) and "schedule" in %s (Pat web page > Config), or save your callsign with: %s user --edit\n' "${XDG_CONFIG_HOME:-$HOME/.config}/pat/config.json" "$XX_PREFIX" >&2
+        printf '    Fix: empty "listen" (telnet may stay) and "schedule" in %s (Pat web page > Config), or save your callsign with: %s user --edit\n' "${XDG_CONFIG_HOME:-$HOME/.config}/pat/config.json" "$XX_CMD" >&2
         return 1
       fi ;;
   esac
@@ -669,7 +669,7 @@ mode_start() {
   local -A before=()
   _MODE_ARDOP_GUI=0
   if [ ! -f "$XX_CONFIG_DIR/radio.conf" ]; then
-    ui_fail "No radio is set up yet. run: $XX_PREFIX radio first"
+    ui_fail "No radio is set up yet. run: $XX_CMD radio first"
     return 1
   fi
   mode_session_ok || return 1
@@ -699,7 +699,7 @@ mode_start() {
   if [ "$m" = trimode ] && _mode_app_running fldigi && ! _mode_fldigi_shared; then conflicts+=(fldigi); fi
   if [ "${#conflicts[@]}" -gt 0 ]; then
     if ! ui_confirm "${conflicts[*]} is running and holds the radio's audio or serial port. Close it for $m?" --yes-ok; then
-      ui_note "Nothing was changed. Close ${conflicts[*]} yourself, then run: $XX_PREFIX mode $m"
+      ui_note "Nothing was changed. Close ${conflicts[*]} yourself, then run: $XX_CMD mode $m"
       return 1
     fi
     for a in "${conflicts[@]}"; do
@@ -737,8 +737,8 @@ mode_start() {
   _mode_nocall_notes "$m"
   case " ${new[*]} " in
     *" ardop "*)
-      _mode_firewall_on || ui_note "ardopcf accepts connections from your local network; turn on the firewall with \`$XX_PREFIX harden\`."
-      if [ "$_MODE_ARDOP_GUI" = 1 ]; then ui_note "ARDOP's own screen (signal, levels): $(_mode_ardop_url) or run: $XX_PREFIX mode gui"; fi ;;
+      _mode_firewall_on || ui_note "ardopcf accepts connections from your local network; turn on the firewall with \`$XX_CMD harden\`."
+      if [ "$_MODE_ARDOP_GUI" = 1 ]; then ui_note "ARDOP's own screen (signal, levels): $(_mode_ardop_url) or run: $XX_CMD mode gui"; fi ;;
   esac
   if [ "$m" = trimode ]; then _mode_fldigi_tri_on || return 1; else _mode_fldigi_tri_off || return 1; fi
   read -r -a apps <<< "${MODE_APPS[$m]}"
@@ -752,7 +752,7 @@ _MODE_VARA_NOTE="In VARA, set PTT to none/VOX: Pat keys the radio through rigctl
 _mode_trimode_note() {
   local port
   port="$(_mode_ardop_port 2>/dev/null)" || port=8515
-  printf '%s\n' "Tri-Mode: ARDOP (for ARIM and gARIM on localhost:$port), fldigi and JS8Call all listen at once. Transmit with one program at a time: wait until the others are quiet. Whenever ARDOP (or its keying bridge, or rigctld) stops or restarts, it un-keys the radio (T 0), which cuts a fldigi or JS8Call transmission in progress at that moment. For Winlink with Pat use: $XX_PREFIX mode winlink-ardop"
+  printf '%s\n' "Tri-Mode: ARDOP (for ARIM and gARIM on localhost:$port), fldigi and JS8Call all listen at once. Transmit with one program at a time: wait until the others are quiet. Whenever ARDOP (or its keying bridge, or rigctld) stops or restarts, it un-keys the radio (T 0), which cuts a fldigi or JS8Call transmission in progress at that moment. For Winlink with Pat use: $XX_CMD mode winlink-ardop"
 }
 _MODE_PACKET_NOTE="Packet: Dire Wolf is your TNC. Programs such as QtTermTCP connect to it over KISS on TCP port 8001 or AGW on port 8000.
   For the Linux AX.25 tools (sudo apt install ax25-tools ax25-apps):
@@ -797,7 +797,7 @@ mode_gui() {
   url="$(_mode_ardop_url)" || return 1
   if [ -z "$m" ] || [ ! -e "$unit" ]; then
     ui_ok "ARDOP's screen is on. It appears at $url once ARDOP runs."
-    ui_note "Start ARDOP with: $XX_PREFIX mode winlink-ardop (or: $XX_PREFIX mode trimode), then run: $XX_PREFIX mode gui"
+    ui_note "Start ARDOP with: $XX_CMD mode winlink-ardop (or: $XX_CMD mode trimode), then run: $XX_CMD mode gui"
     return 0
   fi
   if ! grep -q -- ' -G ' "$unit"; then mode_start "$m" || return 1; fi
@@ -847,7 +847,7 @@ mode_off() {
 mode_status() {
   local m u st
   if ! m="$(mode_active)"; then
-    ui_note "No mode is active. Start one with: $XX_PREFIX mode <name>"
+    ui_note "No mode is active. Start one with: $XX_CMD mode <name>"
     printf 'Modes: %s\n' "${MODE_ORDER[*]}"
     return 0
   fi
@@ -865,10 +865,10 @@ mode_status() {
   case " $(mode_units_for "$m" | tr '\n' ' ') " in
     *" ardop "*)
       if grep -q -- ' -G ' "$(user_unit_dir)/$(_mode_unit_name ardop)" 2>/dev/null; then
-        printf '  ARDOP screen: %s (open it with: %s mode gui)\n' "$(_mode_ardop_url || printf 'see ardop.env')" "$XX_PREFIX"
+        printf '  ARDOP screen: %s (open it with: %s mode gui)\n' "$(_mode_ardop_url || printf 'see ardop.env')" "$XX_CMD"
         mode_gui_check || true  # allow-fail: a warning in the status, not a failure of it
       else
-        printf '  ARDOP screen: off (turn it on with: %s mode gui; needs the firewall on)\n' "$XX_PREFIX"
+        printf '  ARDOP screen: off (turn it on with: %s mode gui; needs the firewall on)\n' "$XX_CMD"
       fi ;;
   esac
   _mode_notes "$m" _mode_print_note

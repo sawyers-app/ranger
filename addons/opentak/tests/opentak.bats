@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# OpenTAK Server add-on (addons/opentak): install, check, doctor, remove and 'rngr opentak'
+# OpenTAK Server add-on (addons/opentak): install, check, doctor, remove and 'ranger opentak'
 # (moved from tests/unit/apps-p11-g7.bats), plus existing installs
 # read the same after the move into the add-on folder.
 load '../../../tests/helpers'
@@ -221,8 +221,8 @@ ots_pw() { sed -n 's#.*postgresql+psycopg://ots:\([^@]*\)@.*#\1#p' "$HOME/ots/co
   grep -q 'WARN.*firewall' "$XX_LOG_FILE"
   notes | grep -q '^WARNING: '
   notes | grep -q '8089'
-  notes | grep -q -- "$XX_PREFIX harden"
-  notes | grep -q -- "$XX_PREFIX opentak firewall"
+  notes | grep -q -- "$XX_CMD harden"
+  notes | grep -q -- "$XX_CMD opentak firewall"
   run -1 grep -q -- "setup --reinstall --only opentakserver" "$XX_NOTES_FILE"
 }
 
@@ -251,8 +251,8 @@ ots_pw() { sed -n 's#.*postgresql+psycopg://ots:\([^@]*\)@.*#\1#p' "$HOME/ots/co
   notes | grep -q 'iTAK'
   notes | grep -q '8089'
   notes | grep -q 'administrator'
-  notes | grep -q -- "$XX_PREFIX opentak password"
-  notes | grep -q -- "$XX_PREFIX opentak plain"
+  notes | grep -q -- "$XX_CMD opentak password"
+  notes | grep -q -- "$XX_CMD opentak plain"
   run -1 grep -qi "password 'password'\|8088 also works" "$XX_NOTES_FILE"
   run -1 grep -qi "'password'" <<< "$(cat_get opentakserver note)"
   cat_get opentakserver note | grep -q -- "opentak password"
@@ -314,7 +314,7 @@ ots_pw() { sed -n 's#.*postgresql+psycopg://ots:\([^@]*\)@.*#\1#p' "$HOME/ots/co
 
 # ---- Review fixes (C1, C2, I1-I6, M1-M8) ----
 
-# ots_cmd <args>: run `rngr opentak <args>` in this shell (cmd/opentak.sh, catalog loaded).
+# ots_cmd <args>: run `ranger opentak <args>` in this shell (cmd/opentak.sh, catalog loaded).
 ots_cmd() {
   unset -f cmd_main
   source "$OTS/cmd/opentak.sh"
@@ -361,7 +361,7 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   run -1 secret_get opentakserver_admin
 }
 
-@test "OTS C1: 'rngr opentak password' shows the web login and the passwords made at install" {
+@test "OTS C1: 'ranger opentak password' shows the web login and the passwords made at install" {
   ots_env
   run ots_cmd password
   [ "$status" -ne 0 ]
@@ -472,7 +472,7 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   ots_env
   UFW_STUB_STATUS=active method_install opentakserver
   run opentakserver::doctor
-  [[ "$output" == "bad"*"firewall"*"$XX_PREFIX harden"* ]]
+  [[ "$output" == "bad"*"firewall"*"$XX_CMD harden"* ]]
   printf 'ENABLED=yes\n' > "$XX_UFW_CONF"
   run opentakserver::doctor
   [[ "$output" == "ok"*"local network"* ]]
@@ -482,13 +482,13 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   printf 'IPV6=yes\n' > "$XX_UFW_DEFAULTS"
   sed -i '/ufw allow from 10.0.0.0/d' "$XX_STATE_DIR/opentakserver.journal"
   run opentakserver::doctor
-  [[ "$output" == "bad"*"$XX_PREFIX opentak firewall"* ]]
+  [[ "$output" == "bad"*"$XX_CMD opentak firewall"* ]]
   hide_ufw
   run opentakserver::doctor
   [[ "$output" == "bad"*"no firewall"* ]]
 }
 
-@test "OTS I3: rngr doctor runs the OpenTAK Server and AmRRON key checks for installed apps" {
+@test "OTS I3: ranger doctor runs the OpenTAK Server and AmRRON key checks for installed apps" {
   ots_env
   unset -f cmd_main; source "$REPO_ROOT/cmd/doctor.sh"
   opentakserver::check() { return 0; }
@@ -504,7 +504,7 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   [[ "$output" == *"KEYS probe note"* ]]
 }
 
-@test "OTS M6: 'rngr opentak firewall' opens the ports (LAN only) without a reinstall, and remove deletes them" {
+@test "OTS M6: 'ranger opentak firewall' opens the ports (LAN only) without a reinstall, and remove deletes them" {
   ots_env
   method_install opentakserver
   run -1 grep -q '^ufw allow' "$STUB_LOG"
@@ -514,7 +514,7 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   run -1 grep -q 'pip install' <(grep -n . "$STUB_LOG" | sed -n '/ufw allow/,$p')
   UFW_STUB_STATUS=inactive run ots_cmd firewall
   [ "$status" -ne 0 ]
-  [[ "$output" == *"$XX_PREFIX harden"* ]]
+  [[ "$output" == *"$XX_CMD harden"* ]]
   method_remove opentakserver
   [ "$(grep -c '^ufw delete allow from' "$STUB_LOG")" -eq 6 ]
 }
@@ -630,7 +630,7 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   SS_STUB_OUT="LISTEN 0 4096 127.0.0.1:8080 0.0.0.0:*" run opentakserver::doctor
   [[ "$output" != *"bad"* ]]
   SYSTEMCTL_STUB_INACTIVE="" run opentakserver::doctor
-  [[ "$output" == *"bad"*"eud_handler"*"$XX_PREFIX opentak plain off"* ]]
+  [[ "$output" == *"bad"*"eud_handler"*"$XX_CMD opentak plain off"* ]]
   SS_STUB_OUT="LISTEN 0 4096 0.0.0.0:8088 0.0.0.0:*" run opentakserver::doctor
   [[ "$output" == *"bad"*"8088"* ]]
   SS_STUB_OUT="LISTEN 0 511 [::]:8080 [::]:*" run opentakserver::doctor
@@ -658,7 +658,7 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   XX_YES=1 UFW_STUB_STATUS=inactive run ots_cmd plain on
   [ "$status" -ne 0 ]
   [[ "$output" == *"every network"* ]]
-  [[ "$output" == *"$XX_PREFIX harden"* ]]
+  [[ "$output" == *"$XX_CMD harden"* ]]
   [ ! -e "$XX_SYSTEMD_DIR/eud_handler.service" ]
   [ ! -e "$XX_NGINX_DIR/sites-enabled/ots_plain" ]
   [ ! -s "$XX_STATE_DIR/opentakserver-plain.journal" ]
@@ -677,7 +677,7 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   [ "$status" -eq 0 ]
   run -1 grep -q '^ufw allow' "$STUB_LOG"
   notes | grep -q '^WARNING: .*lets every incoming connection in'
-  notes | grep -q -- "$XX_PREFIX harden"
+  notes | grep -q -- "$XX_CMD harden"
   run -1 grep -q 'open to your local network only' "$XX_NOTES_FILE"
 }
 
@@ -711,10 +711,10 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
     "$(( $(grep -n 'ROLE ots WITH LOGIN PASSWORD' "$STUB_LOG.psql-stdin" | head -n1 | cut -d: -f1) - 1 ))" ]
 }
 
-@test "final B-m3: the install note says what 'rngr backup --with-secrets' keeps of ~/ots and how to save the database" {
+@test "final B-m3: the install note says what 'ranger backup --with-secrets' keeps of ~/ots and how to save the database" {
   ots_env
   method_install opentakserver
-  notes | grep -q -- "$XX_PREFIX backup --with-secrets"
+  notes | grep -q -- "$XX_CMD backup --with-secrets"
   notes | grep -q 'pg_dump ots'
   run -1 grep -q 'Back that folder up' "$XX_NOTES_FILE"
 }
@@ -735,14 +735,14 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   printf 'web-pw-before\n' | XX_UI=plain secret_set opentakserver_admin >/dev/null
   printf 'ca-pw-before\n' | XX_UI=plain secret_set opentakserver_ca >/dev/null
   state_set opentakserver 1.8.4 config ok
-  # The catalog as `rngr update` leaves it: OpenTAK Server comes from the add-on folder.
+  # The catalog as `ranger update` leaves it: OpenTAK Server comes from the add-on folder.
   cat_load "$REPO_ROOT/apps.sh"
   [ "$(cat_get opentakserver ver)" = 1.8.4 ]
   run -0 method_check opentakserver
   run -0 ots_cmd password
   [[ "$output" == *"web-pw-before"* && "$output" == *"ca-pw-before"* ]]
   run -0 "$REPO_ROOT/bin/dispatch" help opentak
-  [[ "$output" == *"Usage: rngr opentak <password | firewall | plain on | plain off>"* ]]
+  [[ "$output" == *"Usage: ranger opentak <password | firewall | plain on | plain off>"* ]]
   # harden --undo and restore still speak for it (state read from opentakserver.done).
   run -0 opentakserver::harden_undo_note
   [[ "$output" == *"OpenTAK Server is installed"* ]]
@@ -779,11 +779,11 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
 @test "add-on: backup and harden --undo notes match the text from before the move" {
   printf '1.8.4\n' > "$XX_STATE_DIR/opentakserver.done"
   run -0 opentakserver::harden_undo_note
-  [ "$output" = "OpenTAK Server is installed, and with the firewall off its ports are open to every network this computer joins (a café or hotel Wi-Fi too). Fix: turn the firewall back on with '$XX_PREFIX harden' (choose the firewall), or switch the plain ports off ('$XX_PREFIX opentak plain off') and remove OpenTAK Server if you no longer use it ('$XX_PREFIX setup --remove opentakserver')." ]
+  [ "$output" = "OpenTAK Server is installed, and with the firewall off its ports are open to every network this computer joins (a café or hotel Wi-Fi too). Fix: turn the firewall back on with '$XX_CMD harden' (choose the firewall), or switch the plain ports off ('$XX_CMD opentak plain off') and remove OpenTAK Server if you no longer use it ('$XX_CMD setup --remove opentakserver')." ]
   source "$REPO_ROOT/lib/backup.sh"
   printf 'XX_CALL=N0CALL\n' > "$XX_CONFIG_DIR/user.conf"
   run -0 backup_create "$BATS_TEST_TMPDIR/s.tar.gz" 1 0
   [[ "$output" == *"This backup holds secrets: your saved passwords (Winlink), the VARA licence key, Reticulum's identity and network passphrase, QtTermTCP's host logins, and OpenTAK Server's settings and certificate authority (~/ots, with its passwords and the CA's private key). Anyone who gets the file can use them: keep it somewhere safe."* ]]
   run -0 backup_create "$BATS_TEST_TMPDIR/n.tar.gz" 0 0
-  [[ "$output" == *"Left out: your saved passwords (Winlink), the VARA licence key (VARA.ini/VARAFM.ini), Reticulum's identity and network passphrase (~/.reticulum), QtTermTCP's settings with its host passwords (~/.config/G8BPQ), and OpenTAK Server's settings and certificates (~/ots). To include them: $XX_PREFIX backup --with-secrets"* ]]
+  [[ "$output" == *"Left out: your saved passwords (Winlink), the VARA licence key (VARA.ini/VARAFM.ini), Reticulum's identity and network passphrase (~/.reticulum), QtTermTCP's settings with its host passwords (~/.config/G8BPQ), and OpenTAK Server's settings and certificates (~/ots). To include them: $XX_CMD backup --with-secrets"* ]]
 }

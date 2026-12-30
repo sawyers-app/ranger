@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # the AND_* settings and results here are read by cmd/android.sh
-# Android helpers for `rngr android`: one phone over ADB, its package lists, the
+# Android helpers for `ranger android`: one phone over ADB, its package lists, the
 # debloat plan and its undo. Sourced by cmd/android.sh (after core, ui, download).
 #
 # Per-phone files live in $XX_STATE_DIR/android/<sha256 of serial>/ (AND_DIR):
@@ -199,7 +199,7 @@ and_connect() {
       if [ "$n" -gt 1 ]; then
         log_error "More than one phone is connected: $(printf '%s\n' "$list" | cut -f1 | tr '\n' ' ')"
         printf 'Fix: unplug the other phones, or pick one with --serial <serial>, for example: %s android --serial %s\n' \
-          "$XX_PREFIX" "$(printf '%s\n' "$list" | sed -n 1p | cut -f1)" >&2
+          "$XX_CMD" "$(printf '%s\n' "$list" | sed -n 1p | cut -f1)" >&2
         return 1
       fi
       if [ "$n" -eq 1 ]; then
@@ -227,7 +227,7 @@ and_connect() {
         unauthorized) and_fail "The phone has not allowed this computer yet (it shows as unauthorized)." \
           "Unlock the phone and tap Allow on 'Allow USB debugging?'. No question on screen? Unplug the cable, plug it back in, then run the command again." ;;
         none) and_fail "No phone was found over USB${want:+ with serial $want}." \
-          "Use a USB data cable (some cables only charge), unlock the phone, turn on USB debugging (${XX_PREFIX} android --step usb), then run the command again." ;;
+          "Use a USB data cable (some cables only charge), unlock the phone, turn on USB debugging (${XX_CMD} android --step usb), then run the command again." ;;
         no) and_fail "Linux does not let your user talk to the phone (no permissions)." \
           "Run: sudo apt install android-sdk-platform-tools-common   then unplug the phone, plug it back in and run the command again." ;;
         *) and_fail "The phone shows as '$state' and cannot be used right now." \
@@ -444,7 +444,7 @@ and_uad_fetch() {
   f="$(dl_fetch "$AND_UAD_URL" "$AND_UAD_SHA256" "uad_lists-${AND_UAD_COMMIT:0:12}.json")" || rc=$?
   if [ "$rc" -ne 0 ]; then
     and_fail "Could not get UAD-NG's package list (see the message above)." \
-      "Check the internet connection on this computer, then run: ${XX_PREFIX} android --step debloat"
+      "Check the internet connection on this computer, then run: ${XX_CMD} android --step debloat"
     return 1
   fi
   printf '%s\n' "$f"
@@ -472,7 +472,7 @@ _and_live_protect() {
     what="${fn#*:}"; fn="${fn%%:*}"
     if ! "$fn" >> "$out"; then
       and_fail "Could not read which $what the phone uses, so nothing was switched off (switching it off could break the phone)." \
-        "Keep the phone unlocked and plugged in, then run: ${XX_PREFIX} android --step debloat"
+        "Keep the phone unlocked and plugged in, then run: ${XX_CMD} android --step debloat"
       return 1
     fi
   done
@@ -492,7 +492,7 @@ and_build_plan() {
   and_uad_levels "$uad" > "$levels" || { rm -rf "$tmp"; return 1; }
   if ! and_pkgs > "$tmp/installed" || ! and_pkgs -d > "$tmp/disabled" || ! and_pkgs -s > "$tmp/system"; then
     rm -rf "$tmp"
-    and_fail "Could not read the phone's app lists, so nothing was switched off." "Keep the phone unlocked and plugged in, then run: ${XX_PREFIX} android --step debloat"
+    and_fail "Could not read the phone's app lists, so nothing was switched off." "Keep the phone unlocked and plugged in, then run: ${XX_CMD} android --step debloat"
     return 1
   fi
   : > "$tmp/live"
@@ -698,13 +698,13 @@ and_restore() {
       if [ -n "$line" ]; then
         rows+=("$line")
       else
-        ui_note "$p was not switched off by ${XX_PREFIX} android on this phone; trying to bring it back anyway."
+        ui_note "$p was not switched off by ${XX_CMD} android on this phone; trying to bring it back anyway."
         rows+=("$p"$'\t'"by hand"$'\t'0$'\t'0$'\t'any)
       fi
     done
   fi
   if [ "${#rows[@]}" -eq 0 ]; then
-    ui_ok "Nothing to restore: ${XX_PREFIX} android has not switched off any apps on phone $AND_SERIAL."
+    ui_ok "Nothing to restore: ${XX_CMD} android has not switched off any apps on phone $AND_SERIAL."
     return 0
   fi
   if [ -f "$AND_DIR/build.txt" ] && [ "$(and_getprop ro.build.fingerprint)" != "$(cat "$AND_DIR/build.txt")" ]; then
@@ -715,7 +715,7 @@ and_restore() {
   # on" and its record would be dropped: stop and keep every record.
   if ! off="$(and_pkgs -d)"; then
     log_error "Could not read which apps are switched off on the phone, so nothing was restored and every record was kept."
-    printf 'Fix: plug the phone in, unlock it, then run: %s android --restore %s\n' "$XX_PREFIX" "$*" >&2
+    printf 'Fix: plug the phone in, unlock it, then run: %s android --restore %s\n' "$XX_CMD" "$*" >&2
     return 1
   fi
   for line in "${rows[@]}"; do

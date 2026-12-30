@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# rngr pat: gateway alias finder (connect_aliases) and the opt-in "open Pat to my network".
+# ranger pat: gateway alias finder (connect_aliases) and the opt-in "open Pat to my network".
 load '../helpers'
 bats_require_minimum_version 1.5.0
 
@@ -85,7 +85,7 @@ aliases() { jq -r '.connect_aliases | to_entries[] | "\(.key)=\(.value)"' "$CFG"
   rm "$HOME/Documents/ardop-list/40mardoplist.txt"
   run "$D" pat aliases --modem ardop --band 40m --grid EN
   [ "$status" -eq 1 ]
-  [[ "$output" == *"rngr setup --only findardop"* ]]
+  [[ "$output" == *"ranger setup --only findardop"* ]]
 }
 @test "pat aliases: no list yet: offers to download it with getvaralist, then uses it" {
   mkdir -p "$BATS_TEST_TMPDIR/bin"
@@ -123,11 +123,11 @@ EOF
   [[ "$output" == *"7.110.50"* ]]
   [[ "$output" == *telnet* ]]
 }
-@test "pat aliases: no Pat settings yet points at rngr user" {
+@test "pat aliases: no Pat settings yet points at ranger user" {
   rm "$CFG"
   run "$D" pat aliases --modem ardop --band 40m --grid EN
   [ "$status" -eq 1 ]
-  [[ "$output" == *"rngr user"* ]]
+  [[ "$output" == *"ranger user"* ]]
 }
 @test "pat aliases: a running Pat service is restarted to load them" {
   mkdir -p "$XX_UNIT_DIR"; : > "$XX_UNIT_DIR/rngr-pat.service"
@@ -195,7 +195,7 @@ EOF
   XX_YES=1 run "$D" pat lan on
   [ "$status" -eq 1 ]
   [ "$(jq -r .http_addr "$CFG")" = localhost:8080 ]
-  [[ "$output" == *"Fix:"*"rngr harden"* ]]
+  [[ "$output" == *"Fix:"*"ranger harden"* ]]
   run grep -q '^ufw allow' "$STUB_LOG"
   [ "$status" -ne 0 ]
 }
@@ -204,7 +204,7 @@ EOF
   XX_YES=1 run "$D" pat lan on
   [ "$status" -eq 1 ]
   [ "$(jq -r .http_addr "$CFG")" = localhost:8080 ]
-  [[ "$output" == *"Fix:"*"rngr harden"*"firewall"* ]]
+  [[ "$output" == *"Fix:"*"ranger harden"*"firewall"* ]]
   run grep -q '^ufw allow' "$STUB_LOG"
   [ "$status" -ne 0 ]
   [ ! -e "$XDG_STATE_HOME/rngr/journal.tsv" ] || ! grep -q 'port 8080' "$XDG_STATE_HOME/rngr/journal.tsv"
@@ -215,7 +215,7 @@ EOF
   run "$D" pat lan status
   [ "$status" -eq 0 ]
   [[ "$output" == *"firewall is off"* ]]
-  [[ "$output" == *"$XX_PREFIX pat lan off"* || "$output" == *"rngr pat lan off"* ]]
+  [[ "$output" == *"$XX_CMD pat lan off"* || "$output" == *"ranger pat lan off"* ]]
 }
 @test "pat lan: harden undo also removes the Pat rules" {
   XX_YES=1 "$D" pat lan on

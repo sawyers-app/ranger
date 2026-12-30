@@ -1,13 +1,13 @@
 # shellcheck shell=bash
 # summary: Save your station settings to one file you can restore later
-# Sourced by bin/dispatch (rngr backup); defines cmd_main. The work is in lib/backup.sh.
+# Sourced by bin/dispatch (ranger backup); defines cmd_main. The work is in lib/backup.sh.
 
 # shellcheck source=lib/backup.sh
 source "$XX_REPO_DIR/lib/backup.sh"
 
 _backup_usage() {
   cat <<U
-Usage: ${XX_PREFIX} backup [--output <file|folder>] [--with-secrets] [--with-gpg]
+Usage: ${XX_CMD} backup [--output <file|folder>] [--with-secrets] [--with-gpg]
   Saves your ${XX_DISPLAY_NAME} settings and the radio apps' settings (fldigi, flrig, flmsg,
   JS8Call, WSJT-X, Pat and its mailbox, Dire Wolf, ARIM) into one file only you can read.
   --output <file|folder>  where to save it (default: ~/${XX_NAME}-backup-<date>.tar.gz;
@@ -17,7 +17,7 @@ Usage: ${XX_PREFIX} backup [--output <file|folder>] [--with-secrets] [--with-gpg
                     and QtTermTCP's settings (they can hold host passwords).
                     Keep that file safe.
   --with-gpg        also save ~/.gnupg, which holds your PGP PRIVATE keys. Keep that file offline.
-  SSH private keys are never saved. Restore with: ${XX_PREFIX} restore <file>
+  SSH private keys are never saved. Restore with: ${XX_CMD} restore <file>
 U
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Dispatcher: the single ${XX_PREFIX} launcher in ~/.local/bin points here.
-# Usage: ${XX_PREFIX} <subcommand> [args]. Also usable directly: dispatch <cmd> [args].
+# Dispatcher: the single ${XX_CMD} launcher in ~/.local/bin points here.
+# Usage: ${XX_CMD} <subcommand> [args]. Also usable directly: dispatch <cmd> [args].
 set -Eeuo pipefail
 
 _self="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -23,13 +23,13 @@ _usage() {
     [ "${#name}" -le "$w" ] || w="${#name}"
   done
   {
-    printf 'Usage: %s <command> [options]\n\nCommands:\n' "$XX_PREFIX"
+    printf 'Usage: %s <command> [options]\n\nCommands:\n' "$XX_CMD"
     for f in ${files[@]+"${files[@]}"}; do
       name="${f##*/}"; name="${name%.sh}"
       desc="$(sed -n '/^# summary: */{s///p;q;}' "$f")"
-      printf '  %s %-*s  %s\n' "$XX_PREFIX" "$w" "$name" "$desc"
+      printf '  %s %-*s  %s\n' "$XX_CMD" "$w" "$name" "$desc"
     done
-    printf '\nRun "%s help <command>" for a command'"'"'s options, "%s --version" for the version.\n' "$XX_PREFIX" "$XX_PREFIX"
+    printf '\nRun "%s help <command>" for a command'"'"'s options, "%s --version" for the version.\n' "$XX_CMD" "$XX_CMD"
   }
 }
 
@@ -50,8 +50,15 @@ _dispatch_version() {
 xx_cmd_check "$XX_REPO_DIR" || exit 70
 
 _base="${0##*/}"
-if [ "$_base" != dispatch ] && [ "$_base" != "$XX_PREFIX" ]; then
-  printf 'This launcher is named "%s", but the command is "%s <command>". Reinstall or update %s.\n\n' "$_base" "$XX_PREFIX" "$XX_NAME" >&2
+# The command used to be called rngr. Typed once more by its old name (this copy was updated
+# by hand), it is replaced and says so.
+if [ "$_base" = "$XX_NAME" ] && [ "$XX_NAME" != "$XX_CMD" ]; then
+  xx_old_command_replace
+  printf 'The command is now called "%s". Run: %s %s\n' "$XX_CMD" "$XX_CMD" "${*:-help}" >&2
+  exit 2
+fi
+if [ "$_base" != dispatch ] && [ "$_base" != "$XX_CMD" ]; then
+  printf 'This launcher is named "%s", but the command is "%s <command>". Reinstall or update %s.\n\n' "$_base" "$XX_CMD" "$XX_DISPLAY_NAME" >&2
   _usage >&2
   exit 2
 fi
@@ -83,7 +90,7 @@ unset -f cmd_main
 # shellcheck source=/dev/null
 source "$_cmd_file"
 if ! declare -F cmd_main >/dev/null; then
-  printf 'Internal error: %s does not define cmd_main. Reinstall or update %s.\n' "${_cmd_file#"$XX_REPO_DIR"/}" "$XX_NAME" >&2
+  printf 'Internal error: %s does not define cmd_main. Reinstall or update %s.\n' "${_cmd_file#"$XX_REPO_DIR"/}" "$XX_DISPLAY_NAME" >&2
   exit 70
 fi
 # <cmd> --help also answers before any folder is touched.
@@ -91,6 +98,7 @@ case "${1:-}" in -h|--help) cmd_main --help; exit $? ;; esac
 
 xx_paths_init
 log_init
+xx_old_command_replace
 
 # _dispatch_on_err: an unexpected failure (errexit) gets one plain line pointing at the
 # log. A function that returns non-zero (BASH_COMMAND is then its `return`, or the
@@ -102,7 +110,7 @@ _dispatch_on_err() {
   [ "$cmd" != return ] || return 0
   if declare -F "$cmd" >/dev/null; then return 0; fi
   _log_write ERROR "Unexpected failure (exit $rc): $BASH_COMMAND"
-  printf 'Something went wrong (exit %s). See: %s log\n' "$rc" "$XX_PREFIX" >&2
+  printf 'Something went wrong (exit %s). See: %s log\n' "$rc" "$XX_CMD" >&2
 }
 trap _dispatch_on_err ERR
 
@@ -114,7 +122,7 @@ fi
 uc_dispatch_note "$_cmd" "$@"
 
 if xx_cmd_untested "$_cmd_file"; then
-  printf 'Note: "%s %s" is not tested on real hardware yet. Use it with care.\n' "$XX_PREFIX" "$_cmd" >&2
+  printf 'Note: "%s %s" is not tested on real hardware yet. Use it with care.\n' "$XX_CMD" "$_cmd" >&2
 fi
 
 cmd_main "$@"

@@ -214,7 +214,7 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   run menu_refresh
   [ "$status" -eq 0 ]
   [[ "$output" == *"app menu groups"* ]]
-  [[ "$output" == *"rngr setup"* ]]
+  [[ "$output" == *"ranger setup"* ]]
 }
 
 @test "the real catalog: every app's section is a known one; the groups are the five in the menu" {
@@ -231,7 +231,7 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   [ "$(menu_section vicinae)" = utilities ]
 }
 
-# --- wiring into rngr setup ----------------------------------------------------------
+# --- wiring into ranger setup ----------------------------------------------------------
 
 _load_setup() {
   source "$REPO_ROOT/cmd/setup.sh"

@@ -2,7 +2,7 @@
 # summary: Guided VARA HF/FM setup under Wine from a zip you downloaded
 # untested: yes
 #
-# rngr vara: guided VARA HF / VARA FM setup under Wine, plus VarAC and Winlink
+# ranger vara: guided VARA HF / VARA FM setup under Wine, plus VarAC and Winlink
 # Express from installers you downloaded yourself. Sourced by bin/dispatch.
 #
 # Adapted from AmRRON-Vara-setup.sh v1.5 by TB-14 (AmRRON), GPL-3.0:
@@ -14,14 +14,14 @@
 # data dir instead of ~/.wine, and an older VARA kept beside it in its own
 # version-named prefix; no sudo and nothing outside $HOME.
 #
-# Hooks for `rngr mode`. After a successful run these exist:
+# Hooks for `ranger mode`. After a successful run these exist:
 #   launcher scripts   $XX_DATA_DIR/bin/rngr-vara-hf      (start VARA HF under Wine)
 #                      $XX_DATA_DIR/bin/rngr-vara-fm      (start VARA FM under Wine)
 #   Set RNGR_VARA_HEADLESS=1 to run them inside xvfb-run (no window on your screen).
 #   systemd user units should be named rngr-vara-hf.service / rngr-vara-fm.service
 #   with ExecStart pointing at the launcher above.
 #   state rows         vara-hf / vara-fm  (status ok when installed)
-# Also written, for the user only (no state rows, `rngr mode` does not use them):
+# Also written, for the user only (no state rows, `ranger mode` does not use them):
 #   rngr-vara-hf-<ver> / rngr-vara-fm-<ver>  (--keep-version), rngr-varac,
 #   rngr-winlink-express. All live in $XX_DATA_DIR/bin with a menu entry each.
 # Functions below that other code may call once this file is sourced:
@@ -46,10 +46,10 @@ _VARA_MARK=""
 
 _vara_usage() {
   cat <<U
-Usage: ${XX_PREFIX} vara [--hf | --fm] [--zip <path>] [--keep-version]
-       ${XX_PREFIX} vara --varac [<path>]
-       ${XX_PREFIX} vara --winlink-express [<path>]
-       ${XX_PREFIX} vara --undo
+Usage: ${XX_CMD} vara [--hf | --fm] [--zip <path>] [--keep-version]
+       ${XX_CMD} vara --varac [<path>]
+       ${XX_CMD} vara --winlink-express [<path>]
+       ${XX_CMD} vara --undo
   --hf, --fm      which modem: VARA HF (HF radio) or VARA FM (VHF/UHF)
   --zip <path>    the VARA zip you downloaded (otherwise you are asked)
   --keep-version  install this VARA zip beside the main one, in its own Wine folder
@@ -88,7 +88,7 @@ _vara_record() {
 
 # _vara_skip <flavor|both|none> <why> [command]: a skip is not a failure; exit status stays 0.
 _vara_skip() {
-  local f="$1" why="$2" cmd="${3:-${XX_PREFIX} vara}" x
+  local f="$1" why="$2" cmd="${3:-${XX_CMD} vara}" x
   for x in hf fm; do
     [ "$f" = both ] || [ "$f" = "$x" ] || continue
     # Never overwrite a working install with "skipped".
@@ -252,13 +252,13 @@ _vara_ensure_tools() {
   if [[ " $(cat_ids 2>/dev/null | tr '\n' ' ') " == *" wine "* ]]; then
     ui_note "Wine (the Windows compatibility layer) is not installed yet. Installing it first."
     run_install wine || {
-      log_error "Wine did not install. See the log (${XX_PREFIX} log), fix that, then run '${XX_PREFIX} vara' again."
+      log_error "Wine did not install. See the log (${XX_CMD} log), fix that, then run '${XX_CMD} vara' again."
       return 1
     }
   fi
   for c in wine winetricks wineboot; do
     if ! command -v "$c" >/dev/null 2>&1; then
-      log_error "'$c' is not installed. Run: ${XX_PREFIX} setup --only wine   then run '${XX_PREFIX} vara' again."
+      log_error "'$c' is not installed. Run: ${XX_CMD} setup --only wine   then run '${XX_CMD} vara' again."
       return 1
     fi
   done
@@ -273,7 +273,7 @@ _vara_ensure_prefix() {
   fi
   mkdir -p "$p" || return 1
   ui_spin "Creating the 32-bit Wine prefix" _vara_logged wineboot -u || {
-    log_error "Could not create the Wine prefix. VARA needs 32-bit Wine: run '${XX_PREFIX} setup --only wine' to add it, check '${XX_PREFIX} log', then retry."
+    log_error "Could not create the Wine prefix. VARA needs 32-bit Wine: run '${XX_CMD} setup --only wine' to add it, check '${XX_CMD} log', then retry."
     return 1
   }
 }
@@ -296,17 +296,17 @@ _vara_prepare() {
   _VARA_FAIL_CLASS=unknown
   ui_note "Installing the Visual Basic 6 runtime that VARA needs (winetricks downloads it from Microsoft; a few minutes)."
   if ! ui_spin "Installing vb6run and sound=pulse" _vara_logged winetricks -q vb6run sound=pulse; then
-    log_error "winetricks could not finish (often a dropped internet connection). Check your internet, then run: $retry   Details: ${XX_PREFIX} log"
+    log_error "winetricks could not finish (often a dropped internet connection). Check your internet, then run: $retry   Details: ${XX_CMD} log"
     return 1
   fi
   if ! ui_spin "Setting the Windows version to 7" _vara_logged winetricks -q win7; then
-    log_error "winetricks could not set the Windows version. Check your internet, then run: $retry   Details: ${XX_PREFIX} log"
+    log_error "winetricks could not set the Windows version. Check your internet, then run: $retry   Details: ${XX_CMD} log"
     return 1
   fi
   # pdh.dll (NT4 build, 32-bit) and the VB6 common controls (MSCOMCTL.OCX). AmRRON's
   # script copied these files from its own repo; winetricks gets them from Microsoft.
   if ! ui_spin "Adding pdh.dll and the common controls (from Microsoft)" _vara_logged winetricks -q pdh_nt4 comctl32ocx; then
-    log_error "winetricks could not add pdh.dll and the common controls (often a dropped internet connection). Check your internet, then run: $retry   Details: ${XX_PREFIX} log"
+    log_error "winetricks could not add pdh.dll and the common controls (often a dropped internet connection). Check your internet, then run: $retry   Details: ${XX_CMD} log"
     return 1
   fi
 }
@@ -337,7 +337,7 @@ _vara_dotnet() {
   fi
   ui_note "Installing Microsoft .NET Framework 4.8 (winetricks downloads it from Microsoft). This is slow: often 15 to 30 minutes. Please leave it running."
   if ! ui_spin "Installing .NET Framework 4.8" _vara_logged winetricks -q dotnet48; then
-    log_error "winetricks could not install .NET Framework 4.8 (often a dropped internet connection). Check your internet, then run: $1   Details: ${XX_PREFIX} log"
+    log_error "winetricks could not install .NET Framework 4.8 (often a dropped internet connection). Check your internet, then run: $1   Details: ${XX_CMD} log"
     return 1
   fi
 }
@@ -443,7 +443,7 @@ _vara_write_launcher() {
   mkdir -p "$(dirname "$l")" || return 1
   {
     printf '#!/usr/bin/env bash\n'
-    printf '# Written by %s vara. Starts %s under Wine. Safe to run by hand or from systemd.\n' "$XX_PREFIX" "$2"
+    printf '# Written by %s vara. Starts %s under Wine. Safe to run by hand or from systemd.\n' "$XX_CMD" "$2"
     printf '# RNGR_VARA_HEADLESS=1 runs it on a private virtual screen (needs xvfb-run).\n'
     printf 'export WINEPREFIX=%q WINEARCH=win32 WINEDEBUG=-all\n' "$p"
     printf 'cd %q || exit 1\n' "$3"
@@ -462,7 +462,7 @@ _vara_write_desktop() {
   local d
   d="$(_vara_tool_desktop "$1")"
   mkdir -p "$(dirname "$d")" || return 1
-  desktop_entry_write "$d" Type=Application "Name=$2 (Wine)" "Comment=$3, installed by ${XX_PREFIX} vara" \
+  desktop_entry_write "$d" Type=Application "Name=$2 (Wine)" "Comment=$3, installed by ${XX_CMD} vara" \
     "Exec=\"$(_vara_tool_launcher "$1")\"" Terminal=false StartupNotify=false Icon=applications-internet "Categories=Network;HamRadio;"
 }
 
@@ -484,10 +484,10 @@ _vara_registration_note() {
     ui_note "This copy is kept beside your main $(_vara_label "$f"). Run only one VARA at a time: they share the same network ports."
     ui_note "Use this copy for nets that still use $label, and the main one for everything else."
   else
-    ui_note "Or run a whole Winlink-over-VARA stack with: ${XX_PREFIX} mode winlink-vara"
+    ui_note "Or run a whole Winlink-over-VARA stack with: ${XX_CMD} mode winlink-vara"
   fi
   if [ ! -e "$VARA_COM_TARGET" ]; then
-    ui_note "Note: $VARA_COM_TARGET does not exist yet. It appears once your radio cable is set up (${XX_PREFIX} radio) and plugged in."
+    ui_note "Note: $VARA_COM_TARGET does not exist yet. It appears once your radio cable is set up (${XX_CMD} radio) and plugged in."
   fi
 }
 
@@ -523,7 +523,7 @@ _vara_launchers_changed() {
   menu_refresh
   if [ "$(head -n 1 "$XX_STATE_DIR/desktop-shortcuts" 2>/dev/null)" = yes ]; then
     "$XX_REPO_DIR/bin/dispatch" setup --desktop-shortcuts \
-      || ui_note "The desktop shortcut could not be updated. Run: $XX_PREFIX setup --desktop-shortcuts"
+      || ui_note "The desktop shortcut could not be updated. Run: $XX_CMD setup --desktop-shortcuts"
   fi
   return 0
 }
@@ -547,11 +547,11 @@ _vara_undo() {
     return 0
   fi
   if [ -d "$p" ]; then
-    rm -rf "$p" || { log_error "Could not remove $p. Close VARA, then run '${XX_PREFIX} vara --undo' again."; return 1; }
+    rm -rf "$p" || { log_error "Could not remove $p. Close VARA, then run '${XX_CMD} vara --undo' again."; return 1; }
   fi
   while IFS= read -r d; do
     [ -n "$d" ] || continue
-    rm -rf "$d" || { log_error "Could not remove $d. Close VARA, then run '${XX_PREFIX} vara --undo' again."; return 1; }
+    rm -rf "$d" || { log_error "Could not remove $d. Close VARA, then run '${XX_CMD} vara --undo' again."; return 1; }
   done <<< "$kept"
   while IFS= read -r n; do
     [ -n "$n" ] || continue
@@ -564,7 +564,7 @@ _vara_undo() {
     fi
   done
   _vara_launchers_changed
-  ui_ok "VARA was removed. Run '${XX_PREFIX} vara' to set it up again."
+  ui_ok "VARA was removed. Run '${XX_CMD} vara' to set it up again."
 }
 
 # _vara_choose_target: print hf|fm|varac|wle; rc 1 on Esc.
@@ -604,14 +604,14 @@ _vara_extra() {
   ui_note "Save the installer (.exe or .zip) in your Downloads folder. We do the rest."
   if [ "$given" = 0 ]; then
     file="$(_vara_pick_file "$label installer" "${pats[@]}")" \
-      || { _vara_skip none "No $label installer given." "${XX_PREFIX} vara $opt"; return 0; }
+      || { _vara_skip none "No $label installer given." "${XX_CMD} vara $opt"; return 0; }
   elif [ -z "$file" ]; then
-    _vara_skip none "No $label installer given." "${XX_PREFIX} vara $opt"
+    _vara_skip none "No $label installer given." "${XX_CMD} vara $opt"
     return 0
   fi
   if [[ "$file" == \~/* ]]; then file="$HOME/${file:2}"; fi
   case "$file" in /*) ;; *) file="$PWD/$file" ;; esac
-  local retry="${XX_PREFIX} vara $opt \"$file\""
+  local retry="${XX_CMD} vara $opt \"$file\""
   _vara_check_file "$file" "$label installer" "$page" "$retry" || return 1
 
   _vara_prepare "$retry" || return 1
@@ -635,11 +635,11 @@ _vara_extra() {
     rm -rf "$work" || log_warn "Could not remove the temporary folder $work. You can delete it."
   fi
   if [ "$rc" = 2 ]; then
-    log_error "That zip has no $label setup program inside. Make sure it is the official $label download from ${page}, then run: ${XX_PREFIX} vara $opt <path>"
+    log_error "That zip has no $label setup program inside. Make sure it is the official $label download from ${page}, then run: ${XX_CMD} vara $opt <path>"
     return 1
   fi
   if [ "$crc" != 0 ]; then
-    log_error "$label did not finish installing. Run '$retry' to try again; details: ${XX_PREFIX} log (Winlink Express also writes C:\\$WLE_SETUP_LOG in the Wine folder)."
+    log_error "$label did not finish installing. Run '$retry' to try again; details: ${XX_CMD} log (Winlink Express also writes C:\\$WLE_SETUP_LOG in the Wine folder)."
     return 1
   fi
   exe="$(_vara_find_exe "${exes[@]}")" || { log_error "$missing was not found after the install. Run '$retry' to try again."; return 1; }
@@ -650,9 +650,9 @@ _vara_extra() {
   ui_ok "$label is ready. Start it from the menu ('$label (Wine)') or with: $(_vara_tool_launcher "$name")"
   _vara_launchers_changed
   if [ ! -x "$(vara_launcher hf)" ] && [ ! -x "$(vara_launcher fm)" ]; then
-    ui_note "$label uses the VARA modem, which is not set up yet. Run: ${XX_PREFIX} vara --hf"
+    ui_note "$label uses the VARA modem, which is not set up yet. Run: ${XX_CMD} vara --hf"
   fi
-  ui_note "Radio keying: only one program may use the radio's cable (${VARA_COM_TARGET}), and while '${XX_PREFIX} mode' runs that is rigctld. If $label's rig settings offer Hamlib / rigctld over the network, use 127.0.0.1 port 4532; otherwise use VOX. Do not point $label or VARA at COM1 while rigctld is running."
+  ui_note "Radio keying: only one program may use the radio's cable (${VARA_COM_TARGET}), and while '${XX_CMD} mode' runs that is rigctld. If $label's rig settings offer Hamlib / rigctld over the network, use 127.0.0.1 port 4532; otherwise use VOX. Do not point $label or VARA at COM1 while rigctld is running."
   if [ "$what" = varac ]; then
     ui_note "Important: in VarAC open Settings > Misc and tick 'Linux Compatible Mode'. VarAC needs it under Wine."
     ui_note "In VarAC's VARA settings, point it at C:\\VARA\\VARA.exe (same Wine folder) and pick your sound card in VARA on first start."
@@ -724,7 +724,7 @@ cmd_main() {
     flavor="$(_vara_choose_target)" || { _vara_skip both "Cancelled."; return; }
     case "$flavor" in
       varac|wle)
-        [ "$keep" = 0 ] || { log_error "--keep-version is only for VARA HF or FM zips. Run: ${XX_PREFIX} vara --hf --keep-version"; return 2; }
+        [ "$keep" = 0 ] || { log_error "--keep-version is only for VARA HF or FM zips. Run: ${XX_CMD} vara --hf --keep-version"; return 2; }
         _vara_extra "$flavor" "" 0
         return ;;
     esac
@@ -737,7 +737,7 @@ cmd_main() {
   # Info-ZIP tools do not understand "--", so make the path absolute: it can then never start with "-".
   case "$zip" in /*) ;; *) zip="$PWD/$zip" ;; esac
   label="$(_vara_label "$flavor")"
-  retry="${XX_PREFIX} vara --${flavor}$([ "$keep" = 0 ] || printf ' --keep-version') --zip \"$zip\""
+  retry="${XX_CMD} vara --${flavor}$([ "$keep" = 0 ] || printf ' --keep-version') --zip \"$zip\""
   _vara_check_zip "$zip" "$label zip" "$VARA_OFFICIAL_PAGE" "$retry" || rc=$?
   if [ "$rc" = 3 ]; then
     _vara_fail "$flavor" dependency
@@ -752,7 +752,7 @@ cmd_main() {
   name="vara-$flavor"
   if [ "$keep" = 1 ]; then
     if [ "$ver" = user ]; then
-      log_error "--keep-version needs the version in the zip's name, like 'VARA HF v4.9.0 setup.zip', to name the kept copy. Rename the zip that way and run: ${XX_PREFIX} vara --${flavor} --keep-version --zip <path>"
+      log_error "--keep-version needs the version in the zip's name, like 'VARA HF v4.9.0 setup.zip', to name the kept copy. Rename the zip that way and run: ${XX_CMD} vara --${flavor} --keep-version --zip <path>"
       return 1
     fi
     _VARA_PFX="$(vara_prefix)-$flavor-$ver"
@@ -777,11 +777,11 @@ cmd_main() {
   fi
   rm -rf "$work" || log_warn "Could not remove the temporary folder $work. You can delete it."
   if [ "$rc" = 2 ]; then
-    _vara_fail "$flavor" unknown "That zip has no VARA setup program inside. Make sure it is the official $(_vara_label "$flavor") zip from ${VARA_OFFICIAL_PAGE}, then run: ${XX_PREFIX} vara --${flavor} --zip <path>"
+    _vara_fail "$flavor" unknown "That zip has no VARA setup program inside. Make sure it is the official $(_vara_label "$flavor") zip from ${VARA_OFFICIAL_PAGE}, then run: ${XX_CMD} vara --${flavor} --zip <path>"
     return 1
   fi
   if [ "$rc" != 0 ]; then
-    _vara_fail "$flavor" unknown "$label did not finish installing. Run '$retry' to try again; details: ${XX_PREFIX} log"
+    _vara_fail "$flavor" unknown "$label did not finish installing. Run '$retry' to try again; details: ${XX_CMD} log"
     return 1
   fi
   ui_ok "$label installed in C:\\$dir"

@@ -37,23 +37,23 @@ keys_hyper_on() {
     return 0
   fi
   if [ ! -x "$bin" ]; then
-    ui_fail "keyd (the program that remaps Caps Lock) is not installed. Install it with: $XX_PREFIX setup --only keyd   then run: $XX_PREFIX keys --hyper on"
+    ui_fail "keyd (the program that remaps Caps Lock) is not installed. Install it with: $XX_CMD setup --only keyd   then run: $XX_CMD keys --hyper on"
     return 1
   fi
   for f in "$(_keys_keyd_dir)"/*.conf; do
     [ -e "$f" ] || continue
-    ui_fail "keyd already has your own settings in $f, so $XX_PREFIX leaves keyd alone. To get Hyper, add these lines to that file yourself:"
+    ui_fail "keyd already has your own settings in $f, so $XX_CMD leaves keyd alone. To get Hyper, add these lines to that file yourself:"
     printf '        [main]\n        capslock = layer(hyper)\n\n        [hyper:C-A-M-S]\n' >&2
     printf '    then run: sudo systemctl restart keyd\n' >&2
     return 1
   done
   if systemctl is-enabled keyd >/dev/null 2>&1; then
-    ui_fail "keyd is already switched on by someone else on this computer, so $XX_PREFIX leaves it alone. Fix: turn it off with 'sudo systemctl disable --now keyd', or add the Hyper lines to its settings yourself (see 'man keyd')."
+    ui_fail "keyd is already switched on by someone else on this computer, so $XX_CMD leaves it alone. Fix: turn it off with 'sudo systemctl disable --now keyd', or add the Hyper lines to its settings yourself (see 'man keyd')."
     return 1
   fi
   tmp="$(mktemp "$XX_CACHE_DIR/keyd.XXXXXX")" || { ui_fail "Could not write a temporary file. Check free disk space and retry."; return 1; }
   printf '# Written by %s ("%s keys --hyper on"). Removed by: %s keys --hyper off\n[Unit]\nDescription=key remapping daemon (keyd), for the Caps Lock Hyper key\n\n[Service]\nType=simple\nExecStart=%s\n\n[Install]\nWantedBy=multi-user.target\n' \
-    "$XX_PREFIX" "$XX_PREFIX" "$XX_PREFIX" "$bin" > "$tmp" \
+    "$XX_CMD" "$XX_CMD" "$XX_CMD" "$bin" > "$tmp" \
     || { rm -f "$tmp"; ui_fail "Could not write a temporary file. Check free disk space and retry."; return 1; }
   # Journal order matters: undo runs newest first, so keyd stops, then is disabled, then
   # its files go, and systemd reloads last. keyd reads the settings file before anything
@@ -67,11 +67,11 @@ keys_hyper_on() {
   fi
   rm -f "$tmp"
   if ! run_logged "$bin" check "$conf"; then
-    ui_fail "keyd did not accept the Hyper settings, so nothing was switched on (details: $XX_PREFIX log)."
+    ui_fail "keyd did not accept the Hyper settings, so nothing was switched on (details: $XX_CMD log)."
     if journal_undo hyper; then
-      printf '    Fix: update %s (%s setup --only keyd), then run: %s keys --hyper on\n' "$XX_PREFIX" "$XX_PREFIX" "$XX_PREFIX" >&2
+      printf '    Fix: update %s (%s setup --only keyd), then run: %s keys --hyper on\n' "$XX_CMD" "$XX_CMD" "$XX_CMD" >&2
     else
-      printf '    Fix: run %s keys --hyper off to finish putting things back.\n' "$XX_PREFIX" >&2
+      printf '    Fix: run %s keys --hyper off to finish putting things back.\n' "$XX_CMD" >&2
     fi
     return 1
   fi
@@ -81,12 +81,12 @@ keys_hyper_on() {
     return 1
   fi
   ui_ok "Caps Lock is now your Hyper key. $KEYS_HYPER_LINE"
-  ui_note "Caps Lock no longer turns on capital letters: use Shift. Undo any time: $XX_PREFIX keys --hyper off"
+  ui_note "Caps Lock no longer turns on capital letters: use Shift. Undo any time: $XX_CMD keys --hyper off"
   ui_note "If the keyboard ever stops responding, press Backspace+Escape+Enter together: that stops keyd and gives you the normal keyboard back."
 }
 
 _keys_hyper_failed() {
-  ui_fail "Caps Lock could not be switched to Hyper (see: $XX_PREFIX log). Run '$XX_PREFIX keys --hyper off' to undo what was done, fix the cause, then retry."
+  ui_fail "Caps Lock could not be switched to Hyper (see: $XX_CMD log). Run '$XX_CMD keys --hyper off' to undo what was done, fix the cause, then retry."
 }
 
 # keys_hyper_off: undo everything keys_hyper_on did.
@@ -96,7 +96,7 @@ keys_hyper_off() {
     return 0
   fi
   if ! journal_undo hyper; then
-    ui_fail "Caps Lock could not be fully put back (see: $XX_PREFIX log). Fix the cause, then run: $XX_PREFIX keys --hyper off"
+    ui_fail "Caps Lock could not be fully put back (see: $XX_CMD log). Fix the cause, then run: $XX_CMD keys --hyper off"
     return 1
   fi
   ui_ok "Caps Lock is back to normal."
@@ -155,7 +155,7 @@ keys_shortcut_set() {
   fi
   if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     again="the install again"
-    [ -z "$app" ] || again="'$XX_PREFIX setup --reinstall --only $app'"
+    [ -z "$app" ] || again="'$XX_CMD setup --reinstall --only $app'"
     ui_note "$label: the $pretty shortcut can only be set from your desktop. Run $again in a terminal there. $(_keys_by_hand "$pretty" "$command")"
     return 0
   fi
@@ -196,7 +196,7 @@ keys_shortcut_unset() {
     return 0
   fi
   if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-    [ -z "${4:-}" ] || again="'$XX_PREFIX setup --remove $4'"
+    [ -z "${4:-}" ] || again="'$XX_CMD setup --remove $4'"
     ui_note "$(_keys_label "$1"): the $(_keys_pretty "$2") shortcut can only be taken out from your desktop. Run $again again in a terminal there."
     return 0
   fi

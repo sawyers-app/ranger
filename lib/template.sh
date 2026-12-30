@@ -94,7 +94,7 @@ _tpl_expand() {
   done
   out+="$rest"
   if [ -n "$missing" ]; then
-    log_error "A config template needs a value that is not set:$missing. Run '${XX_PREFIX:-rngr} user' (name, callsign, grid) or '${XX_PREFIX:-rngr} radio', then try again."
+    log_error "A config template needs a value that is not set:$missing. Run '${XX_CMD:-ranger} user' (name, callsign, grid) or '${XX_CMD:-ranger} radio', then try again."
     return 1
   fi
   if [ -n "$badnl" ]; then
@@ -127,17 +127,17 @@ _tpl_derive() {
       i=$((i + 1))
     done
     if [ -z "$found" ]; then
-      log_error "XX_RIG_BAUD is '$XX_RIG_BAUD', which is not a standard serial speed. Use one of: $_TPL_BAUDS (edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_PREFIX:-rngr} radio' again)."
+      log_error "XX_RIG_BAUD is '$XX_RIG_BAUD', which is not a standard serial speed. Use one of: $_TPL_BAUDS (edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_CMD:-ranger} radio' again)."
       return 1
     fi
     XX_T_BAUD_IDX="$found"
   fi
   if [ -n "${XX_RIG_MODEL:-}" ] && ! [[ "$XX_RIG_MODEL" =~ ^[1-9][0-9]*$ ]]; then
-    log_error "XX_RIG_MODEL is '$XX_RIG_MODEL', but it must be a Hamlib model number such as 1049. Edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_PREFIX:-rngr} radio' again."
+    log_error "XX_RIG_MODEL is '$XX_RIG_MODEL', but it must be a Hamlib model number such as 1049. Edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_CMD:-ranger} radio' again."
     return 1
   fi
   if [ -n "${XX_FLRIG_RIG:-}" ] && ! [[ "$XX_FLRIG_RIG" =~ ^[A-Za-z0-9][A-Za-z0-9._\ -]*$ ]]; then
-    log_error "XX_FLRIG_RIG is '$XX_FLRIG_RIG', which is not a usable flrig rig name (letters, digits, . _ - and spaces only). Edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_PREFIX:-rngr} radio' again."
+    log_error "XX_FLRIG_RIG is '$XX_FLRIG_RIG', which is not a usable flrig rig name (letters, digits, . _ - and spaces only). Edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_CMD:-ranger} radio' again."
     return 1
   fi
   if [ -n "${XX_PTT_METHOD:-}" ]; then
@@ -150,7 +150,7 @@ _tpl_derive() {
       rts)
         case "${XX_PTT_DEV:-none}" in
           none|'')
-            log_error "XX_PTT_METHOD is rts but XX_PTT_DEV is not set. Set XX_PTT_DEV to the PTT serial device in ${XX_CONFIG_DIR:-~/.config}/radio.conf, or run '${XX_PREFIX:-rngr} radio' again."
+            log_error "XX_PTT_METHOD is rts but XX_PTT_DEV is not set. Set XX_PTT_DEV to the PTT serial device in ${XX_CONFIG_DIR:-~/.config}/radio.conf, or run '${XX_CMD:-ranger} radio' again."
             return 1 ;;
         esac
         # rigctld (-P RTS -p dev) is the only process that opens the port. Every app keys
@@ -167,7 +167,7 @@ _tpl_derive() {
         XX_T_DW_PTT_LINE="#RNGR-PTT not used with VOX keying"
         ;;
       *)
-        log_error "XX_PTT_METHOD is '$XX_PTT_METHOD'. Use cat, rts or vox (edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_PREFIX:-rngr} radio' again)."
+        log_error "XX_PTT_METHOD is '$XX_PTT_METHOD'. Use cat, rts or vox (edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_CMD:-ranger} radio' again)."
         return 1 ;;
     esac
     # ardopcf -c without key strings does no PTT and would grab the port rigctld holds.
@@ -634,7 +634,7 @@ _tpl_nocall_mark() {
   fi
   [ -e "$m" ] || return 0
   if [ "$1" = js8call ] && pgrep -x js8call >/dev/null 2>&1; then
-    ui_note "JS8Call is open: it writes its own settings back when it closes, over the new ones. Close JS8Call, then run: ${XX_PREFIX:-rngr} user --edit (press Enter to keep each answer)."
+    ui_note "JS8Call is open: it writes its own settings back when it closes, over the new ones. Close JS8Call, then run: ${XX_CMD:-ranger} user --edit (press Enter to keep each answer)."
     return 0
   fi
   rm -f "$m" && return 0
@@ -647,14 +647,14 @@ _tpl_render_all() {
   id_load
   # A grid is optional (blank until the operator knows it); a callsign may be NOCALL.
   if [ -z "${XX_CALL:-}" ]; then
-    log_info "templates: nothing rendered yet, no callsign saved. Run '${XX_PREFIX:-rngr} user' first."
+    log_info "templates: nothing rendered yet, no callsign saved. Run '${XX_CMD:-ranger} user' first."
     return 0
   fi
   if [ "$XX_CALL" = "${XX_NOCALL:-NOCALL}" ]; then nocall=1; fi
   _tpl_load_radio
   _tpl_derive || return 1
   if [ "$XX_PTT_METHOD" = cat ] && { [ "${XX_RIG_MODEL:-1}" = 1 ] || [ "${XX_CAT_DEV:-none}" = none ]; }; then
-    log_warn "radio.conf asks for keying over CAT but has no CAT rig (XX_RIG_MODEL is 1 or XX_CAT_DEV is none), so the radio cannot be keyed. Run '${XX_PREFIX:-rngr} radio' again."
+    log_warn "radio.conf asks for keying over CAT but has no CAT rig (XX_RIG_MODEL is 1 or XX_CAT_DEV is none), so the radio cannot be keyed. Run '${XX_CMD:-ranger} radio' again."
   fi
   if XX_WINLINK_PASS="$(secret_get winlink)"; then
     :
@@ -684,7 +684,7 @@ _tpl_render_all() {
   # put it back on the shared desktop sound while Tri-Mode is active.
   if ! mode_fldigi_reapply; then failed=$((failed + 1)); fi
   if [ "$failed" -gt 0 ]; then
-    log_error "$failed app config file(s) could not be updated, $done_n were. Fix the problem named above, then run '${XX_PREFIX:-rngr} user' again."
+    log_error "$failed app config file(s) could not be updated, $done_n were. Fix the problem named above, then run '${XX_CMD:-ranger} user' again."
     return 1
   fi
 }

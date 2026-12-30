@@ -89,7 +89,7 @@ setup() {
   grep -qx "Exec=\"$HOME/.local/bin/vicinae\" toggle" "$APPS/vicinae.desktop"
 }
 
-@test "install: the AppImage an older rngr put in ~/Applications is replaced" {
+@test "install: the AppImage an older ranger put in ~/Applications is replaced" {
   mkdir -p "$HOME/Applications" "$APPS"
   echo old > "$HOME/Applications/Vicinae.AppImage"
   printf '[Desktop Entry]\nExec="%s"\n' "$HOME/Applications/Vicinae.AppImage" > "$APPS/vicinae.desktop"

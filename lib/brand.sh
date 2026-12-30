@@ -1,6 +1,8 @@
 # shellcheck shell=bash
 # Brand: the only place the project name and prefix live.
-# Every path and command name derives from these values.
+# XX_CMD is the command people type. XX_NAME and XX_PREFIX name our folders, services and
+# files: they stay "rngr", since the ranger file manager owns ~/.config/ranger.
+export XX_CMD="ranger"
 export XX_NAME="rngr"
 export XX_PREFIX="rngr"
 export XX_DISPLAY_NAME="Ranger"

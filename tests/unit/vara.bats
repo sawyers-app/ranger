@@ -117,7 +117,7 @@ logline() { grep -nF -m1 -- "$1" "$STUB_LOG" | cut -d: -f1 || true; }
   export WINE_STUB_NO_INSTALL=1
   run vara --hf --zip "$ZIP"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"$XX_PREFIX vara"* ]]
+  [[ "$output" == *"$XX_CMD vara"* ]]
   grep -qP '^vara-hf\t.*\tfailed:' "$STATE"
 }
 
@@ -364,7 +364,7 @@ ndp_reg() {
   printf 'MZ varac\n' > "$BATS_TEST_TMPDIR/VarAC_Installer.exe"
   run vara --varac "$BATS_TEST_TMPDIR/VarAC_Installer.exe"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"rngr vara --varac"* ]]
+  [[ "$output" == *"ranger vara --varac"* ]]
   [ ! -e "$XDG_DATA_HOME/rngr/bin/rngr-varac" ]
 }
 
@@ -393,7 +393,7 @@ ndp_reg() {
   cp "$REPO_ROOT/tests/fixtures/vara-blocked.zip" "$BATS_TEST_TMPDIR/VARA HF v4.9.0.zip"
   run vara --hf --keep-version --zip "$BATS_TEST_TMPDIR/VARA HF v4.9.0.zip"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"rngr vara --hf --keep-version --zip"* ]]
+  [[ "$output" == *"ranger vara --hf --keep-version --zip"* ]]
 }
 
 @test "VarAC: dotnet48 failure stops before the installer, with a fix" {
@@ -402,7 +402,7 @@ ndp_reg() {
   printf 'MZ varac\n' > "$BATS_TEST_TMPDIR/VarAC_Installer.exe"
   PATH="$BATS_TEST_TMPDIR:$PATH" run vara --varac "$BATS_TEST_TMPDIR/VarAC_Installer.exe"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"rngr vara --varac"* ]]
+  [[ "$output" == *"ranger vara --varac"* ]]
   run -1 grep -q 'VarAC_Installer.exe /S' "$STUB_LOG"
 }
 
@@ -481,7 +481,7 @@ ndp_reg() {
   cp "$REPO_ROOT/tests/fixtures/vara-winlink.zip" "$BATS_TEST_TMPDIR/Winlink_Express_install.zip"
   run vara --winlink-express "$BATS_TEST_TMPDIR/Winlink_Express_install.zip"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"rngr vara --winlink-express"* ]]
+  [[ "$output" == *"ranger vara --winlink-express"* ]]
   [ ! -e "$XDG_DATA_HOME/rngr/bin/rngr-winlink-express" ]
 }
 

@@ -1,10 +1,10 @@
 # shellcheck shell=bash
 # summary: Optional keyboard setting: Caps Lock as a Hyper key (off unless you turn it on)
-# Sourced by bin/dispatch (rngr keys); defines cmd_main. The work is in lib/keys.sh.
+# Sourced by bin/dispatch (ranger keys); defines cmd_main. The work is in lib/keys.sh.
 
 _keys_usage() {
   cat <<U
-Usage: ${XX_PREFIX} keys [--hyper on|off | --status]
+Usage: ${XX_CMD} keys [--hyper on|off | --status]
   (no options)    explain the Hyper key and ask whether to turn it on (or off)
   --hyper on      make Caps Lock a Hyper key (installs keyd first if needed)
   --hyper off     put Caps Lock back to normal (undoes everything --hyper on did)
@@ -20,7 +20,7 @@ _keys_ensure_keyd() {
   [ ! -x "$(keys_keyd_bin)" ] || return 0
   ui_note "keyd (the small program that remaps Caps Lock) is not installed yet. Installing it first (built from source; a minute or two)."
   if ! run_install keyd || [ ! -x "$(keys_keyd_bin)" ]; then
-    ui_fail "keyd did not install, so Caps Lock was not changed. See: $XX_PREFIX log   Fix the cause shown there, then run: $XX_PREFIX keys --hyper on"
+    ui_fail "keyd did not install, so Caps Lock was not changed. See: $XX_CMD log   Fix the cause shown there, then run: $XX_CMD keys --hyper on"
     return 1
   fi
 }
@@ -55,9 +55,9 @@ cmd_main() {
     --status)
       [ $# -eq 1 ] || { _keys_usage >&2; return 2; }
       if [ "$(keys_hyper_status)" = on ]; then
-        echo "Caps Lock Hyper key: on   (turn off: $XX_PREFIX keys --hyper off)"
+        echo "Caps Lock Hyper key: on   (turn off: $XX_CMD keys --hyper off)"
       else
-        echo "Caps Lock Hyper key: off  (turn on: $XX_PREFIX keys --hyper on)"
+        echo "Caps Lock Hyper key: off  (turn on: $XX_CMD keys --hyper on)"
       fi ;;
     --hyper)
       [ $# -eq 2 ] || { _keys_usage >&2; return 2; }

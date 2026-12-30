@@ -8,6 +8,7 @@ setup() {
 
 @test "brand defines name and prefix" {
   source "$REPO_ROOT/lib/brand.sh"
+  [ "$XX_CMD" = "ranger" ]
   [ "$XX_PREFIX" = "rngr" ]
   [ "$XX_NAME" = "rngr" ]
 }

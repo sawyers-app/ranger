@@ -131,7 +131,7 @@ setup() {
 @test "status: unset callsign gives a hint, unknown field exits 2" {
   run "$ST" call
   [ "$status" -eq 0 ]
-  [[ "$output" == *"rngr user"* ]]
+  [[ "$output" == *"ranger user"* ]]
   run "$ST" nope
   [ "$status" -eq 2 ]
 }
@@ -195,7 +195,7 @@ setup() {
   [ -z "$output" ]
   printf 'v0.2.0\n' > "$XX_STATE_DIR/update-available"
   run -0 env XX_STATE_DIR="$XX_STATE_DIR" XX_CONFIG_DIR="$XX_CONFIG_DIR" "$ST" update
-  [ "$output" = "v0.2.0: rngr update" ]
+  [ "$output" = "v0.2.0: ranger update" ]
   printf '${exec rm -rf ~}\n' > "$XX_STATE_DIR/update-available"
   run -0 env XX_STATE_DIR="$XX_STATE_DIR" XX_CONFIG_DIR="$XX_CONFIG_DIR" "$ST" update
   [ -z "$output" ]
@@ -204,5 +204,5 @@ setup() {
 @test "nocall: status shows NOCALL as no callsign and a blank grid as not set" {
   printf 'XX_CALL=NOCALL\nXX_GRID=\n' > "$XX_CONFIG_DIR/user.conf"
   run "$ST" call; [ "$output" = "NOCALL (listen only)" ]
-  run "$ST" grid; [[ "$output" == *"no grid: run rngr grid"* ]]
+  run "$ST" grid; [[ "$output" == *"no grid: run ranger grid"* ]]
 }

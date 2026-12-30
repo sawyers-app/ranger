@@ -305,13 +305,13 @@ setup() {
   if journal_list harden | grep -q 'ln -sf'; then false; fi
 }
 
-@test "rngr harden --help works through the dispatcher with no folders created" {
+@test "ranger harden --help works through the dispatcher with no folders created" {
   export XX_REPO_DIR="$REPO_ROOT"
   mkdir -p "$BATS_TEST_TMPDIR/bin"
-  ln -s "$REPO_ROOT/bin/dispatch" "$BATS_TEST_TMPDIR/bin/rngr"
-  run "$BATS_TEST_TMPDIR/bin/rngr" harden --help
+  ln -s "$REPO_ROOT/bin/dispatch" "$BATS_TEST_TMPDIR/bin/ranger"
+  run "$BATS_TEST_TMPDIR/bin/ranger" harden --help
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Usage: $XX_PREFIX harden"* ]]
+  [[ "$output" == *"Usage: $XX_CMD harden"* ]]
   [[ "$output" == *"--undo"* ]]
 }
 
@@ -524,7 +524,7 @@ _sec_stub_apply() { export XX_ASSUME_TTY=1; harden_apply() { printf '%s\n' "$*" 
   run harden_security <<< "n"
   [ "$status" -eq 0 ]
   assert_output --partial "Nothing was turned on"
-  assert_output --partial "$XX_PREFIX harden"
+  assert_output --partial "$XX_CMD harden"
   [ ! -e "$BATS_TEST_TMPDIR/applied" ]
   run harden_security < /dev/null
   [ "$status" -eq 0 ]
@@ -536,7 +536,7 @@ _sec_stub_apply() { export XX_ASSUME_TTY=1; harden_apply() { printf '%s\n' "$*" 
   unset XX_ASSUME_TTY
   run harden_security <<< ""
   [ "$status" -eq 0 ]
-  assert_output --partial "Run '$XX_PREFIX harden' to turn it on."
+  assert_output --partial "Run '$XX_CMD harden' to turn it on."
   [ ! -e "$BATS_TEST_TMPDIR/applied" ]
 }
 
@@ -544,7 +544,7 @@ _sec_stub_apply() { export XX_ASSUME_TTY=1; harden_apply() { printf '%s\n' "$*" 
   _sec_stub_apply
   XX_YES=1 run harden_security <<< "y"
   [ "$status" -eq 0 ]
-  assert_output --partial "Run '$XX_PREFIX harden' to turn it on."
+  assert_output --partial "Run '$XX_CMD harden' to turn it on."
   [ ! -e "$BATS_TEST_TMPDIR/applied" ]
 }
 
@@ -579,7 +579,7 @@ CAT
   export XX_REBOOT_REQUIRED_FILE="$BATS_TEST_TMPDIR/reboot-required"
   run "$REPO_ROOT/bin/dispatch" setup --only security --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Run 'rngr harden' to turn it on."* ]]
+  [[ "$output" == *"Run 'ranger harden' to turn it on."* ]]
   run grep -E '^ufw --force enable$' "$STUB_LOG"
   [ "$status" -eq 1 ]
   [ "$(awk -F'\t' '$1 == "security" { print $4 }' "$XDG_STATE_HOME/rngr/state.tsv")" = ok ]

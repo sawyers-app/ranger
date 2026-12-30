@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # summary: Install radio apps: a guided menu, Easy Install, or apps by name
-# Sourced by bin/dispatch (rngr setup); defines cmd_main.
+# Sourced by bin/dispatch (ranger setup); defines cmd_main.
 #
 # Flow: preflight checks → your callsign/grid (first run only) → the offer to bring
 # Linux Mint up to date (first run; --upgrade) → the core apps
@@ -9,7 +9,7 @@
 
 _setup_usage() {
   cat <<U
-Usage: ${XX_PREFIX} setup [options]
+Usage: ${XX_CMD} setup [options]
   (no options)          open the menu: Easy Install, pick apps, radio, hardening, status, update
   --easy                Easy Install: the recommended apps for every kind of station
   --only <id,id…>       install just these apps (plus anything they need)
@@ -24,9 +24,9 @@ Usage: ${XX_PREFIX} setup [options]
   --desktop-shortcuts   put shortcuts to your installed radio apps on the desktop (and
                         to the apps you install later)
 Examples:
-  ${XX_PREFIX} setup                      the guided menu (start here)
-  ${XX_PREFIX} setup --only js8call,wsjtx
-  ${XX_PREFIX} setup --upgrade            just bring Linux Mint up to date
+  ${XX_CMD} setup                      the guided menu (start here)
+  ${XX_CMD} setup --only js8call,wsjtx
+  ${XX_CMD} setup --upgrade            just bring Linux Mint up to date
 U
 }
 
@@ -128,7 +128,7 @@ _setup_parse_ids() {
     return 2
   fi
   if [ "${#_out[@]}" -eq 0 ]; then
-    printf 'No app ids were given. Example: %s setup --only js8call,wsjtx\n' "$XX_PREFIX" >&2
+    printf 'No app ids were given. Example: %s setup --only js8call,wsjtx\n' "$XX_CMD" >&2
     return 2
   fi
 }
@@ -206,26 +206,26 @@ _setup_run() {
 # failure is reported with a retry line; the apps themselves are installed.
 _setup_render() {
   template_render_all && return 0
-  ui_note "Your apps are installed, but some of their settings (callsign, radio) could not be written; the reason is above and in: $XX_PREFIX log"
-  printf "    Retry: %s user --edit   (press Enter to keep each answer; it writes the settings again)\n" "$XX_PREFIX"
+  ui_note "Your apps are installed, but some of their settings (callsign, radio) could not be written; the reason is above and in: $XX_CMD log"
+  printf "    Retry: %s user --edit   (press Enter to keep each answer; it writes the settings again)\n" "$XX_CMD"
   return 0
 }
 
 # _setup_next [rc]: the one thing to do after an install run.
 _setup_next() {
   if [ "${1:-0}" -ne 0 ]; then
-    printf "\nNext: fix the failed apps first (see the Retry lines above), then run '%s setup' again.\n" "$XX_PREFIX"
+    printf "\nNext: fix the failed apps first (see the Retry lines above), then run '%s setup' again.\n" "$XX_CMD"
   else
-    printf "\nNext: run '%s doctor' to check that everything works.\n" "$XX_PREFIX"
+    printf "\nNext: run '%s doctor' to check that everything works.\n" "$XX_CMD"
     [ -f "$XX_CONFIG_DIR/radio.conf" ] || printf '%s\n' "$_RADIO_BY_HAND"
   fi
 }
 
-# _setup_sub <cmd> [args]: run another rngr command; a failure is reported, not fatal.
+# _setup_sub <cmd> [args]: run another ranger command; a failure is reported, not fatal.
 _setup_sub() {
   local rc=0
   "$XX_REPO_DIR/bin/dispatch" "$@" || rc=$?
-  [ "$rc" -eq 0 ] || ui_note "'$XX_PREFIX $*' did not finish (exit $rc). You can run it again later on its own."
+  [ "$rc" -eq 0 ] || ui_note "'$XX_CMD $*' did not finish (exit $rc). You can run it again later on its own."
   return "$rc"
 }
 
@@ -234,9 +234,9 @@ _setup_sub() {
 # _setup_gps_hint: how to get the GPS tools later.
 _setup_gps_hint() {
   if cat_get gps name >/dev/null 2>&1; then
-    ui_note "Later: $XX_PREFIX setup --only gps, then $XX_PREFIX grid --gps"
+    ui_note "Later: $XX_CMD setup --only gps, then $XX_CMD grid --gps"
   else
-    ui_note "Later: sudo apt install gpsd gpsd-clients, then $XX_PREFIX grid --gps"
+    ui_note "Later: sudo apt install gpsd gpsd-clients, then $XX_CMD grid --gps"
   fi
 }
 
@@ -252,11 +252,11 @@ _setup_gps_offer() {
     return 0
   fi
   ui_note "A u-blox GPS receiver is plugged in. It can work out your grid square for you."
-  if ui_confirm "Read your grid square from the GPS now ($XX_PREFIX grid --gps)?"; then
+  if ui_confirm "Read your grid square from the GPS now ($XX_CMD grid --gps)?"; then
     _setup_sub grid --gps \
-      || ui_note "No problem, just type your grid square below. Try the GPS again later with: $XX_PREFIX grid --gps"
+      || ui_note "No problem, just type your grid square below. Try the GPS again later with: $XX_CMD grid --gps"
   else
-    ui_note "You can do it later with: $XX_PREFIX grid --gps"
+    ui_note "You can do it later with: $XX_CMD grid --gps"
   fi
 }
 
@@ -301,7 +301,7 @@ _setup_env_upgrade() {
 _setup_env_bad() {
   ui_fail "XX_CALL or XX_GRID is not valid."
   # shellcheck disable=SC2016  # the backticks are shown to the user, not run
-  printf '    Fix: run `%s user --edit` first or pass identity via `XX_CALL`/`XX_GRID` (leave either out if you do not have it yet), for example:\n         XX_CALL=KD7ABC XX_GRID=CN87 %s setup --easy --yes\n' "$XX_PREFIX" "$XX_PREFIX" >&2
+  printf '    Fix: run `%s user --edit` first or pass identity via `XX_CALL`/`XX_GRID` (leave either out if you do not have it yet), for example:\n         XX_CALL=KD7ABC XX_GRID=CN87 %s setup --easy --yes\n' "$XX_CMD" "$XX_CMD" >&2
 }
 
 # _setup_winlink_password: optional, hidden; Enter skips. Stored with secret_put (the
@@ -312,27 +312,27 @@ _setup_winlink_password() {
   ui_note "Optional: if you have a Winlink account, type its password now so Winlink email (Pat) is ready to use. It is stored only on this computer, readable by you alone."
   pw="$(ui_input "Winlink password (hidden; press Enter to skip)" --password)" || pw=""
   if [ -z "$pw" ]; then
-    ui_note "Skipped. Add it any time with: $XX_PREFIX user --set-winlink-password"
+    ui_note "Skipped. Add it any time with: $XX_CMD user --set-winlink-password"
     return 0
   fi
   err="$(secret_put winlink "$pw" 2>&1)" || rc=$?
   pw=""
   if [ "$rc" -ne 0 ]; then
-    ui_note "The Winlink password could not be saved (${err##*Error: }). Add it later with: $XX_PREFIX user --set-winlink-password"
+    ui_note "The Winlink password could not be saved (${err##*Error: }). Add it later with: $XX_CMD user --set-winlink-password"
     return 0
   fi
   ui_ok "Saved your Winlink password."
 }
 
 # _setup_amrronnet: optional, after the Winlink password. Runs the same hidden-input
-# flow as '$XX_PREFIX user --set-amrronnet' (reticulum_set_amrronnet, apps.sh); Enter
+# flow as '$XX_CMD user --set-amrronnet' (reticulum_set_amrronnet, apps.sh); Enter
 # skips. Never under --yes, and only at a keyboard: piped answers are not secrets to
 # guess at. XX_STDIN_TTY=1 stands in for a keyboard in tests.
 _setup_amrronnet() {
   [ "${XX_YES:-}" != 1 ] || return 0
   declare -F reticulum_set_amrronnet >/dev/null || return 0
   if secret_get amrronnet_name >/dev/null 2>&1 && secret_get amrronnet_pass >/dev/null 2>&1; then return 0; fi
-  local later="Join AmRRONNet (AmRRON's Reticulum hub) any time with: $XX_PREFIX user --set-amrronnet"
+  local later="Join AmRRONNet (AmRRON's Reticulum hub) any time with: $XX_CMD user --set-amrronnet"
   if [ "${XX_STDIN_TTY:-}" != 1 ] && [ ! -t 0 ]; then
     ui_note "$later"
     return 0
@@ -373,7 +373,7 @@ _setup_identity() {
     # A file this run created (the GPS step saves the grid) must not survive a cancel.
     [ "$existed" = 1 ] || rm -f "$conf"
     ui_fail "Nothing was saved, and nothing was installed."
-    printf "    Fix: run '%s setup' again (you can leave the callsign and grid blank).\n" "$XX_PREFIX" >&2
+    printf "    Fix: run '%s setup' again (you can leave the callsign and grid blank).\n" "$XX_CMD" >&2
     return 1
   fi
   id_save || return 1
@@ -387,7 +387,7 @@ _setup_identity() {
 _setup_identity_saved() {
   local call="$XX_CALL" grid="${XX_GRID:-not set yet}"
   if id_is_nocall "$call"; then call="no callsign yet"; fi
-  ui_ok "Saved: $call, grid $grid. Change them any time with: $XX_PREFIX user --edit"
+  ui_ok "Saved: $call, grid $grid. Change them any time with: $XX_CMD user --edit"
   id_notes "$XX_CALL" "${XX_GRID:-}"
 }
 
@@ -427,7 +427,7 @@ _setup_upgrade_ask() {
   ui_confirm "Bring Linux Mint up to date first? (recommended, about 10–30 minutes)" --default-yes || rc=$?
   [ "$rc" -ne 0 ] || return 0
   [ "$rc" -ne 1 ] || upgrade_decision_set declined
-  ui_note "Skipped. Update any time with: $XX_PREFIX setup --upgrade (or use Update Manager)."
+  ui_note "Skipped. Update any time with: $XX_CMD setup --upgrade (or use Update Manager)."
   return 1
 }
 
@@ -456,7 +456,7 @@ _setup_upgrade_failed() {
       fix="sudo dpkg --configure -a" ;;
     *)
       why="the package manager reported an error"
-      fix="Open Update Manager to see what is wrong (details: $XX_PREFIX log)." ;;
+      fix="Open Update Manager to see what is wrong (details: $XX_CMD log)." ;;
   esac
   if [ $# -ge 4 ]; then
     ui_fail "Linux Mint was not updated: $3"
@@ -471,10 +471,10 @@ _setup_upgrade_failed() {
   fi
   if [ "$only" = 0 ] && [ "${XX_YES:-}" != 1 ] \
       && ui_confirm "Continue installing your radio apps anyway? (No stops here so you can fix this first.)"; then
-    ui_note "Carrying on without the update. Update later with: $XX_PREFIX setup --upgrade"
+    ui_note "Carrying on without the update. Update later with: $XX_CMD setup --upgrade"
     return 0
   fi
-  printf '    Retry: %s setup --upgrade\n' "$XX_PREFIX" >&2
+  printf '    Retry: %s setup --upgrade\n' "$XX_CMD" >&2
   return 3
 }
 
@@ -499,7 +499,7 @@ _setup_upgrade_on_int() {
     log_info "System update interrupted (Ctrl+C)."
     printf '\n' >&2
     # shellcheck disable=SC2016  # the backticks are shown to the user, not run
-    ui_fail "$(printf 'The update was stopped part-way. Don'"'"'t turn the computer off; run `%s setup --upgrade` (it will offer to repair the package system).' "$XX_PREFIX")"
+    ui_fail "$(printf 'The update was stopped part-way. Don'"'"'t turn the computer off; run `%s setup --upgrade` (it will offer to repair the package system).' "$XX_CMD")"
   } 1>&"$_SETUP_UPG_OUT" 2>&"$_SETUP_UPG_ERR"
   exit 130
 }
@@ -512,7 +512,7 @@ _setup_upgrade_run() {
     return
   fi
   if ! run_sudo_hold updated; then
-    printf '    Retry: %s setup --upgrade\n' "$XX_PREFIX" >&2
+    printf '    Retry: %s setup --upgrade\n' "$XX_CMD" >&2
     return 3
   fi
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/${XX_PREFIX}-upgrade.XXXXXX")" || {
@@ -520,7 +520,7 @@ _setup_upgrade_run() {
     ui_fail "Could not create a temporary folder, so Linux Mint was not updated. Check free disk space and retry."
     return 3
   }
-  ui_note "This can take 10–30 minutes. The details go to the log ($XX_PREFIX log)."
+  ui_note "This can take 10–30 minutes. The details go to the log ($XX_CMD log)."
   _SETUP_UPG_TMP="$tmp"
   _UPGRADE_CHANGED=0
   stamp="$(upgrade_pkg_stamp)"
@@ -554,7 +554,7 @@ _setup_upgrade_run() {
   else
     ui_ok "Linux Mint is up to date."
   fi
-  [ "$refresh" = 0 ] || ui_note "Some update sources could not be reached, so their updates may be missing. Update Manager shows which source (details: $XX_PREFIX log)."
+  [ "$refresh" = 0 ] || ui_note "Some update sources could not be reached, so their updates may be missing. Update Manager shows which source (details: $XX_CMD log)."
   now="$(upgrade_pkg_stamp)"
   [ "$now" = "$stamp" ] || _UPGRADE_CHANGED=1
   q="Linux Mint was updated. Restart now so the updates take effect?"
@@ -630,7 +630,7 @@ _setup_remove_check() {
         [ "$dep" = "$id" ] || continue
         ui_fail "$(cat_name "$id") is needed by $(cat_name "$other"), so it was not removed."
         printf '    Fix: remove both together (%s setup --remove %s,%s), or keep %s.\n' \
-          "$XX_PREFIX" "$other" "$id" "$(cat_name "$id")" >&2
+          "$XX_CMD" "$other" "$id" "$(cat_name "$id")" >&2
         refused=1
       done
     done
@@ -647,7 +647,7 @@ _setup_keep_installed() {
     if _setup_installed "$id"; then
       keep+=("$id")
     else
-      ui_skip "$(cat_name "$id") — not installed by $XX_PREFIX, so there is nothing to remove"
+      ui_skip "$(cat_name "$id") — not installed by $XX_CMD, so there is nothing to remove"
     fi
   done
   _ids=("${keep[@]}")
@@ -671,7 +671,7 @@ _setup_remove() {
   for id in "$@"; do
     name="$(cat_name "$id")"
     if ! _setup_installed "$id"; then
-      ui_skip "$name — not installed by $XX_PREFIX, so there is nothing to remove"
+      ui_skip "$name — not installed by $XX_CMD, so there is nothing to remove"
       continue
     fi
     rm -f "$tmp/notes" "$tmp/fail" "$tmp/fail.msg"
@@ -679,14 +679,14 @@ _setup_remove() {
       if state_del "$id"; then
         ui_ok "$name — removed"
       else
-        ui_fail "$name — removed, but its record could not be updated, so $XX_PREFIX may still list it. Check free disk space, then run: $XX_PREFIX setup --remove $id"
+        ui_fail "$name — removed, but its record could not be updated, so $XX_CMD may still list it. Check free disk space, then run: $XX_CMD setup --remove $id"
         rc=3
       fi
     else
       why=""
       [ ! -s "$tmp/fail.msg" ] || why="$(cat "$tmp/fail.msg")"
       ui_fail "$name — could not be removed.${why:+ $why}"
-      printf '    Details: %s log\n' "$XX_PREFIX" >&2
+      printf '    Details: %s log\n' "$XX_CMD" >&2
       rc=3
     fi
     if [ -s "$tmp/notes" ]; then
@@ -774,7 +774,7 @@ _setup_desktop_add() {
   desk="$(_setup_desktop_dir)"
   list="$(_setup_desktop_list)"
   if ! mkdir -p "$desk" "${list%/*}"; then
-    ui_note "Could not create $desk, so no shortcuts were added. Check permissions on your home folder, then run: $XX_PREFIX setup --desktop-shortcuts"
+    ui_note "Could not create $desk, so no shortcuts were added. Check permissions on your home folder, then run: $XX_CMD setup --desktop-shortcuts"
     return 0
   fi
   for src in "$@"; do
@@ -782,7 +782,7 @@ _setup_desktop_add() {
     [ ! -e "$dest" ] || continue
     if ! { cp "$src" "$dest.tmp" && chmod 755 "$dest.tmp" && mv -f "$dest.tmp" "$dest"; }; then
       rm -f "$dest.tmp"
-      ui_note "Could not put ${src##*/} on the desktop. Check free disk space, then run: $XX_PREFIX setup --desktop-shortcuts"
+      ui_note "Could not put ${src##*/} on the desktop. Check free disk space, then run: $XX_CMD setup --desktop-shortcuts"
       continue
     fi
     printf '%s\t%s\t%s\n' "$dest" "$src" "$(_setup_desktop_sum "$dest")" >> "$list" \
@@ -853,12 +853,12 @@ _setup_desktop_offer() {
     # rc 2 (no real answer: end of input, Esc, Ctrl+C) is not saved, so it is asked again.
     ui_confirm "$(_setup_desktop_question "${names[@]}")" --default-yes --cancel-2 || rc=$?
     if [ "$rc" = 2 ]; then
-      ui_note "No shortcuts for now; you will be asked again next time. Or run: $XX_PREFIX setup --desktop-shortcuts"
+      ui_note "No shortcuts for now; you will be asked again next time. Or run: $XX_CMD setup --desktop-shortcuts"
       return 0
     fi
     if [ "$rc" != 0 ]; then
       printf 'no\n' > "$f" || log_warn "Could not save your answer in $f; you may be asked again."
-      ui_note "No shortcuts. Add them any time with: $XX_PREFIX setup --desktop-shortcuts"
+      ui_note "No shortcuts. Add them any time with: $XX_CMD setup --desktop-shortcuts"
       return 0
     fi
     printf 'yes\n' > "$f" || log_warn "Could not save your answer in $f; you may be asked again."
@@ -996,7 +996,7 @@ _setup_menu() {
       "Status / Doctor"*) _setup_sub doctor || rc=$? ;;
       "Update"*)
         if _setup_sub update; then
-          ui_note "If a new version was installed, start '$XX_PREFIX setup' again to use it."
+          ui_note "If a new version was installed, start '$XX_CMD setup' again to use it."
           return 0
         fi ;;
       Exit) return 0 ;;
@@ -1021,7 +1021,7 @@ cmd_main() {
         if [ $# -lt 2 ] || [ -z "$2" ]; then
           a=js8call
           [ "$1" != --category ] || a=digital
-          printf '%s needs a value, for example: %s setup %s %s\n' "$1" "$XX_PREFIX" "$1" "$a" >&2
+          printf '%s needs a value, for example: %s setup %s %s\n' "$1" "$XX_CMD" "$1" "$a" >&2
           return 2
         fi
         a="${1#--}"; arg="$2"; shift ;;
@@ -1053,7 +1053,7 @@ cmd_main() {
     return 2
   fi
   if [ -z "$(cat_ids)" ]; then
-    printf 'The app catalog could not be loaded, so there is nothing to install. Re-run the install command from the project page to repair this copy of %s.\n' "$XX_NAME" >&2
+    printf 'The app catalog could not be loaded, so there is nothing to install. Re-run the install command from the project page to repair this copy of %s.\n' "$XX_DISPLAY_NAME" >&2
     return 1
   fi
   case "$action" in
@@ -1061,7 +1061,7 @@ cmd_main() {
     category) _setup_check_cat "$arg" || return 2 ;;
     '')
       if [ "${XX_YES:-}" = 1 ] && [ "$_SETUP_UPGRADE" != 1 ]; then
-        printf 'With --yes, also say what to do: --easy, --only <apps>, --category <name>, --remove <apps> or --upgrade.\nExample: %s setup --easy --yes\n' "$XX_PREFIX" >&2
+        printf 'With --yes, also say what to do: --easy, --only <apps>, --category <name>, --remove <apps> or --upgrade.\nExample: %s setup --easy --yes\n' "$XX_CMD" >&2
         return 2
       fi ;;
   esac
@@ -1076,7 +1076,7 @@ cmd_main() {
   # Removing needs neither the internet nor free disk space.
   [ "$action" != remove ] || pf+=(--remove)
   if ! preflight_run "${pf[@]}"; then
-    printf "Fix the problems above, then run '%s setup' again.\n" "$XX_PREFIX" >&2
+    printf "Fix the problems above, then run '%s setup' again.\n" "$XX_CMD" >&2
     return 1
   fi
 

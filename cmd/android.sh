@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # summary: Guided Android phone setup over USB (beta): reset, Test DPC, Obtainium, debloat, ATAK
 #
-# rngr android: walks a beginner through turning a cheap Android phone into a
+# ranger android: walks a beginner through turning a cheap Android phone into a
 # dedicated radio phone, step by step, from this Linux computer over ADB. Sourced by
 # bin/dispatch. Each step can be run again on its own (--step <name>); a plain run
 # picks up where the connected phone left off. Phone-side state is per serial number
@@ -19,7 +19,7 @@ AND_PHONE_STEPS="dpc snapshot obtainium debloat atak copy finish"
 
 _android_usage() {
   cat <<U
-Usage: ${XX_PREFIX} android [options]
+Usage: ${XX_CMD} android [options]
   (no options)             guided setup; continues where this phone left off
   --step <name>            run one step again: ${AND_STEPS// /, }
   --serial <serial>        which phone, when more than one is plugged in
@@ -227,7 +227,7 @@ _step_qr() {
   fi
   _android_pause "Press Enter to show the QR code."
   if ! qrencode -t ANSIUTF8 -m 1 "$AND_TESTDPC_QR"; then
-    and_fail "The QR code could not be drawn." "Run: sudo apt install qrencode   then: ${XX_PREFIX} android --step qr"
+    and_fail "The QR code could not be drawn." "Run: sudo apt install qrencode   then: ${XX_CMD} android --step qr"
     return 1
   fi
   printf '%s\n' "Google's official Test DPC setup code (github.com/googlesamples/android-testdpc)." \
@@ -311,14 +311,14 @@ _step_dpc() {
   local out st=0
   and_has_pkg "$AND_TESTDPC_PKG" || st=$?
   if [ "$st" -eq 2 ]; then
-    and_fail "Could not read the phone's app list, so it is not known whether Test DPC is still there." "Unlock the phone, keep it plugged in, then run: ${XX_PREFIX} android --step dpc"
+    and_fail "Could not read the phone's app list, so it is not known whether Test DPC is still there." "Unlock the phone, keep it plugged in, then run: ${XX_CMD} android --step dpc"
     return 1
   fi
   if [ "$st" -eq 1 ]; then
     st=0; _android_owner_state || st=$?
     if [ "$st" -ne 0 ]; then
       and_fail "Test DPC is not installed, but the phone did not confirm it has no device owner." \
-        "Unlock the phone and run '${XX_PREFIX} android --step dpc' again. If it repeats, factory reset the phone (${XX_PREFIX} android --step reset) and start over."
+        "Unlock the phone and run '${XX_CMD} android --step dpc' again. If it repeats, factory reset the phone (${XX_CMD} android --step reset) and start over."
       return 1
     fi
     ui_ok "Test DPC is not on the phone and nothing manages it. Nothing to remove."
@@ -330,7 +330,7 @@ _step_dpc() {
   ui_note "Waiting for the phone to confirm that Test DPC let go (up to 20 seconds)."
   st=0; _android_owner_wait || st=$?
   if [ "$st" -eq 2 ]; then
-    and_fail "Could not read the phone's device management status, so Test DPC was NOT uninstalled." "Unlock the phone, then run: ${XX_PREFIX} android --step dpc   If it repeats, report it with the newest file in $XX_STATE_DIR/logs/ (it holds the phone's replies)."
+    and_fail "Could not read the phone's device management status, so Test DPC was NOT uninstalled." "Unlock the phone, then run: ${XX_CMD} android --step dpc   If it repeats, report it with the newest file in $XX_STATE_DIR/logs/ (it holds the phone's replies)."
     return 1
   fi
   if [ "$st" -eq 1 ]; then
@@ -338,15 +338,15 @@ _step_dpc() {
     printf '%s\n' "  1. Unlock the phone and open the Test DPC app." \
       "  2. Tap 'Remove this device owner', then OK." \
       "  3. Wait for 'This app is no longer a device owner.'" \
-      "  4. Run: ${XX_PREFIX} android --step dpc" \
-      "Only if that does not work either: factory reset the phone (${XX_PREFIX} android --step reset) and start over." >&2
+      "  4. Run: ${XX_CMD} android --step dpc" \
+      "Only if that does not work either: factory reset the phone (${XX_CMD} android --step reset) and start over." >&2
     return 1
   fi
   ui_ok "Test DPC no longer manages the phone."
   out="$(and_sh "pm uninstall $AND_TESTDPC_PKG")" || true  # allow-fail: judged by the output and the check below
   st=0; and_has_pkg "$AND_TESTDPC_PKG" || st=$?
   if [[ "$out" != *Success* ]] || [ "$st" -ne 1 ]; then
-    and_fail "Test DPC could not be uninstalled (or the phone did not confirm it is gone): ${out:-no answer}" "Unlock the phone and run: ${XX_PREFIX} android --step dpc"
+    and_fail "Test DPC could not be uninstalled (or the phone did not confirm it is gone): ${out:-no answer}" "Unlock the phone and run: ${XX_CMD} android --step dpc"
     return 1
   fi
   ui_ok "Test DPC was uninstalled."
@@ -382,7 +382,7 @@ _step_snapshot() {
       && and_pkgs -d > "$tmp/disabled-before.txt" \
       && [ -s "$tmp/packages-before.txt" ]; }; then
     rm -rf "$tmp"
-    and_fail "Could not read the phone's app lists." "Keep the phone unlocked and plugged in, then run: ${XX_PREFIX} android --step snapshot"
+    and_fail "Could not read the phone's app lists." "Keep the phone unlocked and plugged in, then run: ${XX_CMD} android --step snapshot"
     return 1
   fi
   if ! mv -f "$tmp"/* "$AND_DIR/" || ! rmdir "$tmp"; then
@@ -420,7 +420,7 @@ _android_recommended() {
   ui_header "Apps that are only on Google Play" ""
   rc=0; and_has_pkg "$aurora" || rc=$?
   if [ "$rc" -ne 0 ]; then
-    ui_note "Some recommended apps are only on Google Play. To get them, add Aurora Store in Obtainium (https://gitlab.com/AuroraOSS/AuroraStore), install it, then run: ${XX_PREFIX} android --step obtainium"
+    ui_note "Some recommended apps are only on Google Play. To get them, add Aurora Store in Obtainium (https://gitlab.com/AuroraOSS/AuroraStore), install it, then run: ${XX_CMD} android --step obtainium"
     return 0
   fi
   local first=1
@@ -469,24 +469,24 @@ _step_obtainium() {
   apk="$(dl_fetch "$AND_OBTAINIUM_URL" "$AND_OBTAINIUM_SHA256" "obtainium-$AND_OBTAINIUM_VER-arm64-v8a.apk")" || rc=$?
   if [ "$rc" -ne 0 ]; then
     and_fail "Obtainium could not be downloaded and checked (see the message above). Nothing was installed." \
-      "Check this computer's internet connection, then run: ${XX_PREFIX} android --step obtainium"
+      "Check this computer's internet connection, then run: ${XX_CMD} android --step obtainium"
     return 1
   fi
   _AND_APK_OUT=""
   if ! _android_install_apk "$apk" || ! and_has_pkg "$AND_OBTAINIUM_PKG"; then
     log_info "adb install said: $_AND_APK_OUT"
-    and_fail "Obtainium did not install on the phone." "Unlock the phone, keep it plugged in, then run: ${XX_PREFIX} android --step obtainium   Details: ${XX_PREFIX} log"
+    and_fail "Obtainium did not install on the phone." "Unlock the phone, keep it plugged in, then run: ${XX_CMD} android --step obtainium   Details: ${XX_CMD} log"
     return 1
   fi
   ui_ok "Obtainium $AND_OBTAINIUM_VER is installed (checked against its official release)."
   if [ -f "$presets" ]; then
     if ! jq -e '.apps | type == "array"' "$presets" >/dev/null 2>&1; then
       and_fail "$presets is not an Obtainium export (it has no app list inside)." \
-        "In Obtainium on a phone that has your apps: Import/Export > Obtainium export. Save that file as $presets and run: ${XX_PREFIX} android --step obtainium"
+        "In Obtainium on a phone that has your apps: Import/Export > Obtainium export. Save that file as $presets and run: ${XX_CMD} android --step obtainium"
       return 1
     fi
     adb -s "$AND_SERIAL" push "$presets" /sdcard/Download/obtainium-presets.json < /dev/null >> "$XX_LOG_FILE" 2>&1 || {
-      and_fail "Could not copy the preset list to the phone." "Unlock the phone and run: ${XX_PREFIX} android --step obtainium"
+      and_fail "Could not copy the preset list to the phone." "Unlock the phone and run: ${XX_CMD} android --step obtainium"
       return 1
     }
     ui_ok "Copied your app list to the phone: Download/obtainium-presets.json"
@@ -532,7 +532,7 @@ _step_debloat() {
   ui_header "Switch off unwanted apps" ""
   local model="" name prov setup users n reason pkg last="" st=0 untested=0
   [ -s "$AND_DIR/packages-before.txt" ] || {
-    and_fail "The starting state has not been saved yet, so there would be no record to undo from." "Run: ${XX_PREFIX} android --step snapshot"
+    and_fail "The starting state has not been saved yet, so there would be no record to undo from." "Run: ${XX_CMD} android --step snapshot"
     return 1
   }
   # Tested models add their own lists; any other phone gets the generic profile (UAD-NG
@@ -541,12 +541,12 @@ _step_debloat() {
   sdk="$(and_getprop ro.build.version.sdk)" || sdk=""
   if [[ "$sdk" =~ ^[0-9]+$ ]] && [ "$sdk" -lt 29 ]; then
     and_fail "This phone runs Android 9 or older (API $sdk). Switching apps off needs Android 10 or newer, where the phone can say which apps handle calls and texts." \
-      "Every other step still works. Switch apps off by hand with UAD-NG (${XX_PREFIX} setup --only uad-ng) if you need to."
+      "Every other step still works. Switch apps off by hand with UAD-NG (${XX_CMD} setup --only uad-ng) if you need to."
     return 1
   fi
   model="$(and_model_detect)" || mrc=$?
   if [ "$mrc" -eq 2 ]; then
-    and_fail "Could not read the phone's model, so nothing was switched off." "Keep the phone unlocked and plugged in, then run: ${XX_PREFIX} android --step debloat"
+    and_fail "Could not read the phone's model, so nothing was switched off." "Keep the phone unlocked and plugged in, then run: ${XX_CMD} android --step debloat"
     return 1
   fi
   if [ "$mrc" -eq 0 ]; then
@@ -560,7 +560,7 @@ _step_debloat() {
   setup="$(and_setting secure user_setup_complete)" || setup=""
   if [ "$prov" != 1 ] || [ "$setup" != 1 ]; then
     and_fail "Android setup is not finished on this phone, so switching apps off now could leave it with no home screen." \
-      "Finish the phone's setup (steps 2 and 3), then run: ${XX_PREFIX} android --step debloat"
+      "Finish the phone's setup (steps 2 and 3), then run: ${XX_CMD} android --step debloat"
     return 1
   fi
   users="$(and_sh "pm list users")" || users=""
@@ -571,15 +571,15 @@ _step_debloat() {
   fi
   and_has_pkg "$AND_TESTDPC_PKG" || st=$?
   if [ "$st" -eq 0 ]; then
-    and_fail "Test DPC is still on the phone." "Run: ${XX_PREFIX} android --step dpc"
+    and_fail "Test DPC is still on the phone." "Run: ${XX_CMD} android --step dpc"
     return 1
   fi
-  [ "$st" -eq 1 ] || { and_fail "Could not read the phone's app list." "Keep the phone unlocked and plugged in, then run: ${XX_PREFIX} android --step debloat"; return 1; }
+  [ "$st" -eq 1 ] || { and_fail "Could not read the phone's app list." "Keep the phone unlocked and plugged in, then run: ${XX_CMD} android --step debloat"; return 1; }
   st=0; _android_owner_state || st=$?
   case "$st" in
     0) ;;
-    1) and_fail "Test DPC (or another app) still manages this phone." "Run: ${XX_PREFIX} android --step dpc"; return 1 ;;
-    *) and_fail "Could not confirm that nothing manages this phone, so nothing was switched off." "Unlock the phone, keep it plugged in, then run: ${XX_PREFIX} android --step dpc"; return 1 ;;
+    1) and_fail "Test DPC (or another app) still manages this phone." "Run: ${XX_CMD} android --step dpc"; return 1 ;;
+    *) and_fail "Could not confirm that nothing manages this phone, so nothing was switched off." "Unlock the phone, keep it plugged in, then run: ${XX_CMD} android --step dpc"; return 1 ;;
   esac
   # HeliBoard first (a dry run changes nothing). If it cannot be switched on, the keyboard in
   # use stays: the plan never touches the default keyboard or any enabled one but Gboard.
@@ -611,7 +611,7 @@ _step_debloat() {
     ui_note "Disabling the Google Play Store: Aurora Store, F-Droid and Obtainium replace it."
   fi
   if [ "$untested" = 1 ]; then
-    ui_note "This phone model is not one the steps were written for. The same safety checks apply and everything can be restored with '${XX_PREFIX} android --restore --all'."
+    ui_note "This phone model is not one the steps were written for. The same safety checks apply and everything can be restored with '${XX_CMD} android --restore --all'."
   fi
   ui_note "The list is saved in $AND_DIR/plan.tsv"
   if [ "${AND_DRY_RUN:-0}" = 1 ]; then
@@ -619,17 +619,17 @@ _step_debloat() {
     return 0
   fi
   if ! ui_confirm "Disable these $n apps now?"; then
-    ui_skip "Nothing was switched off. Run '${XX_PREFIX} android --step debloat' when you are ready."
+    ui_skip "Nothing was switched off. Run '${XX_CMD} android --step debloat' when you are ready."
     return 0
   fi
-  if [ "$untested" = 1 ] && ! ui_confirm "This model is not one the steps were written for. Disable them anyway (undo: ${XX_PREFIX} android --restore --all)?"; then
-    ui_skip "Nothing was switched off. Run '${XX_PREFIX} android --step debloat' when you are ready."
+  if [ "$untested" = 1 ] && ! ui_confirm "This model is not one the steps were written for. Disable them anyway (undo: ${XX_CMD} android --restore --all)?"; then
+    ui_skip "Nothing was switched off. Run '${XX_CMD} android --step debloat' when you are ready."
     return 0
   fi
   log_mark_latest
   and_apply_plan || {
     and_fail "Disabling stopped part way (the phone stopped answering). What was switched off so far is recorded." \
-      "Plug the phone back in and unlock it, then run '${XX_PREFIX} android --step debloat' to carry on, or '${XX_PREFIX} android --restore --all' to undo."
+      "Plug the phone back in and unlock it, then run '${XX_CMD} android --step debloat' to carry on, or '${XX_CMD} android --restore --all' to undo."
     return 1
   }
   ui_ok "Disabled ${AND_APPLY_OK:-0} apps."
@@ -639,7 +639,7 @@ _step_debloat() {
   printf '%s\n' \
     "Now restart the phone and test: home screen, Settings, keyboard, Wi-Fi, Bluetooth pairing," \
     "browser, opening a file, installing an app with Obtainium, GPS outdoors, and your radio apps."
-  ui_note "Something broke? Bring one app back: ${XX_PREFIX} android --restore <package>   or all of them: ${XX_PREFIX} android --restore --all"
+  ui_note "Something broke? Bring one app back: ${XX_CMD} android --restore <package>   or all of them: ${XX_CMD} android --restore --all"
   ui_note "A phone firmware update can turn apps back on. Run this step again afterwards."
   and_mark_done debloat
 }
@@ -675,7 +675,7 @@ _android_push() {
 # offer to install what is missing on this computer. rc 0 once it is installed; else rc 1
 # with "<name> did not install" (or the refusal, when the offer is declined) and an apt fix.
 _android_offer_install() {
-  local fix="Run: sudo apt install $5   then: ${XX_PREFIX} android --step $4"
+  local fix="Run: sudo apt install $5   then: ${XX_CMD} android --step $4"
   if ui_confirm "$1" --default-yes; then
     run_install "${@:6}" && return 0
     and_fail "$2 did not install (see above)." "$fix"
@@ -717,12 +717,12 @@ _android_atak_signature() {
   _android_need_apksigner "the ATAK APK" || return 1
   if ! _android_apk_cert "$apk" "$AND_DIR/atak-cert.txt"; then
     and_fail "${apk##*/} failed its signature check, so it was not installed. It may be damaged or altered." \
-      "Get ATAK-CIV again from AmRRON's download (the same APK AmRRON distributes) or from Google Play through Aurora Store, put it in $AND_FILES, then run: ${XX_PREFIX} android --step atak"
+      "Get ATAK-CIV again from AmRRON's download (the same APK AmRRON distributes) or from Google Play through Aurora Store, put it in $AND_FILES, then run: ${XX_CMD} android --step atak"
     return 1
   fi
   if [ -n "$want" ] && [ "${AND_CERT,,}" != "$want" ]; then
     and_fail "${apk##*/} is signed with certificate $AND_CERT, which does not match the pinned ATAK-CIV certificate ($want, ATAK Development Group, the Google Play key). It was not installed." \
-      "Get ATAK-CIV from AmRRON's download (the same APK AmRRON distributes) or from Google Play through Aurora Store: those carry this certificate (other builds may be signed with another key). Put it in $AND_FILES, then run: ${XX_PREFIX} android --step atak"
+      "Get ATAK-CIV from AmRRON's download (the same APK AmRRON distributes) or from Google Play through Aurora Store: those carry this certificate (other builds may be signed with another key). Put it in $AND_FILES, then run: ${XX_CMD} android --step atak"
     return 1
   fi
   ui_ok "Signature checked. Signing certificate SHA-256: $AND_CERT"
@@ -814,15 +814,15 @@ _android_get_atak() {
       }
     fi
     if [ -z "$apk" ]; then
-      printf '%s\n' "Fix: run: ${XX_PREFIX} android --step atak   to try the download again, or supply ATAK-CIV yourself (free):" \
+      printf '%s\n' "Fix: run: ${XX_CMD} android --step atak   to try the download again, or supply ATAK-CIV yourself (free):" \
         "     the APK AmRRON distributes, or the one from Google Play through Aurora Store on the phone. Save the APK" \
-        "     (its name contains 'ATAK') in $AND_FILES   then run: ${XX_PREFIX} android --step atak --files \"$AND_FILES\"" >&2
+        "     (its name contains 'ATAK') in $AND_FILES   then run: ${XX_CMD} android --step atak --files \"$AND_FILES\"" >&2
       return 3
     fi
   fi
   _android_atak_signature "$apk" || return 1
   if ! _android_install_apk "$apk" "ATAK-CIV (${apk##*/})" || ! and_has_pkg "$AND_ATAK_PKG"; then
-    and_fail "ATAK-CIV did not install on the phone." "Check that ${apk##*/} is the ATAK-CIV APK, then run: ${XX_PREFIX} android --step atak"
+    and_fail "ATAK-CIV did not install on the phone." "Check that ${apk##*/} is the ATAK-CIV APK, then run: ${XX_CMD} android --step atak"
     return 1
   fi
 }
@@ -935,7 +935,7 @@ _android_base_maps() {
   [ -n "$AND_MAPS_URL" ] || return 0
   if ! command -v unzip >/dev/null 2>&1; then ui_note "The background maps need the program unzip: sudo apt install unzip"; return 0; fi
   zip="$(dl_fetch "$AND_MAPS_URL" "$AND_MAPS_SHA256" "atak-maps-$AND_MAPS_VER.zip")" || {
-    ui_note "The background maps (ATAK-Maps) could not be downloaded and checked, so they were skipped. To try again: ${XX_PREFIX} android --step atak"
+    ui_note "The background maps (ATAK-Maps) could not be downloaded and checked, so they were skipped. To try again: ${XX_CMD} android --step atak"
     return 0
   }
   tmp="$(mktemp -d "$XX_CACHE_DIR/maps.XXXXXX")" || { log_error "Could not make a temporary folder. Free some disk space."; return 1; }
@@ -1066,7 +1066,7 @@ _android_find_kml() {
       if ui_confirm "Use the $n map layer file(s) in $d?" --default-yes; then _AND_KML_DIR="$d"; return 0; fi
     done
   done
-  ui_note "No KML files of your own were found. Ranger looks in $AND_FILES/KML, on USB sticks and in Downloads. To add some, put them in a folder named KML on a USB stick, plug it in, and run: ${XX_PREFIX} android --step atak"
+  ui_note "No KML files of your own were found. Ranger looks in $AND_FILES/KML, on USB sticks and in Downloads. To add some, put them in a folder named KML on a USB stick, plug it in, and run: ${XX_CMD} android --step atak"
 }
 
 # _android_kml_count <folder>: print how many files are in it; rc 1 when there are none.
@@ -1106,7 +1106,7 @@ _step_atak() {
   local st=0
   and_has_pkg "$AND_ATAK_PKG" || st=$?
   if [ "$st" -eq 2 ]; then
-    and_fail "Could not read the phone's app list." "Unlock the phone, keep it plugged in, then run: ${XX_PREFIX} android --step atak"
+    and_fail "Could not read the phone's app list." "Unlock the phone, keep it plugged in, then run: ${XX_CMD} android --step atak"
     return 1
   fi
   if [ "$st" -eq 0 ]; then
@@ -1123,7 +1123,7 @@ _step_atak() {
     ui_note "ATAK is not on the phone yet, so its plugins wait too. Any KML layers, maps and forms you have are copied now, ready for it."
   fi
   and_sh "mkdir -p $overlays $maps $other $forms $grg" >/dev/null || {
-    and_fail "Could not create ATAK's folders on the phone." "Unlock the phone and run: ${XX_PREFIX} android --step atak"
+    and_fail "Could not create ATAK's folders on the phone." "Unlock the phone and run: ${XX_CMD} android --step atak"
     return 1
   }
   n=0
@@ -1158,7 +1158,7 @@ _step_atak() {
   [ "$n" -eq 0 ] || ui_note "Files ATAK does not load by itself (like .zip shapefiles) are in Download/rngr-atak: in ATAK, Import > Local SD, then pick them."
   [ "$no_atak" -eq 0 ] || return "$no_atak"
   if [ "$rc" -ne 0 ]; then
-    and_fail "Some ATAK files did not install or copy (see above)." "Unlock the phone and run: ${XX_PREFIX} android --step atak"
+    and_fail "Some ATAK files did not install or copy (see above)." "Unlock the phone and run: ${XX_CMD} android --step atak"
     return 1
   fi
   _android_autoload_plugins
@@ -1218,7 +1218,7 @@ _step_copy() {
     return 0
   fi
   and_sh "mkdir -p /sdcard/Download/rngr/pgp-keys" >/dev/null || {
-    and_fail "Could not create Download/rngr on the phone." "Unlock the phone and run: ${XX_PREFIX} android --step copy"
+    and_fail "Could not create Download/rngr on the phone." "Unlock the phone and run: ${XX_CMD} android --step copy"
     return 1
   }
   if grep -qxF -- "$o_card" <<< "$picks"; then
@@ -1229,7 +1229,7 @@ _step_copy() {
     {
       printf 'Ranger station card (copied from this station on %s)\n\n' "$(date '+%Y-%m-%d')"
       if id_is_nocall "${XX_CALL:-}"; then
-        printf 'Callsign:        none yet (listen only; add it with: %s user --edit)\n' "$XX_PREFIX"
+        printf 'Callsign:        none yet (listen only; add it with: %s user --edit)\n' "$XX_CMD"
       else
         printf 'Callsign:        %s\n' "$XX_CALL"
       fi
@@ -1243,7 +1243,7 @@ _step_copy() {
     if [ -n "$pw" ]; then
       ui_note "Your Winlink password is on the card in plain text (you asked for --include-secrets). Anyone holding the unlocked phone can read it."
     elif [ "${AND_SECRETS:-0}" = 1 ]; then
-      ui_note "No Winlink password is saved on this computer, so none was added (set one with: ${XX_PREFIX} user)."
+      ui_note "No Winlink password is saved on this computer, so none was added (set one with: ${XX_CMD} user)."
     fi
   fi
   if grep -qxF -- "$o_bm" <<< "$picks"; then
@@ -1256,7 +1256,7 @@ _step_copy() {
     ui_note "In PGPony: Keys > Import > Download/rngr/pgp-keys, one key at a time."
   fi
   if [ "$rc" -ne 0 ]; then
-    and_fail "Some files did not copy (see above)." "Unlock the phone and run: ${XX_PREFIX} android --step copy"
+    and_fail "Some files did not copy (see above)." "Unlock the phone and run: ${XX_CMD} android --step copy"
     return 1
   fi
   and_mark_done copy
@@ -1273,7 +1273,7 @@ _step_finish() {
     "      The ATAK plugins are built for ATAK 5.6.0: an update to 5.7 breaks them until new plugin builds exist." \
     "      Consider turning off auto-update for ATAK in Aurora Store (open ATAK there > menu > exclude from updates)." \
     "  [ ] The record of switched-off apps is $AND_DIR/removed.tsv" \
-    "      (undo: ${XX_PREFIX} android --restore --all)." \
+    "      (undo: ${XX_CMD} android --restore --all)." \
     "  [ ] Turn USB debugging off when you no longer need this computer to manage the phone."
   and_mark_done finish
   if ui_confirm "Turn off USB debugging on the phone now? (Turn it back on in Developer options when you need this again.)"; then
@@ -1333,7 +1333,7 @@ _android_guided() {
     pick="$(ui_choose "Where are you starting?" \
       "A new phone, or one I will factory reset (start at the beginning)" \
       "The phone is set up and USB debugging is on (connect now)")" || {
-      ui_skip "Nothing was done. Run '${XX_PREFIX} android' when you are ready."
+      ui_skip "Nothing was done. Run '${XX_CMD} android' when you are ready."
       return 0
     }
     case "$pick" in A\ new*) start=prep ;; *) start=usb ;; esac
@@ -1347,8 +1347,8 @@ _android_guided() {
     _android_run_step "$s" || rc=$?
     case "$rc" in
       0) ;;
-      3) ui_skip "Skipped $s for now; run '${XX_PREFIX} android --step $s' to finish it." ;;
-      *) printf 'Stopped at step "%s". Fix the problem above, then run "%s android" again to carry on.\n' "$s" "$XX_PREFIX" >&2
+      3) ui_skip "Skipped $s for now; run '${XX_CMD} android --step $s' to finish it." ;;
+      *) printf 'Stopped at step "%s". Fix the problem above, then run "%s android" again to carry on.\n' "$s" "$XX_CMD" >&2
          return 1 ;;
     esac
     if [ "$s" = usb ] && [ "$start" = usb ]; then _android_prefetch_atak; fi
@@ -1366,7 +1366,7 @@ cmd_main() {
       -h|--help) _android_usage; return 0 ;;
       --step|--serial|--model|--files|--presets)
         if [ $# -lt 2 ] || [ -z "$2" ]; then
-          printf '%s needs a value. See: %s android --help\n' "$1" "$XX_PREFIX" >&2
+          printf '%s needs a value. See: %s android --help\n' "$1" "$XX_CMD" >&2
           return 2
         fi
         case "$1" in
@@ -1390,7 +1390,7 @@ cmd_main() {
         if [ "$restore" = 1 ] && and_valid_pkg "$1"; then
           restore_pkgs+=("$1")
         elif [ "$restore" = 1 ]; then
-          printf '%s is not an Android package name (it looks like com.example.app). See: %s android --status\n' "$1" "$XX_PREFIX" >&2
+          printf '%s is not an Android package name (it looks like com.example.app). See: %s android --status\n' "$1" "$XX_CMD" >&2
           return 2
         else
           printf 'Unknown option: %s\n' "$1" >&2
@@ -1414,7 +1414,7 @@ cmd_main() {
   fi
   case "$AND_FILES" in /*) ;; *) AND_FILES="$PWD/$AND_FILES" ;; esac
   if [ "$restore" = 1 ] && [ "${#restore_pkgs[@]}" -eq 0 ]; then
-    printf 'Say what to restore: %s android --restore --all   or   --restore <package>\n' "$XX_PREFIX" >&2
+    printf 'Say what to restore: %s android --restore --all   or   --restore <package>\n' "$XX_CMD" >&2
     return 2
   fi
   if [ "$(id -u)" = 0 ]; then

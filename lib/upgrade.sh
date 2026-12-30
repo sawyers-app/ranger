@@ -342,13 +342,13 @@ upgrade_restart_offer() {
     ui_note "$later"
     return 0
   fi
-  log_info "Restarting the computer to finish the Linux Mint updates. This $XX_PREFIX run is finished."
+  log_info "Restarting the computer to finish the Linux Mint updates. This $XX_CMD run is finished."
   sync || log_warn "sync failed; restarting anyway."
   ui_note "Restarting now…"
   if run_logged systemctl reboot; then _UPGRADE_RESTARTING=1; return 0; fi
   log_info "systemctl reboot was refused (no polkit permission here); asking sudo."
   if run_logged sudo systemctl reboot; then _UPGRADE_RESTARTING=1; return 0; fi
-  ui_fail "Could not restart the computer (details: $XX_PREFIX log)."
+  ui_fail "Could not restart the computer (details: $XX_CMD log)."
   printf '    Fix: restart it from the menu (Menu → Quit → Restart), or run: sudo systemctl reboot\n' >&2
   return 1
 }

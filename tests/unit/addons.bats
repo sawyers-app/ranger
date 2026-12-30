@@ -40,7 +40,7 @@ EOF
   run --separate-stderr env XX_REPO_DIR="$CORE" "$CORE/bin/dispatch"
   [ "$status" -eq 0 ]
   [ -z "$stderr" ]
-  [[ "$output" == *"rngr setup"* ]]
+  [[ "$output" == *"ranger setup"* ]]
   [[ "$output" != *"opentak"* ]]
   run env XX_REPO_DIR="$CORE" "$CORE/bin/dispatch" opentak password
   [ "$status" -eq 2 ]
@@ -98,8 +98,8 @@ EOF
   run -1 cat_get demoapp name
   # Commands: listed in name order with the core ones, help and running work.
   run -0 env XX_REPO_DIR="$CORE" "$CORE/bin/dispatch"
-  [[ "$output" == *"rngr demo "*"A demo add-on command"* ]]
-  [[ "$output" == *"rngr backup "*"rngr demo "*"rngr doctor "* ]]
+  [[ "$output" == *"ranger demo "*"A demo add-on command"* ]]
+  [[ "$output" == *"ranger backup "*"ranger demo "*"ranger doctor "* ]]
   run -0 env XX_REPO_DIR="$CORE" "$CORE/bin/dispatch" demo hello
   [[ "$output" == *"demo ran hello"* ]]
   run -0 xx_cmd_file "$CORE" demo
@@ -119,7 +119,7 @@ EOF
   [ -z "${DEMO_DIR:-}" ]
   run -1 xx_cmd_file "$CORE" demo
   run -0 env XX_REPO_DIR="$CORE" "$CORE/bin/dispatch"
-  [[ "$output" != *"rngr demo"* ]]
+  [[ "$output" != *"ranger demo"* ]]
   run -2 env XX_REPO_DIR="$CORE" "$CORE/bin/dispatch" demo hello
   [[ "$output" == *"Unknown command: demo"* ]]
   # A stray folder may even reuse a shipped command name: it is never looked at.
@@ -140,7 +140,7 @@ EOF
   for a in "" "demo hello" "help" "doctor"; do
     # shellcheck disable=SC2086  # $a is "word word" on purpose
     run --separate-stderr env XX_REPO_DIR="$CORE" "$CORE/bin/dispatch" $a
-    [ "$status" -eq 70 ] || { echo "rngr $a: status $status"; return 1; }
+    [ "$status" -eq 70 ] || { echo "ranger $a: status $status"; return 1; }
     [[ "$stderr" == *"defined twice"* ]]
   done
   # With the core: an add-on's doctor.sh.
@@ -156,17 +156,17 @@ EOF
 @test "untested commands are left out of the list, but still run and warn; the tested ones are listed" {
   local c
   run -0 "$REPO_ROOT/bin/dispatch"
-  for c in radio test mode pat vara opentak; do [[ "$output" != *"rngr $c "* ]]; done
-  for c in setup android meshcore update doctor log user grid backup restore harden keys keygen; do [[ "$output" == *"rngr $c "* ]]; done
+  for c in radio test mode pat vara opentak; do [[ "$output" != *"ranger $c "* ]]; done
+  for c in setup android meshcore update doctor log user grid backup restore harden keys keygen; do [[ "$output" == *"ranger $c "* ]]; done
   run --separate-stderr "$REPO_ROOT/bin/dispatch" mode
-  [[ "$stderr" == *'"rngr mode" is not tested on real hardware yet'* ]]
+  [[ "$stderr" == *'"ranger mode" is not tested on real hardware yet'* ]]
   run --separate-stderr "$REPO_ROOT/bin/dispatch" user
   [[ "$stderr" != *"not tested"* ]]
 }
 
 @test "the OpenTAK add-on's command still answers help, and its app is a hidden catalog row" {
   run -0 "$REPO_ROOT/bin/dispatch" help opentak
-  [[ "$output" == "Usage: rngr opentak <password | firewall | plain on | plain off>"* ]]
+  [[ "$output" == "Usage: ranger opentak <password | firewall | plain on | plain off>"* ]]
   cat_load "$REPO_ROOT/apps.sh"
   [ "$(cat_ids_where cat comms | tail -n 1)" = opentakserver ]
 }

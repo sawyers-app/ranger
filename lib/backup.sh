@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Backup and restore of the station's settings (rngr backup / rngr restore).
+# Backup and restore of the station's settings (ranger backup / ranger restore).
 #
 # A backup is a .tar.gz of regular files only, stored relative to $HOME, plus a small
 # manifest ($XX_NAME-backup.txt) at the top. It covers our own settings folder, every
@@ -14,10 +14,10 @@
 # ~/.gnupg (PGP private keys) needs --with-gpg. A catalog app adds its own files and notes
 # with an <id>::backup hook (_bk_hook below). Never included at all: SSH private keys,
 # logs, a leftover temporary copy of secrets.conf. System files (udev rules, time sync)
-# are not backed up: they are journaled changes, and '$XX_PREFIX radio' writes them
+# are not backed up: they are journaled changes, and '$XX_CMD radio' writes them
 # again from the saved settings. Also in: the Android phone records
-# ($XX_STATE_DIR/android: what '$XX_PREFIX android' switched off and kept, and each phone's
-# starting state), so '$XX_PREFIX android --restore --all' works after a rebuild.
+# ($XX_STATE_DIR/android: what '$XX_CMD android' switched off and kept, and each phone's
+# starting state), so '$XX_CMD android --restore --all' works after a rebuild.
 #
 # Archives are built in our private cache at mode 600, then copied to the destination
 # (a USB stick formatted FAT32/exFAT cannot keep that mode: the user is told). Restore
@@ -208,7 +208,7 @@ _bk_pack() {
 
 _bk_write_manifest() {  # <file> <secrets yes|no> <gnupg yes|no>
   printf '# %s backup. Restore it with: %s restore <this file>\nformat=1\ncreated=%s\nversion=%s\nsecrets=%s\ngnupg=%s\n' \
-    "$XX_DISPLAY_NAME" "$XX_PREFIX" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$XX_VERSION" "$2" "$3" > "$1"
+    "$XX_DISPLAY_NAME" "$XX_CMD" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$XX_VERSION" "$2" "$3" > "$1"
 }
 
 # _bk_expand <item>: print the existing paths an item names ('*' entries are expanded).
@@ -240,7 +240,7 @@ _bk_create_in() {
   done < <(_bk_items "$secrets" "$gpg")
   n="$(find "$stage" -type f | wc -l)"
   if [ "$n" -eq 0 ]; then
-    log_error "Nothing to back up yet: no settings were found. Fix: run '$XX_PREFIX setup' and '$XX_PREFIX user' first."
+    log_error "Nothing to back up yet: no settings were found. Fix: run '$XX_CMD setup' and '$XX_CMD user' first."
     return 1
   fi
   [ "$secrets" = 0 ] || yn_s=yes
@@ -251,19 +251,19 @@ _bk_create_in() {
   _bk_pack "$stage" "$out" || return 1
   ui_ok "Backed up $n files to: $out"
   [ "$_BK_PRIVATE" = 0 ] || ui_note "Only you can read this file."
-  ui_note "Keep a copy on a USB stick or another computer; restore it with: $XX_PREFIX restore \"$out\""
+  ui_note "Keep a copy on a USB stick or another computer; restore it with: $XX_CMD restore \"$out\""
   if [ "$secrets" = 1 ]; then
     mapfile -t parts < <(_bk_hook secret-note)
     ui_note "This backup holds secrets: $(_bk_list "your saved passwords (Winlink)" "the VARA licence key" "Reticulum's identity and network passphrase" "QtTermTCP's host logins" ${parts[@]+"${parts[@]}"}). Anyone who gets the file can use them: keep it somewhere safe."
   else
     mapfile -t parts < <(_bk_hook left-out-note)
-    ui_note "Left out: $(_bk_list "your saved passwords (Winlink)" "the VARA licence key (VARA.ini/VARAFM.ini)" "Reticulum's identity and network passphrase (~/.reticulum)" "QtTermTCP's settings with its host passwords (~/.config/G8BPQ)" ${parts[@]+"${parts[@]}"}). To include them: $XX_PREFIX backup --with-secrets"
+    ui_note "Left out: $(_bk_list "your saved passwords (Winlink)" "the VARA licence key (VARA.ini/VARAFM.ini)" "Reticulum's identity and network passphrase (~/.reticulum)" "QtTermTCP's settings with its host passwords (~/.config/G8BPQ)" ${parts[@]+"${parts[@]}"}). To include them: $XX_CMD backup --with-secrets"
   fi
   _bk_hook created "$secrets"
   if [ "$gpg" = 1 ]; then
     ui_note "This backup holds your PGP PRIVATE keys (~/.gnupg). Anyone who gets the file can sign and read messages as you: keep it offline and safe."
   else
-    ui_note "Left out: your PGP keys (~/.gnupg). To include them: $XX_PREFIX backup --with-gpg"
+    ui_note "Left out: your PGP keys (~/.gnupg). To include them: $XX_CMD backup --with-gpg"
   fi
   ui_note "SSH private keys are never saved."
 }
@@ -415,7 +415,7 @@ backup_restore() {
   local file="$1" yes="${2:-0}" man mtext names listing m n=0 over pre="" secrets shown=0 ak=.ssh/authorized_keys added=0 newkeys="" nk=0 kr=0
   man="$(_bk_manifest_name)"
   if [ ! -f "$file" ]; then
-    log_error "Cannot find the backup file $file. Fix: check the name and folder (for example: $XX_PREFIX restore ~/$XX_NAME-backup-20261218-120000.tar.gz)."
+    log_error "Cannot find the backup file $file. Fix: check the name and folder (for example: $XX_CMD restore ~/$XX_NAME-backup-20261218-120000.tar.gz)."
     return 1
   fi
   if ! names="$(LC_ALL=C tar -tzf "$file" 2>> "$XX_LOG_FILE")" \
@@ -426,20 +426,20 @@ backup_restore() {
   if ! has_line "$man" "$names" \
      || ! mtext="$(tar -xzOf "$file" "$man" 2>/dev/null)" \
      || ! has_line format=1 "$mtext"; then
-    log_error "$file is not a $XX_NAME backup (or was made by a newer version). Fix: choose a file made by '$XX_PREFIX backup', or update with '$XX_PREFIX update'."
+    log_error "$file is not a $XX_DISPLAY_NAME backup (or was made by a newer version). Fix: choose a file made by '$XX_CMD backup', or update with '$XX_CMD update'."
     return 1
   fi
   if [ -z "$listing" ] || [[ $'\n'"$listing" == *$'\n'[!-]* ]]; then   # a line that is not a plain file
-    log_error "$file holds links or folders, which $XX_NAME backups never contain, so it looks unsafe and nothing was restored. Fix: use a backup made by '$XX_PREFIX backup'."
+    log_error "$file holds links or folders, which $XX_DISPLAY_NAME backups never contain, so it looks unsafe and nothing was restored. Fix: use a backup made by '$XX_CMD backup'."
     return 1
   fi
   while IFS= read -r m; do
     if _bk_unsafe_name "$m"; then
-      log_error "$file has an entry that would write outside your home folder ($m), so it looks unsafe and nothing was restored. Fix: use a backup made by '$XX_PREFIX backup'."
+      log_error "$file has an entry that would write outside your home folder ($m), so it looks unsafe and nothing was restored. Fix: use a backup made by '$XX_CMD backup'."
       return 1
     fi
     if ! _bk_allowed "$m"; then
-      log_error "$file holds $m, which a $XX_NAME backup never contains (it could run commands when you log in), so it looks unsafe and nothing was restored. Fix: use a backup you made yourself with '$XX_PREFIX backup'."
+      log_error "$file holds $m, which a $XX_DISPLAY_NAME backup never contains (it could run commands when you log in), so it looks unsafe and nothing was restored. Fix: use a backup you made yourself with '$XX_CMD backup'."
       return 1
     fi
   done < <(printf '%s\n' "$names")   # not <<<: a big list needs a temp file, which can fail
@@ -483,7 +483,7 @@ backup_restore() {
   rm -f "$over"
   if ! ui_spin "Restoring your files" run_logged tar -xzf "$file" -C "$HOME" --no-same-owner --keep-directory-symlink --anchored --exclude="$man" --exclude="$ak"; then
     rm -f "$newkeys"
-    log_error "The restore stopped partway (see '$XX_PREFIX log'). Fix: free some disk space and run it again.${pre:+ Your files from before are saved in $pre (restore them with: $XX_PREFIX restore \"$pre\").}"
+    log_error "The restore stopped partway (see '$XX_CMD log'). Fix: free some disk space and run it again.${pre:+ Your files from before are saved in $pre (restore them with: $XX_CMD restore \"$pre\").}"
     return 1
   fi
   # Keep private things private, whatever the umask did on the way in.
@@ -504,7 +504,7 @@ backup_restore() {
   # with a person's own yes: --yes never adds them.
   if [ "$nk" -gt 0 ]; then
     if [ "$yes" = 1 ]; then
-      ui_note "The $nk SSH login key(s) were NOT added: adding a login key always needs your own yes. To add them, run: $XX_PREFIX restore \"$file\" (without --yes)"
+      ui_note "The $nk SSH login key(s) were NOT added: adding a login key always needs your own yes. To add them, run: $XX_CMD restore \"$file\" (without --yes)"
     elif ui_confirm "Add these $nk SSH login key(s) to ~/.ssh/authorized_keys?"; then
       added="$(_bk_add_keys "$newkeys")" || kr=1
     else
@@ -519,15 +519,15 @@ backup_restore() {
   ui_ok "Restored $n files."
   [ "$added" = 0 ] || ui_note "$added SSH key(s) added to ~/.ssh/authorized_keys."
   if [ -n "$pre" ]; then
-    ui_note "Your files from before the restore are saved in $pre (to go back: $XX_PREFIX restore \"$pre\")."
+    ui_note "Your files from before the restore are saved in $pre (to go back: $XX_CMD restore \"$pre\")."
     ui_note "Safety copies are kept in $(dirname "$pre"); delete old ones when you no longer need them."
   fi
   _bk_hook restored "$secrets" "$names"
   if [ "$secrets" != yes ]; then
     if ! secret_get winlink >/dev/null 2>&1; then
-      ui_note "Passwords were not in this backup. Enter your Winlink password again with: $XX_PREFIX user --set-winlink-password"
+      ui_note "Passwords were not in this backup. Enter your Winlink password again with: $XX_CMD user --set-winlink-password"
     fi
     ui_note "If you use VARA: the VARA licence key was not in this backup: enter it again in VARA (Settings, Registration)."
   fi
-  ui_note "On a newly installed computer, next run '$XX_PREFIX setup' to install the apps."
+  ui_note "On a newly installed computer, next run '$XX_CMD setup' to install the apps."
 }

@@ -4,7 +4,7 @@
 
 _log_usage() {
   cat <<U
-Usage: ${XX_PREFIX} log [--path | --failures]
+Usage: ${XX_CMD} log [--path | --failures]
   (no options)   show the log of your last run (arrow keys to scroll, q to quit)
   --path         print just the log file's location
   --failures     show only the apps that failed, with their messages
@@ -60,7 +60,7 @@ cmd_main() {
     return 2
   fi
   if ! target="$(_log_target)"; then
-    printf 'There is no log of an earlier run yet. Run %s setup first; its log shows up here.\n' "$XX_PREFIX" >&2
+    printf 'There is no log of an earlier run yet. Run %s setup first; its log shows up here.\n' "$XX_CMD" >&2
     return 1
   fi
   case "$mode" in

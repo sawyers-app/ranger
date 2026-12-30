@@ -162,7 +162,7 @@ EOF
   [ "$status" -ne 0 ]
   [ "$(cat "$XX_FAIL_FILE")" = dependency ]
   [[ "$output" == *"Close PGPony"* ]]
-  [[ "$output" == *"rngr setup --only amrron-keys"* ]]
+  [[ "$output" == *"ranger setup --only amrron-keys"* ]]
 }
 
 @test "keys: removing explains that PGPony keeps its copy (PGPony has no delete command)" {
@@ -200,6 +200,6 @@ EOF
   [[ "$output" == "info"*"western-actual.asc"*"2027-06-18"* ]]
   XX_NOW=$((1813345200 + 86400)) run amrron-keys::doctor
   [[ "$output" == "bad"*"western-actual.asc"*"expired"* ]]
-  [[ "$output" == *"$XX_PREFIX update"* ]]
+  [[ "$output" == *"$XX_CMD update"* ]]
 }
 

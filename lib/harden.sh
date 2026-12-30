@@ -104,7 +104,7 @@ _harden_ufw() {
     _harden_ufw_rule limit "$sshport/tcp" || return 1
   fi
   # Pat's web page (8080) listens on loopback only, so it needs no rule at all (unless the
-  # user opens it with `rngr pat lan on`, which adds its own local-network rules below).
+  # user opens it with `ranger pat lan on`, which adds its own local-network rules below).
   if [ "$active" = 0 ]; then
     journal_cmd harden "sudo ufw --force enable" "sudo ufw disable" || return 1
   fi
@@ -114,7 +114,7 @@ _harden_ufw() {
 # ---- checks for features that listen on the network ------------------------
 
 # harden_fw_fix: the Fix line shown when such a feature needs the firewall first.
-harden_fw_fix() { printf "Fix: turn on the firewall with '%s harden' (choose the firewall), then try again.\n" "$XX_PREFIX"; }
+harden_fw_fix() { printf "Fix: turn on the firewall with '%s harden' (choose the firewall), then try again.\n" "$XX_CMD"; }
 
 # harden_fw_active: rc 0 when ufw is installed and switched on (asks ufw itself, via sudo).
 harden_fw_active() {
@@ -177,7 +177,7 @@ harden_fw_ports_closed() {
     END { exit open ? 1 : 0 }'
 }
 
-# ---- Pat on the local network (rngr pat lan) -------------------------------
+# ---- Pat on the local network (ranger pat lan) -------------------------------
 
 # Private IPv4 ranges: Pat's web page listens on 0.0.0.0 (IPv4) when opened to the network.
 _HARDEN_LAN_NETS="192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"
@@ -361,7 +361,7 @@ _harden_ssh_no_key_help() {
     "    2. Copy it to this computer:          ssh-copy-id ${USER:-you}@$host" \
     "    3. Log in once to test it:            ssh ${USER:-you}@$host" \
     "       (it must NOT ask for this computer's password)" \
-    "    4. Then choose this item again:       ${XX_PREFIX} harden" >&2
+    "    4. Then choose this item again:       ${XX_CMD} harden" >&2
 }
 
 # _harden_ssh_keyonly: SSH logins with a key only (no passwords). Refused unless an SSH
@@ -394,7 +394,7 @@ _harden_ssh_keyonly() {
   done
   tmp="$(mktemp "$XX_CACHE_DIR/sshd.XXXXXX")" || return 1
   printf '# Written by %s harden: SSH logins need a key; passwords are refused.\n# Undo: %s harden --undo\nPubkeyAuthentication yes\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' \
-    "$XX_PREFIX" "$XX_PREFIX" > "$tmp" \
+    "$XX_CMD" "$XX_CMD" > "$tmp" \
     || { rm -f "$tmp"; log_error "Could not write a temporary file. Check free disk space and retry."; return 1; }
   # Journaled first (undone last): once undo has removed the drop-in, reload ssh again.
   if ! _journal_has harden cmd ":" "$reload"; then
@@ -427,7 +427,7 @@ _harden_ssh_keyonly() {
     || { log_error "ssh did not reload. Run 'sudo systemctl reload ssh' yourself; until then the old login rules stay in force."; return 1; }
   ui_ok "SSH now accepts keys only (key found in $found)."
   ui_note "Keep this window open and test a NEW SSH login from your other computer now. If it fails, turn passwords back on with: sudo rm $dest && sudo systemctl reload ssh"
-  ui_note "(Or run '$XX_PREFIX harden --undo', but that undoes all hardening choices, the firewall too.)"
+  ui_note "(Or run '$XX_CMD harden --undo', but that undoes all hardening choices, the firewall too.)"
 }
 
 # ---- public API ------------------------------------------------------------
@@ -547,16 +547,16 @@ harden_security() {
   [ "$ssh" = 0 ] || items+=(fail2ban)
   items+=(lynis)
   if [ "${XX_YES:-}" = 1 ] || { [ "${XX_ASSUME_TTY:-}" != 1 ] && [ ! -t 0 ]; }; then
-    ui_note "Security: the packages are installed, but nothing is turned on. Run '$XX_PREFIX harden' to turn it on."
+    ui_note "Security: the packages are installed, but nothing is turned on. Run '$XX_CMD harden' to turn it on."
     return 0
   fi
   ui_header "Security"
   for item in "${items[@]}"; do printf '\n'; _harden_explain "$item"; done
   printf '\n'
   [ "$ssh" = 1 ] || ui_note "Fail2ban only guards SSH logins and stays off, because no SSH server is installed."
-  ui_note "Everything above can be undone with '$XX_PREFIX harden --undo'."
+  ui_note "Everything above can be undone with '$XX_CMD harden --undo'."
   if ! ui_confirm "Turn all of this on?" --default-yes; then
-    ui_note "Nothing was turned on. Run '$XX_PREFIX harden' whenever you want it."
+    ui_note "Nothing was turned on. Run '$XX_CMD harden' whenever you want it."
     return 0
   fi
   local -a apply=(ufw)

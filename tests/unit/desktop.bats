@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# optional "Put shortcuts on the desktop" in rngr setup.
+# optional "Put shortcuts on the desktop" in ranger setup.
 load '../helpers'
 bats_require_minimum_version 1.5.0
 

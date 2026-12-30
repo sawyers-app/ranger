@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # summary: Put MeshCore firmware on a LoRa board (Companion or Repeater), online or offline
 #
-# rngr meshcore: flash MeshCore (https://meshcore.io) onto any board MeshCore publishes
+# ranger meshcore: flash MeshCore (https://meshcore.io) onto any board MeshCore publishes
 # firmware for, as a Companion (Bluetooth or USB) or a Repeater. Room servers are not offered.
 # Sourced by bin/dispatch. The firmware list is config/meshcore/firmware.tsv (pinned by sha256,
 # downloaded only from MeshCore's GitHub releases); the work is in lib/meshcore.sh.
@@ -11,10 +11,10 @@ source "$XX_REPO_DIR/lib/meshcore.sh"
 
 _meshcore_usage() {
   cat <<U
-Usage: ${XX_PREFIX} meshcore [flash] [options]     put MeshCore on a board (asks step by step)
-       ${XX_PREFIX} meshcore download --all          save every firmware file for offline use
-       ${XX_PREFIX} meshcore download --board <name> --role <role>
-       ${XX_PREFIX} meshcore list                    the boards and what each can be
+Usage: ${XX_CMD} meshcore [flash] [options]     put MeshCore on a board (asks step by step)
+       ${XX_CMD} meshcore download --all          save every firmware file for offline use
+       ${XX_CMD} meshcore download --board <name> --role <role>
+       ${XX_CMD} meshcore list                    the boards and what each can be
 
 MeshCore is off-grid text messaging over LoRa radios that relay for each other.
 Roles (pick one per board):
@@ -24,7 +24,7 @@ Roles (pick one per board):
   repeater        Repeater: sits up high and relays messages for everyone; no app connects to it
 
 Options for flash:
-  --board <name>  the board, as '${XX_PREFIX} meshcore list' shows it (case and _ do not matter)
+  --board <name>  the board, as '${XX_CMD} meshcore list' shows it (case and _ do not matter)
   --role <role>   companion-ble, companion-usb or repeater
   --port <path>   ESP32 boards: the USB serial port, e.g. /dev/serial/by-id/usb-Espressif...
   --drive <dir>   nRF52/RP2040 boards: the bootloader drive, if it is not found by itself
@@ -72,7 +72,7 @@ _mc_pick_board() {
       if [[ "$(_mc_norm "$b")" == *"$(_mc_norm "$q")"* ]]; then hits+=("$b"); fi
     done
     case "${#hits[@]}" in
-      0) printf 'No board matches "%s". Try a shorter part of the name. (%s meshcore list shows them all.)\n' "$q" "$XX_PREFIX" >&2 ;;
+      0) printf 'No board matches "%s". Try a shorter part of the name. (%s meshcore list shows them all.)\n' "$q" "$XX_CMD" >&2 ;;
       1) ui_note "Board: ${hits[0]}" >&2; printf '%s\n' "${hits[0]}"; return 0 ;;
       *) ui_choose "Which one is your board?" "${hits[@]}"; return ;;
     esac
@@ -161,7 +161,7 @@ _mc_download() {
     rows="$(mc_rows)" || return 1
   else
     if [ -z "$board" ] || [ -z "$role" ]; then
-      printf 'Say what to save: %s meshcore download --all   or   --board <name> --role <role>\n' "$XX_PREFIX" >&2
+      printf 'Say what to save: %s meshcore download --all   or   --board <name> --role <role>\n' "$XX_CMD" >&2
       return 2
     fi
     if [[ " $MC_ROLES " != *" $role "* ]] || ! rows="$(mc_row "$board" "$role")"; then
@@ -198,11 +198,11 @@ _mc_ensure_tools() {
   [ "$have" = 0 ] || return 0
   ui_note "The MeshCore flashing tools are not installed yet, or need a newer version."
   if [ "$MC_ASK" = 1 ] && ! ui_confirm "Install them now?" --default-yes; then
-    mc_fail "The flashing tools are needed to flash this board, so nothing was changed." "Run: $XX_PREFIX setup --only meshcore-tools"
+    mc_fail "The flashing tools are needed to flash this board, so nothing was changed." "Run: $XX_CMD setup --only meshcore-tools"
     return 1
   fi
   if ! run_install meshcore-tools; then
-    mc_fail "The MeshCore flashing tools did not install (see above)." "Run: $XX_PREFIX setup --only meshcore-tools"
+    mc_fail "The MeshCore flashing tools did not install (see above)." "Run: $XX_CMD setup --only meshcore-tools"
     return 1
   fi
 }
@@ -215,7 +215,7 @@ _mc_flash() {
   if [ -n "$board" ]; then
     if ! board="$(mc_board_name "$1")"; then
       mc_rows >/dev/null || return 1
-      printf 'There is no MeshCore firmware for a board called "%s". See the names with: %s meshcore list\n' "$1" "$XX_PREFIX" >&2
+      printf 'There is no MeshCore firmware for a board called "%s". See the names with: %s meshcore list\n' "$1" "$XX_CMD" >&2
       return 2
     fi
   else
@@ -311,14 +311,14 @@ cmd_main() {
     -h|--help) _meshcore_usage; return 0 ;;
     flash|download|list) sub="$1"; shift ;;
     ""|-*) ;;
-    *) printf 'Unknown command: %s meshcore %s\n' "$XX_PREFIX" "$1" >&2; _meshcore_usage >&2; return 2 ;;
+    *) printf 'Unknown command: %s meshcore %s\n' "$XX_CMD" "$1" >&2; _meshcore_usage >&2; return 2 ;;
   esac
   while [ $# -gt 0 ]; do
     case "$1" in
       -h|--help) _meshcore_usage; return 0 ;;
       --board|--role|--port|--drive)
         if [ $# -lt 2 ] || [ -z "$2" ]; then
-          printf '%s needs a value. See: %s meshcore --help\n' "$1" "$XX_PREFIX" >&2
+          printf '%s needs a value. See: %s meshcore --help\n' "$1" "$XX_CMD" >&2
           return 2
         fi
         case "$1" in
@@ -343,7 +343,7 @@ cmd_main() {
     list) _mc_list ;;
     download)
       if [ -n "$board" ]; then
-        board="$(mc_board_name "$board")" || { printf 'There is no MeshCore firmware for a board called "%s". See: %s meshcore list\n' "$board" "$XX_PREFIX" >&2; return 2; }
+        board="$(mc_board_name "$board")" || { printf 'There is no MeshCore firmware for a board called "%s". See: %s meshcore list\n' "$board" "$XX_CMD" >&2; return 2; }
       fi
       _mc_download "$all" "$board" "$role" ;;
     flash)

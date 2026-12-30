@@ -1,6 +1,6 @@
 .DS_Store
 .superpowers/
 # Large input assets (KML/zip, ATAK APKs): not tracked.
-# Tracked: the maintainer's Obtainium app list, the default for `rngr android`.
+# Tracked: the maintainer's Obtainium app list, the default for `ranger android`.
 Android/*
 !Android/obtainium-presets.json

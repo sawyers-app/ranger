@@ -204,7 +204,7 @@ setup() {
   rm "$XX_STOW_TARGET/bin/keyd"
   run keys_hyper_on
   [ "$status" -eq 1 ]
-  [[ "$output" == *"rngr setup --only keyd"* ]]
+  [[ "$output" == *"ranger setup --only keyd"* ]]
 }
 
 @test "hyper: off by default; nothing about keyd changes unless you turn it on" {
@@ -212,11 +212,11 @@ setup() {
   [ ! -e "$XX_KEYD_DIR/default.conf" ]
 }
 
-# ---- rngr keys -----------------------------------------------------------------------
+# ---- ranger keys -----------------------------------------------------------------------
 
 _load_cmd() { source "$REPO_ROOT/cmd/keys.sh"; }
 
-@test "rngr keys --help explains Hyper in one line, through the dispatcher" {
+@test "ranger keys --help explains Hyper in one line, through the dispatcher" {
   run "$REPO_ROOT/bin/dispatch" keys --help
   [ "$status" -eq 0 ]
   [[ "$output" == *"--hyper on"* ]]
@@ -225,7 +225,7 @@ _load_cmd() { source "$REPO_ROOT/cmd/keys.sh"; }
   [ "$status" -eq 2 ]
 }
 
-@test "rngr keys --hyper on installs keyd first when it is missing" {
+@test "ranger keys --hyper on installs keyd first when it is missing" {
   _load_cmd
   rm "$XX_STOW_TARGET/bin/keyd"
   run_install() {
@@ -239,18 +239,18 @@ _load_cmd() { source "$REPO_ROOT/cmd/keys.sh"; }
   [ "$(keys_hyper_status)" = on ]
 }
 
-@test "rngr keys --hyper on: keyd that will not install stops with a fix" {
+@test "ranger keys --hyper on: keyd that will not install stops with a fix" {
   _load_cmd
   rm "$XX_STOW_TARGET/bin/keyd"
   run_install() { return 3; }
   cat_load "$REPO_ROOT/apps.sh"
   run cmd_main --hyper on
   [ "$status" -eq 1 ]
-  [[ "$output" == *"rngr log"* ]]
+  [[ "$output" == *"ranger log"* ]]
   [ "$(keys_hyper_status)" = off ]
 }
 
-@test "rngr keys --status and --hyper off" {
+@test "ranger keys --status and --hyper off" {
   _load_cmd
   run cmd_main --status
   [ "$status" -eq 0 ]
@@ -263,7 +263,7 @@ _load_cmd() { source "$REPO_ROOT/cmd/keys.sh"; }
   [ "$(keys_hyper_status)" = off ]
 }
 
-@test "rngr keys with no options: explains, asks, and does nothing on no" {
+@test "ranger keys with no options: explains, asks, and does nothing on no" {
   _load_cmd
   run cmd_main <<< "n"
   [ "$status" -eq 0 ]
@@ -284,7 +284,7 @@ _load_cmd() { source "$REPO_ROOT/cmd/keys.sh"; }
   [ "$(cat_get keyd sha256)" = 697089681915b89d9e98caf93d870dbd4abce768af8a647d54650a6a90744e26 ]
   [ "$(cat_get keyd url)" = https://github.com/rvaiya/keyd/archive/refs/tags/v2.6.0.tar.gz ]
   [ "$(cat_get keyd stow_only)" = bin ]
-  [[ "$(cat_get keyd note)" == *"rngr keys"* ]]
+  [[ "$(cat_get keyd note)" == *"ranger keys"* ]]
 }
 
 @test "keyd: installing it switches nothing on (Caps Lock unchanged until you opt in)" {
@@ -327,7 +327,7 @@ _line() { grep -n -- "$1" "$STUB_LOG" | head -n 1 | cut -d: -f1; }
   run keys_shortcut_unset "Vicinae (rngr)" "<Alt>space" "vicinae toggle" vicinae
   [ "$status" -eq 0 ]
   [[ "$output" == *"from your desktop"* ]]
-  [[ "$output" == *"rngr setup --remove vicinae"* ]]
+  [[ "$output" == *"ranger setup --remove vicinae"* ]]
   [ "$(journal_list install | grep -c 'rngr-cinnamon-shortcut.sh')" -eq 2 ]
 }
 
@@ -428,7 +428,7 @@ _line() { grep -n -- "$1" "$STUB_LOG" | head -n 1 | cut -d: -f1; }
   SYSTEMCTL_STUB_INACTIVE=keyd run _doctor_keys
   [[ "$output" == *"keyd is not running"* ]]
   [[ "$output" == *"sudo systemctl restart keyd"* ]]
-  [[ "$output" == *"rngr keys --hyper off"* ]]
+  [[ "$output" == *"ranger keys --hyper off"* ]]
 }
 
 @test "M3 doctor: Vicinae's Alt+Space shortcut gone while recorded is a problem with a fix" {
@@ -439,7 +439,7 @@ _line() { grep -n -- "$1" "$STUB_LOG" | head -n 1 | cut -d: -f1; }
   bash "$HELPER" del "Vicinae (rngr)"
   run _doctor_keys
   [[ "$output" == *"Alt+Space"* ]]
-  [[ "$output" == *"rngr setup --reinstall --only vicinae"* ]]
+  [[ "$output" == *"ranger setup --reinstall --only vicinae"* ]]
 }
 
 @test "M3 doctor: nothing about keys is shown when neither was set up" {

@@ -39,7 +39,7 @@
 # for radio_apply, state + template (template_render_all).
 
 _RADIO_GROUPS="dialout audio plugdev"
-# Shown while 'rngr radio' is not offered (docs/not-ready.md).
+# Shown while 'ranger radio' is not offered (docs/not-ready.md).
 _RADIO_BY_HAND="To use a radio, pick your radio, cable and sound card in each app's own settings. If an app cannot open the radio's USB port, run: sudo usermod -aG dialout,audio \$USER   then log out and back in."
 
 _radio_dir() { printf '%s\n' "${XX_RADIO_DIR:-$XX_REPO_DIR/radios}"; }
@@ -99,7 +99,7 @@ radio_notes() {
   if n="$(radio_profile_get "$1" NOTE)"; then ui_note "$n"; fi
   if n="$(radio_iface_get "$2" NOTE)"; then ui_note "$n"; fi
   if [ "$(radio_profile_get "$1" TESTED)" = no ]; then
-    ui_note "This radio's profile has not been checked on a real radio yet (tested on hardware: no): its USB names or cable path are a best guess. If setup cannot find it, run '$XX_PREFIX radio --detect' and report what it lists."
+    ui_note "This radio's profile has not been checked on a real radio yet (tested on hardware: no): its USB names or cable path are a best guess. If setup cannot find it, run '$XX_CMD radio --detect' and report what it lists."
   fi
 }
 
@@ -372,7 +372,7 @@ _radio_groups() {
 }
 
 # radio_session_ready: rc 0 when this login session already has the groups that let the radio
-# apps open serial ports and sound cards (dialout, audio). `rngr radio` adds them, but new
+# apps open serial ports and sound cards (dialout, audio). `ranger radio` adds them, but new
 # groups only take effect at the next login, so until then the radio cannot be used.
 radio_session_ready() {
   local have g
@@ -397,7 +397,7 @@ _RADIO_OTHER_MODEL=""; _RADIO_OTHER_NAME=""; _RADIO_OTHER_BAUD=""; _RADIO_OTHER_
 # _radio_need_rigctl: rc 0 when Hamlib's rigctl is installed, else an error with the fix.
 _radio_need_rigctl() {
   command -v rigctl >/dev/null 2>&1 && return 0
-  log_error "Hamlib's rigctl was not found, so its list of radios cannot be shown. Fix: run '$XX_PREFIX setup --only hamlib', then run '$XX_PREFIX radio' again."
+  log_error "Hamlib's rigctl was not found, so its list of radios cannot be shown. Fix: run '$XX_CMD setup --only hamlib', then run '$XX_CMD radio' again."
   return 1
 }
 
@@ -409,7 +409,7 @@ radio_rig_list() {
   local out line id mfg mdl
   _radio_need_rigctl || return 1
   out="$(LC_ALL=C rigctl -l 2>/dev/null)" \
-    || { log_error "Could not list Hamlib's radios (rigctl -l failed). Fix: run '$XX_PREFIX setup --only hamlib' to reinstall Hamlib, then try again."; return 1; }
+    || { log_error "Could not list Hamlib's radios (rigctl -l failed). Fix: run '$XX_CMD setup --only hamlib' to reinstall Hamlib, then try again."; return 1; }
   while IFS= read -r line; do
     id="${line:0:6}"; id="${id// /}"
     if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$id" -lt 1000 ]; then continue; fi
@@ -461,7 +461,7 @@ radio_pick_rig() {
   while IFS=$'\t' read -r n q; do
     [ -n "$n" ] && lines+=("$q ($n)")
   done <<< "$list"
-  [ "${#lines[@]}" -gt 0 ] || { log_error "Hamlib listed no radios. Fix: run '$XX_PREFIX setup --only hamlib', then try again."; return 1; }
+  [ "${#lines[@]}" -gt 0 ] || { log_error "Hamlib listed no radios. Fix: run '$XX_CMD setup --only hamlib', then try again."; return 1; }
   if _ui_use_gum; then
     _ui_gum_run choice filter --header "Which radio do you have? Type part of its name to search (Esc cancels)." \
       --placeholder "for example FT-817 or IC-7300" < <(printf '%s\n' "${lines[@]}") || return 1
@@ -496,7 +496,7 @@ radio_pick_cat_port() {
     [ -n "$n" ] && names+=("$n")
   done < <(_radio_byid_names)
   if [ "${#names[@]}" -eq 0 ]; then
-    log_error "No USB serial port was found for the radio's computer control (CAT) cable. Plug it in, turn the radio on, wait 5 seconds and check: ls -l /dev/serial/by-id. Then run '$XX_PREFIX radio' again. Nothing was changed."
+    log_error "No USB serial port was found for the radio's computer control (CAT) cable. Plug it in, turn the radio on, wait 5 seconds and check: ls -l /dev/serial/by-id. Then run '$XX_CMD radio' again. Nothing was changed."
     return 1
   fi
   choice="$(ui_choose "Which USB serial port is the radio's computer control (CAT) cable? (A Digirig shows as Silicon_Labs_CP2102N. If unsure, unplug the others and run this again.)" "${names[@]}")" || return 1
@@ -529,7 +529,7 @@ _radio_check_ids() {
   local list ifaces
   if ! radio_profile_get "$1" NAME >/dev/null; then
     list="$(radio_list_profiles | cut -f1 | tr '\n' ' ')"
-    log_error "Unknown radio '$1'. Choose one of: ${list% } (or run '$XX_PREFIX radio' to pick from a menu)."
+    log_error "Unknown radio '$1'. Choose one of: ${list% } (or run '$XX_CMD radio' to pick from a menu)."
     return 2
   fi
   ifaces="$(radio_profile_get "$1" IFACES)" || ifaces=""
@@ -559,7 +559,7 @@ radio_apply() {
   if [ "$picked" = 1 ] && [ "$cat_use" != none ]; then
     # An unlisted radio picked from Hamlib's list, on the port the user chose.
     if [ ! -e "$(_radio_byid_dir)/$_RADIO_OTHER_CAT" ] && [ ! -L "$(_radio_byid_dir)/$_RADIO_OTHER_CAT" ]; then
-      log_error "The CAT port $_RADIO_OTHER_CAT is not plugged in any more. Plug in the radio's CAT cable, check ls -l /dev/serial/by-id, then run '$XX_PREFIX radio' again. Nothing was changed."
+      log_error "The CAT port $_RADIO_OTHER_CAT is not plugged in any more. Plug in the radio's CAT cable, check ls -l /dev/serial/by-id, then run '$XX_CMD radio' again. Nothing was changed."
       return 1
     fi
     use_cat=1; cat_n="$_RADIO_OTHER_CAT"; can_key="$_RADIO_OTHER_PTT"
@@ -583,10 +583,10 @@ radio_apply() {
       use_cat=1
     elif [ "$cat_use" = required ]; then
       label="$(radio_profile_get "$r" CAT_USB_LABEL)" || label="the radio's USB cable"
-      log_error "The $rname's own USB port (computer control) was not found. Plug in $label, turn the radio on, and check it shows up in: ls -l /dev/serial/by-id (or run '$XX_PREFIX radio --detect'). Then run '$XX_PREFIX radio' again. Nothing was changed."
+      log_error "The $rname's own USB port (computer control) was not found. Plug in $label, turn the radio on, and check it shows up in: ls -l /dev/serial/by-id (or run '$XX_CMD radio --detect'). Then run '$XX_CMD radio' again. Nothing was changed."
       return 1
     else
-      ui_note "The $rname's own USB control port was not found, so apps will not read or set the frequency. Plug in its USB cable and run '$XX_PREFIX radio' again if you want that."
+      ui_note "The $rname's own USB control port was not found, so apps will not read or set the frequency. Plug in its USB cable and run '$XX_CMD radio' again if you want that."
     fi
   fi
   amatch="$(radio_iface_get "$i" AUDIO_MATCH)"
@@ -598,7 +598,7 @@ radio_apply() {
       0) ;;
       2) printf 'Nothing was changed.\n' >&2; return 1 ;;
       *)
-        log_error "The $iname was not found: no sound card named like ${amatch//|/ or } is plugged in. Plug $(radio_iface_get "$i" USB_LABEL || printf 'its USB cable') into the computer, wait 5 seconds, and check 'arecord -l' lists it (or run '$XX_PREFIX radio --detect'). Then run '$XX_PREFIX radio' again. Nothing was changed."
+        log_error "The $iname was not found: no sound card named like ${amatch//|/ or } is plugged in. Plug $(radio_iface_get "$i" USB_LABEL || printf 'its USB cable') into the computer, wait 5 seconds, and check 'arecord -l' lists it (or run '$XX_CMD radio --detect'). Then run '$XX_CMD radio' again. Nothing was changed."
         return 1 ;;
     esac
   fi
@@ -617,7 +617,7 @@ radio_apply() {
       2) printf 'Nothing was changed.\n' >&2; return 1 ;;
       *)
         label="$(radio_iface_get "$i" USB_LABEL)" || label="its USB cable"
-        log_error "The $iname's serial port (used for computer control and keying) was not found. Plug $label into the computer, wait 5 seconds, and check it shows up in: ls -l /dev/serial/by-id (or run '$XX_PREFIX radio --detect'). Then run '$XX_PREFIX radio' again. Nothing was changed."
+        log_error "The $iname's serial port (used for computer control and keying) was not found. Plug $label into the computer, wait 5 seconds, and check it shows up in: ls -l /dev/serial/by-id (or run '$XX_CMD radio --detect'). Then run '$XX_CMD radio' again. Nothing was changed."
         return 1 ;;
     esac
     if [ "$cat_via" = iface ] && [ "$picked" = 0 ] && [ "$(radio_profile_get "$r" CAT)" = yes ]; then
@@ -678,7 +678,7 @@ radio_apply() {
     journal_file_uninstall radio "$(_radio_udev_dir)/60-rngr-radio.rules" || return 1
   fi
   # SDR++'s receiver rules are journaled under "radio" too (sdrpp::configure), so
-  # `rngr radio --undo` removed them: put them back while SDR++ is installed.
+  # `ranger radio --undo` removed them: put them back while SDR++ is installed.
   # state_get returns 1 when SDR++ has no state row: not installed.
   sdr_st="$(state_get sdrpp status)" || sdr_st=""
   if [ "$sdr_st" = ok ]; then
@@ -697,10 +697,10 @@ radio_apply() {
     "XX_AUDIO_IN=$_RADIO_ALSA_IN" "XX_AUDIO_OUT=$_RADIO_ALSA_OUT" \
     "XX_AUDIO_PULSE_IN=$pin" "XX_AUDIO_PULSE_OUT=$pout" \
     "XX_AUDIO_PA_IN=$_RADIO_PA_IN" "XX_AUDIO_PA_OUT=$_RADIO_PA_OUT" \
-    || { log_error "Could not save radio.conf. Check free disk space, then run '$XX_PREFIX radio' again."; return 1; }
+    || { log_error "Could not save radio.conf. Check free disk space, then run '$XX_CMD radio' again."; return 1; }
   ui_ok "Saved: $rname with $iname (keying: $ptt, sound card: $_RADIO_ALSA_IN)."
   template_render_all \
-    || { log_error "The radio is set up, but some app settings could not be updated (see above). Fix that, then run '$XX_PREFIX radio' again."; return 1; }
+    || { log_error "The radio is set up, but some app settings could not be updated (see above). Fix that, then run '$XX_CMD radio' again."; return 1; }
 }
 
 # radio_sdr_apply [rtlsdr]: udev rules for RTL-SDR, HackRF and Airspy plus the plugdev
@@ -725,8 +725,8 @@ radio_sdr_apply() {
 # the GPS all the time (-n) and chrony takes the time from gpsd's shared memory segment 0.
 # Adapted from AmRRON's setup script (gitlab.com/amrron/setup-scripts, GPL-3.0, S:2026-2075),
 # but as journaled drop-in files with an undo, and the GPS named by /dev/serial/by-id.
-# Everything is journaled under its own scope "gps": `rngr radio --undo` leaves the clock alone,
-# and `gps_time_off` (rngr grid --gps-time-off) is the undo.
+# Everything is journaled under its own scope "gps": `ranger radio --undo` leaves the clock alone,
+# and `gps_time_off` (ranger grid --gps-time-off) is the undo.
 
 _gps_chrony_conf() { printf '%s\n' "${XX_CHRONY_CONF:-/etc/chrony/chrony.conf}"; }
 _gps_chrony_confd() { printf '%s\n' "${XX_CHRONY_CONFD:-/etc/chrony/conf.d}"; }
@@ -778,7 +778,7 @@ _gps_render() {
   local text
   [ -f "$1" ] || { log_error "$1 is missing. Re-run the installer to restore it."; return 1; }
   text="$(cat "$1")" || { log_error "Could not read $1. Re-run the installer to restore it."; return 1; }
-  text="${text//@PREFIX@/$XX_PREFIX}"; text="${text//@DEVICE@/$2}"
+  text="${text//@PREFIX@/$XX_CMD}"; text="${text//@DEVICE@/$2}"
   printf '%s\n' "$text" > "$3" || { log_error "Could not write $3. Check free disk space."; return 1; }
 }
 
@@ -789,7 +789,7 @@ gps_time_apply() {
   local dev="${1:-}" conf confd n tdir rc=0
   local -a found=()
   if ! command -v gpsd >/dev/null 2>&1 || ! command -v chronyc >/dev/null 2>&1; then
-    log_error "Setting the clock from the GPS needs gpsd and chrony. Fix: run '$XX_PREFIX setup --only gps', then try again. Nothing was changed."
+    log_error "Setting the clock from the GPS needs gpsd and chrony. Fix: run '$XX_CMD setup --only gps', then try again. Nothing was changed."
     return 1
   fi
   conf="$(_gps_chrony_conf)"; confd="$(_gps_chrony_confd)"
@@ -841,7 +841,7 @@ gps_time_apply() {
   run_logged sudo systemctl restart chrony.service \
     || { log_error "Could not restart chrony. Fix: run 'sudo systemctl restart chrony' and look at 'systemctl status chrony'."; return 1; }
   ui_ok "The computer's clock now follows the GPS ($dev)."
-  ui_note "It takes a few minutes after the GPS gets a fix (near a window or outside). Check with: $XX_PREFIX doctor. gpsd now reads only this GPS, so it never grabs other USB serial ports such as the radio's. Turn it off with: $XX_PREFIX grid --gps-time-off"
+  ui_note "It takes a few minutes after the GPS gets a fix (near a window or outside). Check with: $XX_CMD doctor. gpsd now reads only this GPS, so it never grabs other USB serial ports such as the radio's. Turn it off with: $XX_CMD grid --gps-time-off"
 }
 
 # gps_time_off: take GPS time sync back (journal scope gps): gpsd disabled again only if we

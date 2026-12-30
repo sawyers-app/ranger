@@ -1,6 +1,6 @@
 # Ranger: a ham-radio station installer for Linux Mint
 
-Ranger (the command is `rngr`) turns a fresh **Linux Mint 22** computer into a working ham-radio and
+Ranger (the command is `ranger`) turns a fresh **Linux Mint 22** computer into a working ham-radio and
 emergency-communications station. It installs the programs hams actually use
 (FT8, JS8Call, fldigi, Winlink, packet radio, mesh networking, secure messaging
 and more) and sets them up with your callsign and grid square. It can also set up an
@@ -17,12 +17,12 @@ command-line form.
 ## Install
 
 What the one line below does: it makes sure `git` is installed, downloads this
-project into `~/.local/share/rngr/src`, adds one command, `rngr`, to
-`~/.local/bin`, and starts `rngr setup`. Run it again any time to update. It never
+project into `~/.local/share/rngr/src`, adds one command, `ranger`, to
+`~/.local/bin`, and starts `ranger setup`. Run it again any time to update. It never
 needs to be run as root; it asks for your password only when a step needs it.
-The first time, `rngr setup` offers to bring Linux Mint up to date before it
+The first time, `ranger setup` offers to bring Linux Mint up to date before it
 installs anything (recommended; it uses Mint's own updater, or run it any time with
-`rngr setup --upgrade`). While it works, one live progress line shows what is
+`ranger setup --upgrade`). While it works, one live progress line shows what is
 happening. Right after an update, setup offers to restart the computer; run the same
 command again afterwards to install your apps. If you say no, it carries on and asks
 once more at the end.
@@ -42,22 +42,22 @@ The setup menu's first choice, **Easy Install**, installs the recommended apps f
 every kind of station in one go. You can also start it directly:
 
 ```bash
-rngr setup --easy
+ranger setup --easy
 ```
 
 It first asks for your callsign, your grid square (your spot on the ham-radio map,
 like `CN87`) and your name once, and puts them into every app's settings (and, if you
 want, your Winlink password and AmRRONNet details; Enter skips each). No callsign
 yet, or don't know your grid square? Leave them blank: the apps are set up to listen
-only, and you add them later with `rngr user --edit` (or `rngr grid`). Then it
+only, and you add them later with `ranger user --edit` (or `ranger grid`). Then it
 installs the apps below, one at a time, with a progress line for each. If one
 app fails, the rest still install, and the summary at the end tells you exactly how
 to retry it.
 
 Easy Install **never** changes your firewall, fail2ban or OpenSnitch settings.
-Those are optional: in `rngr setup`, Pick categories > Security is one choice that asks
+Those are optional: in `ranger setup`, Pick categories > Security is one choice that asks
 once, then turns on the firewall, Wi-Fi address privacy, SSH login protection and a
-Lynis security check (`rngr harden --undo` puts it all back). `rngr harden` stays
+Lynis security check (`ranger harden --undo` puts it all back). `ranger harden` stays
 for fine-tuning (key-only SSH, OpenSnitch, random Wi-Fi addresses). The status
 overlay (Conky) is always installed and started with your desktop.
 
@@ -155,33 +155,33 @@ overlay (Conky) is always installed and started with your desktop.
 <!-- easy-install:end -->
 
 Everything else in the catalog (more apps, other modems, security tools) is one
-`rngr setup --only <name>` away, or in the "Pick categories" menu.
+`ranger setup --only <name>` away, or in the "Pick categories" menu.
 
 ## Commands
 
-You only need `rngr setup` to start. Run `rngr help` any time for this list.
+You only need `ranger setup` to start. Run `ranger help` any time for this list.
 
 <!-- commands:start -->
 <!-- Generated from the "# summary:" lines in cmd/*.sh and addons/*/cmd/*.sh by dev/gen-readme-easy. Do not edit between these markers. -->
 
 | Command | What it does |
 |---|---|
-| `rngr android` | Guided Android phone setup over USB (beta): reset, Test DPC, Obtainium, debloat, ATAK |
-| `rngr backup` | Save your station settings to one file you can restore later |
-| `rngr doctor` | Check that everything is installed and working (changes nothing) |
-| `rngr grid` | Show or set your Maidenhead grid square, or read it from a GPS |
-| `rngr harden` | Turn on optional security settings (firewall, Wi-Fi address privacy, SSH login protection, Lynis, OpenSnitch) |
-| `rngr keygen` | Make a one-time pad or random encryption keys (no sudo needed) |
-| `rngr keys` | Optional keyboard setting: Caps Lock as a Hyper key (off unless you turn it on) |
-| `rngr log` | Show the log of your last install or update |
-| `rngr meshcore` | Put MeshCore firmware on a LoRa board (Companion or Repeater), online or offline |
-| `rngr restore` | Put settings back from a file made by backup |
-| `rngr setup` | Install radio apps: a guided menu, Easy Install, or apps by name |
-| `rngr update` | Update the installer and your apps (--check, --rollback, --notify) |
-| `rngr user` | Show or change your callsign, grid and name |
+| `ranger android` | Guided Android phone setup over USB (beta): reset, Test DPC, Obtainium, debloat, ATAK |
+| `ranger backup` | Save your station settings to one file you can restore later |
+| `ranger doctor` | Check that everything is installed and working (changes nothing) |
+| `ranger grid` | Show or set your Maidenhead grid square, or read it from a GPS |
+| `ranger harden` | Turn on optional security settings (firewall, Wi-Fi address privacy, SSH login protection, Lynis, OpenSnitch) |
+| `ranger keygen` | Make a one-time pad or random encryption keys (no sudo needed) |
+| `ranger keys` | Optional keyboard setting: Caps Lock as a Hyper key (off unless you turn it on) |
+| `ranger log` | Show the log of your last install or update |
+| `ranger meshcore` | Put MeshCore firmware on a LoRa board (Companion or Repeater), online or offline |
+| `ranger restore` | Put settings back from a file made by backup |
+| `ranger setup` | Install radio apps: a guided menu, Easy Install, or apps by name |
+| `ranger update` | Update the installer and your apps (--check, --rollback, --notify) |
+| `ranger user` | Show or change your callsign, grid and name |
 <!-- commands:end -->
 
-Run `rngr <command> --help` for the options of any command.
+Run `ranger <command> --help` for the options of any command.
 
 ## Your radio
 
@@ -198,14 +198,14 @@ tested on real hardware yet, so they are left out of the menus and this page. Se
 **AmRRONNet (Reticulum).** Installing Reticulum creates `~/.reticulum/config` (local
 network only) and starts `rnsd` for you (user service `rngr-rnsd`). To join AmRRON's
 hub, get the network name and passphrase from AmRRON, then run
-`rngr user --set-amrronnet` (setup also offers this on the first run). They are stored
+`ranger user --set-amrronnet` (setup also offers this on the first run). They are stored
 only on this computer, never shown.
 
 **Clock from a GPS.** FT8 and JS8 need the clock right within a second. Without
-internet, `rngr setup --only gps`, then `rngr grid --gps-time [<port>]` keeps it right
-from a USB GPS (opt-in; `rngr grid --gps-time-off` turns it off). Installing the GPS
+internet, `ranger setup --only gps`, then `ranger grid --gps-time [<port>]` keeps it right
+from a USB GPS (opt-in; `ranger grid --gps-time-off` turns it off). Installing the GPS
 tools stops gpsd from grabbing every USB serial port, so it leaves your radio alone.
-`rngr doctor` checks the clock, also offline.
+`ranger doctor` checks the clock, also offline.
 
 ## Your desktop
 
@@ -215,30 +215,30 @@ tools stops gpsd from grabbing every USB serial port, so it leaves your radio al
   `~/.config/rngr/nets.conf`) and **CPU, memory, temperature and Wi-Fi** (`cpu`, `mem`,
   `temp`, `wifi`). If you installed before these rows existed, add the ones you want to
   `~/.config/rngr/conky-sections` (see the comments at its top), then run
-  `rngr setup --only conky`.
-- **Menu.** After each install or removal, `rngr` sorts your programs into five groups in
+  `ranger setup --only conky`.
+- **Menu.** After each install or removal, `ranger` sorts your programs into five groups in
   the menu's left column: **Radio**, **Winlink and Packet**, **Messaging**, **Security** and
   **Utilities**. Only groups with programs in them appear, and searching the menu still finds every program.
-- **Desktop shortcuts.** `rngr setup --desktop-shortcuts` puts shortcuts to your
+- **Desktop shortcuts.** `ranger setup --desktop-shortcuts` puts shortcuts to your
   installed radio apps on the desktop (setup also offers this once after installing).
 - **Vicinae launcher.** Press **Alt+Space**, type, and start apps or find files. On Mint,
   Alt+Space used to open a window's menu (Move, Resize, Close); that menu is still there
-  when you right-click a window's title bar. `rngr` adds a shortcut called **Vicinae
+  when you right-click a window's title bar. `ranger` adds a shortcut called **Vicinae
   (rngr)** in Keyboard settings; if you already open Vicinae with your own shortcut, it
   leaves yours alone. Set it up or remove it from a terminal on your desktop (not over SSH).
-- **Caps Lock as a Hyper key** (optional): `rngr keys --hyper on`. Holding Caps Lock
+- **Caps Lock as a Hyper key** (optional): `ranger keys --hyper on`. Holding Caps Lock
   then counts as Ctrl+Alt+Shift+Super, so shortcuts you make with it never clash with a
   program's own; Caps Lock no longer types capitals (use Shift). It builds the small keyd
-  program the first time (a minute or two). `rngr keys --hyper off` puts everything back
+  program the first time (a minute or two). `ranger keys --hyper off` puts everything back
   exactly as it was; `--status` shows which is on. If the keyboard ever stops responding
   while it is on, press Backspace+Escape+Enter together.
-- **Your callsign everywhere.** `rngr user` also writes your callsign into flmsg and
+- **Your callsign everywhere.** `ranger user` also writes your callsign into flmsg and
   flamp (`~/.nbems`) and your callsign and grid into ARIM, gARIM and vARIM (`~/arim`,
   `~/garim`, `~/varim`, where these programs keep their settings, messages and files).
 
 ## Backups, keys and security
 
-- **Back up and restore.** `rngr backup` saves your settings and the radio apps'
+- **Back up and restore.** `ranger backup` saves your settings and the radio apps'
   settings into one private file in your home folder; `--output` can be a file or a
   folder (for example a USB stick). Saved passwords (Winlink), the VARA licence key,
   Reticulum's identity and network passphrase, QtTermTCP's settings (they can hold
@@ -246,30 +246,30 @@ tools stops gpsd from grabbing every USB serial port, so it leaves your radio al
   not its logs or video recordings) are only included with `--with-secrets`; PGP private
   keys only with `--with-gpg`; SSH private keys never. OpenTAK Server's database is never
   included: save it with `sudo -u postgres pg_dump ots > ots-database.sql`. The records of
-  `rngr android` (what it switched off) are included, so `--restore --all` still works
+  `ranger android` (what it switched off) are included, so `--restore --all` still works
   after a rebuild. A FAT32/exFAT stick cannot keep the file private:
-  keep the stick safe. `rngr restore <file>` lists what it will replace, asks, and saves
+  keep the stick safe. `ranger restore <file>` lists what it will replace, asks, and saves
   a safety copy of those files first. It lists any SSH login keys in the backup with their
   fingerprints and asks before adding them (never with `--yes`); it never removes a key.
   Only restore backups you made yourself.
-- **One-time pads and keys.** `rngr keygen otp` makes a printable one-time pad book;
-  `rngr keygen aes` makes AES-256 keys; `rngr keygen arc4` makes the short ARC4 keys
+- **One-time pads and keys.** `ranger keygen otp` makes a printable one-time pad book;
+  `ranger keygen aes` makes AES-256 keys; `ranger keygen arc4` makes the short ARC4 keys
   some AmRRON plans use. Nothing needs sudo. Use each pad page once and keep pads secret.
   US amateur rules do not allow encoded messages on the air.
-- **Key-only SSH.** If an SSH server is installed, `rngr harden` offers "key-only SSH
+- **Key-only SSH.** If an SSH server is installed, `ranger harden` offers "key-only SSH
   login". It refuses until your key is set up, checks the new setting before using it,
-  and `rngr harden --undo` turns passwords back on.
+  and `ranger harden --undo` turns passwords back on.
 - **AmRRON PGP keys.** AmRRON's three public keys ship with this installer, are checked
   against their full fingerprints, and go into your keyring (Kleopatra, GPA) and into
   PGPony when it is installed. The Western Actual key expires on 2027-06-18;
-  `rngr doctor` warns 90 days before.
+  `ranger doctor` warns 90 days before.
 
 ## Android phone (beta)
 
-`rngr android` walks you, over USB, through turning an Android phone into a dedicated
+`ranger android` walks you, over USB, through turning an Android phone into a dedicated
 radio phone: the reset, carrier-activation bypass with Google's Test DPC (its QR code is
 drawn in the terminal), Obtainium with your app list, turning off bloat and Google apps
-(they are disabled, never uninstalled: undo with `rngr android --restore --all`), ATAK
+(they are disabled, never uninstalled: undo with `ranger android --restore --all`), ATAK
 with plugins, maps, KML and forms, and a copy of your station details. The Moto G Power
 2026, Moto G Play 2024, Moto G 2025 and Samsung A16 5G (Straight Talk) are the models the
 steps were written for. **Tested so far:** a Samsung A16 5G (SM-S166V, Android 16); the Motorolas
@@ -287,12 +287,12 @@ cameras for every state, and asks which states you want. It adds the background 
 load Kittelson's roundabout maps, which your own browser downloads. With no `KML` folder there, Ranger looks for one
 on a USB stick and in Downloads. ATAK is set to load the plugins by itself.
 Ranger finds out which phone it is over USB, so keep it plugged in.
-Once HeliBoard is installed, `rngr android` switches it on and makes it the keyboard itself. The debloat step also switches off the phone's own browser and file manager, so install the ones you want first (such as Fennec and Material Files); a keyboard you type with always stays. The AmRRON public PGP keys are always copied to the phone, and opened in OpenKeychain when it is installed. MeshCore and NXP TagWriter are only on Google Play: if Aurora Store is on the phone, the Obtainium step opens each one there for you to tap Install.
+Once HeliBoard is installed, `ranger android` switches it on and makes it the keyboard itself. The debloat step also switches off the phone's own browser and file manager, so install the ones you want first (such as Fennec and Material Files); a keyboard you type with always stays. The AmRRON public PGP keys are always copied to the phone, and opened in OpenKeychain when it is installed. MeshCore and NXP TagWriter are only on Google Play: if Aurora Store is on the phone, the Obtainium step opens each one there for you to tap Install.
 
 ## MeshCore boards
 
 [MeshCore](https://meshcore.io) is off-grid text messaging over small LoRa radios that relay
-for each other. `rngr meshcore` puts MeshCore's own firmware on any board it publishes
+for each other. `ranger meshcore` puts MeshCore's own firmware on any board it publishes
 firmware for (about 110 boards), as one of:
 
 - **Companion, Bluetooth** (`companion-ble`): your phone's MeshCore app connects to it
@@ -301,10 +301,10 @@ firmware for (about 110 boards), as one of:
 - **Repeater** (`repeater`): sits up high and relays messages for everyone; no app connects
   to it. Set it up afterwards over USB (frequency, name, admin password).
 
-Run `rngr meshcore` and answer the questions (board, role, wipe first or not), or say it
-all at once: `rngr meshcore flash --board "Heltec v3" --role repeater`. `rngr meshcore
+Run `ranger meshcore` and answer the questions (board, role, wipe first or not), or say it
+all at once: `ranger meshcore flash --board "Heltec v3" --role repeater`. `ranger meshcore
 list` shows every board. Install the tools with Easy Install (Mesh), or
-`rngr setup --only meshcore-tools`.
+`ranger setup --only meshcore-tools`.
 
 How each kind of board is flashed (the command tells you when):
 
@@ -321,10 +321,10 @@ for that board (from MeshCore's GitHub or its web flasher, flasher.meshcore.io, 
 checksum); about 20 nRF52 boards have none listed, and the command says so. RP2040 boards
 have no eraser (none is needed).
 
-**Offline:** `rngr meshcore download --all` (a few hundred MB) saves every file under
+**Offline:** `ranger meshcore download --all` (a few hundred MB) saves every file under
 `~/.local/state/rngr/meshcore/<version>/`; later flashes use those copies, with no
-internet. Backups (`rngr backup`) do not include these saved files: after restoring onto a
-rebuilt machine, run `rngr meshcore download --all` again (while online) before flashing
+internet. Backups (`ranger backup`) do not include these saved files: after restoring onto a
+rebuilt machine, run `ranger meshcore download --all` again (while online) before flashing
 offline. Every file comes from MeshCore (its GitHub releases, or its web flasher for some
 erasers) and is checked against a pinned checksum before the board is erased and again
 right before it is written. Use a USB data cable (some only charge). Your station's own
@@ -340,30 +340,30 @@ Removing the tools keeps the saved firmware; delete that folder yourself to free
 - **You are told when there is a new version.** Once a week a background check
   downloads only the list of versions (nothing is installed or changed). When a newer
   one is out you get a desktop notice (once per version), an **Update** line on the
-  Conky panel, and one line before other `rngr` commands. `rngr doctor` shows it too.
+  Conky panel, and one line before other `ranger` commands. `ranger doctor` shows it too.
 - **Versions are release dates**, year first: `v26.12.18` is 18 December 2026; a second
   release on the same day is `v26.12.18.2`.
-- **To update:** `rngr update`. It switches to the new version, upgrades the apps
-  whose versions changed, and can be undone with `rngr update --rollback`.
-- **Your settings are kept.** Your callsign and grid come from `rngr user --edit` and are
+- **To update:** `ranger update`. It switches to the new version, upgrades the apps
+  whose versions changed, and can be undone with `ranger update --rollback`.
+- **Your settings are kept.** Your callsign and grid come from `ranger user --edit` and are
   written into the apps again after an update. Every other app setting you changed is kept, and so are your Conky rows,
   nets and saved passwords.
-- `rngr update --check` checks right now. `rngr update --notify off` turns the
+- `ranger update --check` checks right now. `ranger update --notify off` turns the
   weekly check off (`--notify on` turns it back on).
 
 ## Getting help
 
-- **Something looks wrong?** Run `rngr doctor`. It checks your system, apps,
+- **Something looks wrong?** Run `ranger doctor`. It checks your system, apps,
   radio and background programs, changes nothing, and prints a *Fix:* line under
   every problem.
-- **An install failed?** Run `rngr log --failures` to see which apps failed and
+- **An install failed?** Run `ranger log --failures` to see which apps failed and
   why. The end-of-run summary also prints a `Retry:` line for each one.
-- **Want the whole log?** `rngr log` (or `rngr log --path` for its location).
-- **Undo:** `rngr doctor --journal` lists every system change; `rngr grid --gps-time-off` the GPS clock,
-  `rngr keys --hyper off` the Hyper key, and `rngr harden --undo` the hardening (firewall, fail2ban, Wi-Fi address,
-  key-only SSH, Pat on your network). `rngr setup --remove <name>` removes an app.
+- **Want the whole log?** `ranger log` (or `ranger log --path` for its location).
+- **Undo:** `ranger doctor --journal` lists every system change; `ranger grid --gps-time-off` the GPS clock,
+  `ranger keys --hyper off` the Hyper key, and `ranger harden --undo` the hardening (firewall, fail2ban, Wi-Fi address,
+  key-only SSH, Pat on your network). `ranger setup --remove <name>` removes an app.
 - **Still stuck, or found a bug?** Open an issue on the project page and choose the
-  **Something is broken** form: it asks for the output of `rngr doctor` and `rngr log`
+  **Something is broken** form: it asks for the output of `ranger doctor` and `ranger log`
   and your Linux Mint version. Never paste passwords; the installer never puts them in logs.
 - **Want a program added?** Use the **Add a program** form.
 - **Tried it on a real radio?** Tell us with the **Radio test report** form, good or bad:
@@ -384,10 +384,10 @@ Removing the tools keeps the saved firmware; delete that folder yourself to free
 - Nothing the installer downloads is ever piped straight into a shell, and nothing is run as root except
   single commands that need it (installing packages, rules for your radio's USB).
 - Passwords are kept in a private file only you can read.
-- Hardening (firewall, brute-force protection, network privacy) is opt-in and undoable: pick **Security** in Pick categories (one question, then it is on), or fine-tune with `rngr harden` (or `rngr setup` then "Harden this system"). `rngr harden --undo` puts it all back. Easy Install may install the UFW package but never turns it on.
+- Hardening (firewall, brute-force protection, network privacy) is opt-in and undoable: pick **Security** in Pick categories (one question, then it is on), or fine-tune with `ranger harden` (or `ranger setup` then "Harden this system"). `ranger harden --undo` puts it all back. Easy Install may install the UFW package but never turns it on.
 - Pat's web page listens only on this computer (`localhost:8080`). The ARDOP modem
   (ardopcf, ports 8515-8516) accepts connections from your local network while it
-  runs; turn on the firewall with `rngr harden` to keep other computers away from it.
+  runs; turn on the firewall with `ranger harden` to keep other computers away from it.
 
 See `CONTRIBUTING.md` for the full list of rules.
 
@@ -402,7 +402,9 @@ See `CONTRIBUTING.md` for the full list of rules.
   lists the icons that come from the apps' own projects.
 - **Ranger and the `ranger` file manager.** Ranger is an independent project, inspired by
   AmRRON's setup scripts, that installs AmRRON's forms, keys and reference links. It is not
-  the unrelated `ranger` terminal file manager; that is why the command here is `rngr`.
+  the unrelated `ranger` terminal file manager. Both use the command `ranger`: with both
+  installed, `ranger` starts this one, and `/usr/bin/ranger` starts the file manager. Our
+  settings are in `~/.config/rngr`, so the two never mix files.
 - **EmComm Tools Community** (ETC): the inspiration for a one-stop emcomm station
   on Linux. Their logos and images are not used here.
 - The authors of every program installed: Hamlib, fldigi and the Fl* suite, WSJT-X, JS8Call,

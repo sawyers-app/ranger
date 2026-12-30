@@ -3,7 +3,7 @@
 ## Supported versions
 
 Only the latest release (the newest `vYY.M.D` tag) is supported. Update first with
-`rngr update`, then check whether the problem is still there.
+`ranger update`, then check whether the problem is still there.
 
 ## Reporting a vulnerability
 
@@ -16,7 +16,7 @@ maintainers can read the report, and we can talk with you in it.
 What to include:
 
 - What you found and what it lets someone do.
-- The `rngr` version (`rngr --version`) and your Linux Mint version.
+- The `ranger` version (`ranger --version`) and your Linux Mint version.
 - The steps to reproduce it, and the command or file involved.
 - Whether it is already public anywhere.
 

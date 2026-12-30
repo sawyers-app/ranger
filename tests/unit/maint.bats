@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# rngr doctor / log / update (cmd/doctor.sh, cmd/log.sh, cmd/update.sh).
+# ranger doctor / log / update (cmd/doctor.sh, cmd/log.sh, cmd/update.sh).
 load '../helpers'
 bats_require_minimum_version 1.5.0
 
@@ -83,7 +83,7 @@ write_radio_conf() { # extra lines…
   write_radio_conf
   ID_STUB_GROUPS="tester users" GETENT_STUB_LINE="dialout:x:20:" run -1 cmd_main
   [[ "$output" == *"dialout"* ]]
-  [[ "$output" == *"$XX_PREFIX radio"* ]]
+  [[ "$output" == *"$XX_CMD radio"* ]]
 }
 
 @test "doctor: dialout, audio and plugdev are all required" {
@@ -115,7 +115,7 @@ write_radio_conf() { # extra lines…
   load_cmd doctor
   run -0 cmd_main
   [[ "$output" == *"pick your radio, cable and sound card in each app's own settings"* ]]
-  [[ "$output" != *"$XX_PREFIX radio"* ]]
+  [[ "$output" != *"$XX_CMD radio"* ]]
 }
 
 @test "doctor: a missing radio device link fails with a fix" {
@@ -132,7 +132,7 @@ write_radio_conf() { # extra lines…
   state_set wsjtx float apt ok
   DPKG_STUB_INSTALLED="" run -1 cmd_main
   [[ "$output" == *"WSJT-X"* ]]
-  [[ "$output" == *"$XX_PREFIX setup --only wsjtx"* ]]
+  [[ "$output" == *"$XX_CMD setup --only wsjtx"* ]]
 }
 
 @test "doctor: a blocking preflight problem fails (and never prompts to repair dpkg)" {
@@ -200,7 +200,7 @@ write_radio_conf() { # extra lines…
   write_radio_conf
   export APT_STUB_SIM_OUT="$(printf 'Inst a [1] (2 x)\nInst b [1] (2 x)\nInst c [1] (2 x)\nConf a (2 x)')"
   run -0 cmd_main
-  [[ "$output" == *'• 3 system updates waiting — run `rngr setup --upgrade` or use Update Manager'* ]]
+  [[ "$output" == *'• 3 system updates waiting — run `ranger setup --upgrade` or use Update Manager'* ]]
   grep -q '^apt-get -s dist-upgrade' "$STUB_LOG"
   run -1 grep -q '^sudo ' "$STUB_LOG"
   # a real problem still fails, with the line shown
@@ -228,7 +228,7 @@ write_radio_conf() { # extra lines…
   grep -q "^systemctl --user is-active ${XX_PREFIX}-rigctld.service" "$STUB_LOG"
   SYSTEMCTL_STUB_INACTIVE="${XX_PREFIX}-rigctld.service" run -1 cmd_main
   [[ "$output" == *"rigctld"* ]]
-  [[ "$output" == *"$XX_PREFIX mode js8"* ]]
+  [[ "$output" == *"$XX_CMD mode js8"* ]]
 }
 
 @test "doctor: with modes.sh loaded, a VOX setup is not checked for rigctld" {
@@ -263,7 +263,7 @@ write_radio_conf() { # extra lines…
 }
 
 # vara_tool <name> <label> <prefix> <exe path in the prefix>: the launcher + menu entry
-# `rngr vara` writes for VarAC, Winlink Express or a kept VARA (its own writer).
+# `ranger vara` writes for VarAC, Winlink Express or a kept VARA (its own writer).
 vara_tool() {
   ( _VARA_PFX="$3"; source "$REPO_ROOT/cmd/vara.sh"; _vara_write_entry "$1" "$2" "test" "$3/drive_c/$4" )
   mkdir -p "$(dirname "$3/drive_c/$4")"; : > "$3/drive_c/$4"
@@ -284,12 +284,12 @@ vara_tool() {
   rm "$w/vara/drive_c/RMS Express/RMS Express.exe"
   run -1 cmd_main
   [[ "$output" == *"Winlink Express is set up, but"*"RMS Express.exe is missing"* ]]
-  [[ "$output" == *"Fix: $XX_PREFIX vara --winlink-express"* ]]
+  [[ "$output" == *"Fix: $XX_CMD vara --winlink-express"* ]]
   # a menu entry whose launcher was deleted
   rm "$XX_DATA_DIR/bin/$XX_PREFIX-vara-hf-4.9.0"
   run -1 cmd_main
   [[ "$output" == *"VARA HF 4.9.0"*"launcher"*"is missing"* ]]
-  [[ "$output" == *"Fix: $XX_PREFIX vara --hf --keep-version --zip"* ]]
+  [[ "$output" == *"Fix: $XX_CMD vara --hf --keep-version --zip"* ]]
 }
 
 @test "doctor: nothing is said about VarAC or Winlink Express when they were never set up" {
@@ -577,8 +577,8 @@ C
   state_set js8call 2.3.0 deb ok
   run_install() { return 3; }
   run -3 cmd_main --post v0.1.0
-  [[ "$output" == *"$XX_PREFIX update --rollback"* ]]
-  [[ "$output" == *"$XX_PREFIX update --apps"* ]]
+  [[ "$output" == *"$XX_CMD update --rollback"* ]]
+  [[ "$output" == *"$XX_CMD update --apps"* ]]
 }
 
 # ---------------------------------------------------------------- final review fixes (part B)
@@ -602,11 +602,11 @@ C
   chmod +x "$XX_DATA_DIR/bin/rngr-vara-hf"
   run -0 cmd_main
   [[ "$output" == *"✓ VARA HF"* ]]
-  [[ "$output" == *"VARA FM is not set up"*"rngr vara --fm"* ]]
+  [[ "$output" == *"VARA FM is not set up"*"ranger vara --fm"* ]]
   [[ "$output" != *"not in this version's catalog"* ]]
   rm "$XX_DATA_DIR/bin/rngr-vara-hf"
   run -1 cmd_main
-  [[ "$output" == *"VARA HF"*"rngr vara --hf"* ]]
+  [[ "$output" == *"VARA HF"*"ranger vara --hf"* ]]
 }
 
 @test "minor5: update --post skips VARA rows quietly (they are not catalog apps)" {
@@ -635,7 +635,7 @@ C
   grep -qx RENDER "$STUB_LOG"
   template_render_all() { return 1; }
   run -0 cmd_main --apps
-  [[ "$output" == *"rngr user --edit"* ]]
+  [[ "$output" == *"ranger user --edit"* ]]
 }
 
 # ---------------------------------------------------------------- weekly update notice
@@ -656,7 +656,7 @@ UNITDIR() { printf '%s/systemd/user\n' "$XDG_CONFIG_HOME"; }
   [ -z "$output" ]
   [ "$(cat "$XX_STATE_DIR/update-available")" = v0.2.0 ]
   [ "$(grep -c '^notify-send' "$STUB_LOG")" -eq 1 ]
-  grep -q '^notify-send .*rngr v0.2.0 is available — run: rngr update' "$STUB_LOG"
+  grep -q '^notify-send .*Ranger v0.2.0 is available — run: ranger update' "$STUB_LOG"
   run -0 dispatch update --check --notify-only
   [ "$(grep -c '^notify-send' "$STUB_LOG")" -eq 1 ]
   [ "$(git -C "$XX_REPO_DIR" describe --tags --exact-match)" = v0.1.0 ]
@@ -751,7 +751,7 @@ UNITDIR() { printf '%s/systemd/user\n' "$XDG_CONFIG_HOME"; }
   printf 'v0.2.0\n' > "$XX_STATE_DIR/update-available"
   export XX_TEST_TTY=1
   run dispatch log --path
-  [[ "$output" == *"rngr v0.2.0 is available. Run: rngr update"* ]]
+  [[ "$output" == *"Ranger v0.2.0 is available. Run: ranger update"* ]]
   [ "$(grep -c 'is available' <<< "$output")" -eq 1 ]
 }
 
@@ -786,7 +786,7 @@ UNITDIR() { printf '%s/systemd/user\n' "$XDG_CONFIG_HOME"; }
   export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR/run"; mkdir -p "$XDG_RUNTIME_DIR"
   run _doctor_update_notice
   [[ "$output" == *"weekly update check is off"* ]]
-  [[ "$output" == *"$XX_PREFIX update --notify on"* ]]
+  [[ "$output" == *"$XX_CMD update --notify on"* ]]
   mkdir -p "$(UNITDIR)"; : > "$(UNITDIR)/rngr-update-check.timer"
   export SYSTEMCTL_STUB_ENABLED="rngr-update-check.timer"
   run _doctor_update_notice
@@ -795,7 +795,7 @@ UNITDIR() { printf '%s/systemd/user\n' "$XDG_CONFIG_HOME"; }
   printf 'v0.2.0\n' > "$XX_STATE_DIR/update-available"
   run _doctor_update_notice
   [[ "$output" == *"v0.2.0 is available"* ]]
-  [[ "$output" == *"$XX_PREFIX update"* ]]
+  [[ "$output" == *"$XX_CMD update"* ]]
 }
 
 # ---------------------------------------------------------------- date release tags
@@ -856,9 +856,9 @@ date_origin() { # make_origin, plus date tags on new commits: v26.12.18, v26.12.
   [ "$(cat "$XX_STATE_DIR/update-available")" = v26.12.18.2 ]
   export XX_TEST_TTY=1
   run dispatch log --path
-  [[ "$output" == *"rngr v26.12.18.2 is available"* ]]
+  [[ "$output" == *"Ranger v26.12.18.2 is available"* ]]
   run -0 env XX_STATE_DIR="$XX_STATE_DIR" XX_CONFIG_DIR="$XX_CONFIG_DIR" "$REPO_ROOT/config/conky/rngr-status.sh" update
-  [ "$output" = "v26.12.18.2: rngr update" ]
+  [ "$output" = "v26.12.18.2: ranger update" ]
 }
 
 # ---------------------------------------------------------------- --version
@@ -900,7 +900,7 @@ date_origin() { # make_origin, plus date tags on new commits: v26.12.18, v26.12.
   write_radio_conf
   printf 'XX_CALL=NOCALL\nXX_GRID=\n' > "$XX_CONFIG_DIR/user.conf"
   run -0 cmd_main
-  [[ "$output" == *"No callsign set: the radio apps are set up to listen only. Don't transmit until you have a license and have run: rngr user --edit"* ]]
+  [[ "$output" == *"No callsign set: the radio apps are set up to listen only. Don't transmit until you have a license and have run: ranger user --edit"* ]]
   printf 'XX_CALL=KD7ABC\nXX_GRID=CN87\n' > "$XX_CONFIG_DIR/user.conf"
   run -0 cmd_main
   [[ "$output" != *"No callsign set"* ]]

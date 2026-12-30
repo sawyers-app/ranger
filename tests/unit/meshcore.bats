@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# rngr meshcore: flash MeshCore firmware (lib/meshcore.sh, cmd/meshcore.sh, dev/bump-meshcore).
+# ranger meshcore: flash MeshCore firmware (lib/meshcore.sh, cmd/meshcore.sh, dev/bump-meshcore).
 # No real device is touched: esptool, st-flash and sync are stubs, serial ports are plain files
 # in a temp folder, the "UF2 drive" is a temp folder, and downloads come from a fake web
 # (tests/fixtures/fake-web-curl) that answers from $FAKE_WEB.
@@ -869,7 +869,7 @@ bump_fixture() {
   run mc flash --board "Test S3" --role companion-ble --port "$LORA"
   [ "$status" -ne 0 ]
   assert_output --partial "Log out and back in"
-  assert_output --partial "rngr meshcore flash"
+  assert_output --partial "ranger meshcore flash"
   run -1 grep -q '^esptool' "$STUB_LOG"
 }
 

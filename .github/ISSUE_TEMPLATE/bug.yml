@@ -17,16 +17,16 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `rngr doctor`
-      description: Run `rngr doctor` and paste everything it prints.
+      label: Output of `ranger doctor`
+      description: Run `ranger doctor` and paste everything it prints.
       render: text
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
-      label: Output of `rngr log`
-      description: For a failed install, `rngr log --failures` is shorter. Paste the part around the problem.
+      label: Output of `ranger log`
+      description: For a failed install, `ranger log --failures` is shorter. Paste the part around the problem.
       render: text
     validations:
       required: true
@@ -42,6 +42,6 @@ body:
     id: rngr-version
     attributes:
       label: Ranger version
-      description: "Run: rngr --version"
+      description: "Run: ranger --version"
     validations:
       required: false

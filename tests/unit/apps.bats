@@ -453,8 +453,8 @@ PART_B_IDS="brave signal session simplex adamant thunderbird protonmail tuta nma
 }
 
 @test "apps whose settings or commands need jq depend on it (stock Linux Mint 22 has no jq)" {
-  # pat: its config.json is merged with jq, and 'rngr pat' edits it with jq.
-  # gps: 'rngr grid --gps' reads gpsd's JSON with jq.
+  # pat: its config.json is merged with jq, and 'ranger pat' edits it with jq.
+  # gps: 'ranger grid --gps' reads gpsd's JSON with jq.
   local id
   for id in pat gps; do
     [[ " $(cat_get "$id" deps) " == *" jq "* ]] || { echo "$id does not depend on jq"; false; }
@@ -546,9 +546,9 @@ PART_B_IDS="brave signal session simplex adamant thunderbird protonmail tuta nma
   [ "$(cat_get fail2ban easy)" = no ]
   [ "$(cat_get opensnitch easy)" = no ]
   [[ "$(cat_get fail2ban note)" == *"switches it off"* ]]
-  [[ "$(cat_get fail2ban note)" == *"rngr harden"* ]]
+  [[ "$(cat_get fail2ban note)" == *"ranger harden"* ]]
   [[ "$(cat_get opensnitch note)" == *"switches it off"* ]]
-  [[ "$(cat_get opensnitch note)" == *"rngr harden"* ]]
+  [[ "$(cat_get opensnitch note)" == *"ranger harden"* ]]
 }
 
 @test "wine is optional, 32-bit, and ships a pinned winetricks" {

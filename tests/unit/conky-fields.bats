@@ -114,7 +114,7 @@ nets() { printf '%s\n' "$@" > "$XX_CONFIG_DIR/nets.conf"; }
 
 @test "nextnet: no nets.conf gives a hint" {
   run "$ST" nextnet
-  [[ "$output" == *"rngr setup --only conky"* ]]
+  [[ "$output" == *"ranger setup --only conky"* ]]
 }
 
 @test "nextnet: names are shown as plain text, control characters dropped, length capped" {

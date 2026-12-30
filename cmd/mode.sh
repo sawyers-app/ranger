@@ -1,16 +1,16 @@
 # shellcheck shell=bash
 # summary: Switch the radio mode (Winlink, JS8Call, FT8, Tri-Mode, APRS...) and start what it needs
 # untested: yes
-# rngr mode: sourced by bin/dispatch.
+# ranger mode: sourced by bin/dispatch.
 
 _mode_usage() {
   cat <<U
-Usage: ${XX_PREFIX} mode [<name> | status | off | gui [off]]
+Usage: ${XX_CMD} mode [<name> | status | off | gui [off]]
   <name>   switch to that mode (stops the previous one first)
   status   show the active mode and its services (default)
   off      stop the active mode (also: stop)
   gui      turn on ARDOP's own screen and open it in your web browser (off by default;
-           needs the firewall on: ${XX_PREFIX} harden). "gui off" turns it off again
+           needs the firewall on: ${XX_CMD} harden). "gui off" turns it off again
 Modes: ${MODE_ORDER[*]}
   trimode  Tri-Mode: ARDOP (for ARIM/gARIM), fldigi and JS8Call at the same time
 U

@@ -4,7 +4,7 @@
 #   dev/check-links            full check (downloads each pinned file and re-verifies its SHA-256)
 #   dev/check-links --quick    only check that each address answers (no downloads)
 #   dev/check-links <id>...    only those apps; "phone" and "meshcore" are what the commands
-#                              rngr android and rngr meshcore download
+#                              ranger android and ranger meshcore download
 #
 # For every app with a url: pinned files (a 64-character sha256) are downloaded
 # and hashed again, so a file the author replaced is caught; other addresses
@@ -82,7 +82,7 @@ check_size() {
   else fail "$id" "the file at $url is now $got bytes, not $want_bytes: it was replaced. $4"; fi
 }
 
-# check_phone: everything rngr android downloads. Ids start with "phone:", so dev/fix-links
+# check_phone: everything ranger android downloads. Ids start with "phone:", so dev/fix-links
 # (which only knows the app catalog) leaves them for a person.
 check_phone() {
   local tsv="$DEV_ROOT/config/android/atak-plugins.tsv" name url sha

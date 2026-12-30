@@ -58,7 +58,7 @@ _ui_gum_error() {
 # ui_header <title> [line under it]: a boxed heading. The second line is the name and
 # version unless given; an empty one leaves it out.
 ui_header() {
-  local title="$1" sub="${2-$XX_NAME $XX_VERSION}"
+  local title="$1" sub="${2-$XX_DISPLAY_NAME $XX_VERSION}"
   if _ui_use_gum; then
     gum style --border rounded --border-foreground "$XX_ACCENT" \
       --foreground "$XX_ACCENT" --padding "0 2" --bold "$title" ${sub:+"$sub"}

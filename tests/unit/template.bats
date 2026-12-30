@@ -630,7 +630,7 @@ X
   run template_render_all
   [ "$status" -eq 0 ]
   [ ! -e "$HOME/.config/pat/config.json" ]
-  grep -q 'rngr user' "$XX_LOG_FILE"
+  grep -q 'ranger user' "$XX_LOG_FILE"
 }
 
 @test "render: rts keying without a PTT device is refused with a fix" {
@@ -778,7 +778,7 @@ all_dests() { _tpl_derive >/dev/null 2>&1; _tpl_table | cut -d'|' -f3; }
   grep -qx 'AutoreplyOnAtStartup=true' "$HOME/.config/JS8Call.ini"
 }
 
-@test "nocall: rngr user --edit and rngr grid re-render the apps with the new values" {
+@test "nocall: ranger user --edit and ranger grid re-render the apps with the new values" {
   prep_nocall
   template_render_all
   run "$REPO_ROOT/bin/dispatch" user --edit <<< $'kd7abc\n\n\n'

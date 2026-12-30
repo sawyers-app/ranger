@@ -142,13 +142,13 @@ case "$field" in
   call)
     v="$(kv "$XX_CONFIG_DIR/user.conf" XX_CALL)" || v=""
     case "$v" in
-      '') printf 'no callsign: run rngr user\n' ;;
+      '') printf 'no callsign: run ranger user\n' ;;
       NOCALL) printf 'NOCALL (listen only)\n' ;;
       *) printf '%s\n' "$v" ;;
     esac ;;
   grid)
     v="$(kv "$XX_CONFIG_DIR/user.conf" XX_GRID)" || v=""
-    if [ -n "$v" ]; then printf '%s\n' "$v"; else printf 'no grid: run rngr grid\n'; fi ;;
+    if [ -n "$v" ]; then printf '%s\n' "$v"; else printf 'no grid: run ranger grid\n'; fi ;;
   mode)
     m=""
     if [ -f "$XX_STATE_DIR/mode" ]; then IFS= read -r m < "$XX_STATE_DIR/mode" || [ -n "$m" ]; fi
@@ -194,7 +194,7 @@ case "$field" in
     printf '%s (%s ago)\n' "$lvl" "$(ago "$age")" ;;
   nextnet|netwhen)
     if [ ! -f "$XX_CONFIG_DIR/nets.conf" ]; then
-      printf 'no nets.conf: run rngr setup --only conky\n'; exit 0
+      printf 'no nets.conf: run ranger setup --only conky\n'; exit 0
     fi
     if ! next_net; then printf 'none set (edit nets.conf)\n'; exit 0; fi
     if [ "$field" = nextnet ]; then plain 24 "$NN_NAME"; exit 0; fi
@@ -247,7 +247,7 @@ case "$field" in
     # The weekly update check's file (lib/updatecheck.sh): one release tag, else nothing.
     t=""
     if [ -f "$XX_STATE_DIR/update-available" ]; then IFS= read -r t < "$XX_STATE_DIR/update-available" || t="${t:-}"; fi
-    if [[ "$t" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then printf '%s: %s update\n' "$t" "${name:-rngr}"; fi ;;
+    if [[ "$t" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then printf '%s: ranger update\n' "$t"; fi ;;
   *)
     printf 'Usage: rngr-status.sh call|grid|mode|rig|radio|ip|battery|amcon|nextnet|netwhen|temp|wifi|update\n' >&2
     exit 2 ;;

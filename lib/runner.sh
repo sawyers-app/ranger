@@ -557,7 +557,7 @@ run_summary() {
     [ "${RUN_STATUS[$id]:-}" = failed ] || continue
     failed+=("$id")
     ui_fail "$(cat_name "$id") — ${RUN_DETAIL[$id]:-${RUNNER_REASON[${RUN_CLASS[$id]}]}}"
-    printf '    Retry: %s setup --only %s\n' "$XX_PREFIX" "$id" >&2
+    printf '    Retry: %s setup --only %s\n' "$XX_CMD" "$id" >&2
   done
   for kind in installed present skipped current; do
     for id in "${RUN_ORDER[@]:-}"; do
@@ -573,14 +573,14 @@ run_summary() {
         present) ui_ok "$(cat_name "$id") — already on this computer" ;;
         skipped)
           ui_skip "$(cat_name "$id") — skipped — you can run it later"
-          printf '    Retry: %s setup --only %s\n' "$XX_PREFIX" "$id"
+          printf '    Retry: %s setup --only %s\n' "$XX_CMD" "$id"
           ;;
         current) ui_skip "$(cat_name "$id") — already current" ;;
       esac
     done
   done
   if [ "${#failed[@]}" -ge 2 ]; then
-    printf '\nRetry all failed: %s setup --only %s\n' "$XX_PREFIX" "$(IFS=,; printf '%s' "${failed[*]}")"
+    printf '\nRetry all failed: %s setup --only %s\n' "$XX_CMD" "$(IFS=,; printf '%s' "${failed[*]}")"
   fi
   if [ -n "${_RUNNER_NOTES[*]:-}" ]; then
     printf '\nThings to do next:\n'
@@ -598,7 +598,7 @@ run_summary() {
     done
     if [ "${#left[@]}" -gt 0 ]; then
       printf '\nNot started: %s\n' "$(IFS=,; printf '%s' "${leftnames[*]}" | sed 's/,/, /g')"
-      printf 'Retry: %s setup --only %s\n' "$XX_PREFIX" "$(IFS=,; printf '%s' "${left[*]}")"
+      printf 'Retry: %s setup --only %s\n' "$XX_CMD" "$(IFS=,; printf '%s' "${left[*]}")"
     fi
   fi
   printf '\nFull log: %s\n' "${XX_LOG_FILE:-}"

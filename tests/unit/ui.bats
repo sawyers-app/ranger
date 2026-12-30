@@ -126,7 +126,7 @@ setup() {
 @test "ui_header shows brand name and version" {
   run ui_header "Setup"
   assert_output --partial "Setup"
-  assert_output --partial "$XX_NAME"
+  assert_output --partial "$XX_DISPLAY_NAME"
   assert_output --partial "$XX_VERSION"
 }
 

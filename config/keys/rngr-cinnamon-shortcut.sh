@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cinnamon keyboard shortcuts for rngr (lib/keys.sh). Run by the undo journal too, so
+# Cinnamon keyboard shortcuts for ranger (lib/keys.sh). Run by the undo journal too, so
 # it is a stand-alone script that needs nothing but gsettings.
 #
 #   add <name> <keys> <command>   a custom shortcut, like Keyboard > Shortcuts > Add custom

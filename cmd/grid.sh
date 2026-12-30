@@ -1,10 +1,10 @@
 # shellcheck shell=bash
 # summary: Show or set your Maidenhead grid square, or read it from a GPS
-# rngr grid: sourced by bin/dispatch.
+# ranger grid: sourced by bin/dispatch.
 
 _grid_usage() {
   cat <<U
-Usage: ${XX_PREFIX} grid [<grid> | --clear | --gps | --gps-time [<port>] | --gps-time-off]
+Usage: ${XX_CMD} grid [<grid> | --clear | --gps | --gps-time [<port>] | --gps-time-off]
   (no options)     show your saved grid
   <grid>           save it, e.g. CN87 or CN87up
   --clear          forget the saved grid (the apps are written without one)
@@ -29,14 +29,14 @@ _grid_save() {
 _grid_offer_time() {
   gps_time_is_set && return 0
   if [ "${XX_YES:-}" = 1 ] || [ -z "$(gps_time_devices)" ]; then
-    ui_note "Tip: to keep this computer's clock right from the GPS (FT8 and JS8 need it within 1 second, even without internet), run: $XX_PREFIX grid --gps-time"
+    ui_note "Tip: to keep this computer's clock right from the GPS (FT8 and JS8 need it within 1 second, even without internet), run: $XX_CMD grid --gps-time"
     return 0
   fi
   if ui_confirm "Also use this GPS to keep the computer's clock right? FT8 and JS8 need the clock within 1 second, and without internet nothing else sets it. (Your password may be asked for.)"; then
     log_mark_latest
     gps_time_apply
   else
-    ui_note "Clock left as it is. Turn GPS time on later with: $XX_PREFIX grid --gps-time"
+    ui_note "Clock left as it is. Turn GPS time on later with: $XX_CMD grid --gps-time"
   fi
 }
 
@@ -52,7 +52,7 @@ cmd_main() {
       id_load
       printf 'Grid: %s\n' "${XX_GRID:-(not set)}"
       if [ -z "${XX_GRID:-}" ]; then
-        ui_note "Set it with: $XX_PREFIX grid CN87 (your own grid square), or from a GPS: $XX_PREFIX grid --gps"
+        ui_note "Set it with: $XX_CMD grid CN87 (your own grid square), or from a GPS: $XX_CMD grid --gps"
       fi
       ;;
     -h|--help) _grid_usage ;;
@@ -60,7 +60,7 @@ cmd_main() {
     --gps)
       fix="$(gps_fix)" || rc=$?
       if [ "$rc" -eq 1 ]; then
-        ui_fail "no GPS fix — go near a window and try again: $XX_PREFIX grid --gps"
+        ui_fail "no GPS fix — go near a window and try again: $XX_CMD grid --gps"
         return 1
       fi
       [ "$rc" -eq 0 ] || return 1
@@ -70,7 +70,7 @@ cmd_main() {
       if ui_confirm "Save $g as your grid?" --yes-ok; then
         _grid_save "$g" || return 1
       else
-        ui_note "Not saved. Save it later with: $XX_PREFIX grid $g"
+        ui_note "Not saved. Save it later with: $XX_CMD grid $g"
       fi
       _grid_offer_time
       ;;

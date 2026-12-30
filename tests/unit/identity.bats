@@ -10,7 +10,7 @@ setup() {
   xx_paths_init
   log_init
   mkdir -p "$BATS_TEST_TMPDIR/bin"
-  ln -s "$REPO_ROOT/bin/dispatch" "$BATS_TEST_TMPDIR/bin/rngr"
+  ln -s "$REPO_ROOT/bin/dispatch" "$BATS_TEST_TMPDIR/bin/ranger"
   ln -s "$REPO_ROOT/bin/dispatch" "$BATS_TEST_TMPDIR/bin/xx-user"
   ln -s "$REPO_ROOT/bin/dispatch" "$BATS_TEST_TMPDIR/bin/dispatch"
 }
@@ -149,11 +149,11 @@ mode_of() { stat -c %a "$1"; }
   run secret_set 'bad key' <<< 'x'
   [ "$status" -ne 0 ]
 }
-@test "dispatch as rngr user runs cmd/user.sh and shows identity, no secrets" {
+@test "dispatch as ranger user runs cmd/user.sh and shows identity, no secrets" {
   XX_CALL=KD7ABC XX_GRID=CN87 XX_NAME_OP=Pat
   id_save
   secret_set winlink <<< 'topsecret' >/dev/null 2>&1
-  run "$BATS_TEST_TMPDIR/bin/rngr" user
+  run "$BATS_TEST_TMPDIR/bin/ranger" user
   [ "$status" -eq 0 ]
   [[ "$output" == *"Callsign: KD7ABC"* ]]
   [[ "$output" == *"Grid: CN87"* ]]
@@ -165,55 +165,55 @@ mode_of() { stat -c %a "$1"; }
   [ "$status" -eq 0 ]
   [[ "$output" == *"Callsign:"* ]]
 }
-@test "rngr bogus prints usage listing commands and exits 2" {
-  run "$BATS_TEST_TMPDIR/bin/rngr" bogus
+@test "ranger bogus prints usage listing commands and exits 2" {
+  run "$BATS_TEST_TMPDIR/bin/ranger" bogus
   [ "$status" -eq 2 ]
-  [[ "$output" == *"rngr user"* ]]
+  [[ "$output" == *"ranger user"* ]]
 }
-@test "rngr with no args prints usage on stdout with summaries, exit 0" {
-  run --separate-stderr "$BATS_TEST_TMPDIR/bin/rngr"
+@test "ranger with no args prints usage on stdout with summaries, exit 0" {
+  run --separate-stderr "$BATS_TEST_TMPDIR/bin/ranger"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"rngr user"*"Show or change"* ]]
+  [[ "$output" == *"ranger user"*"Show or change"* ]]
   [ -z "$stderr" ]
 }
-@test "rngr help / --version create no folders" {
+@test "ranger help / --version create no folders" {
   fresh="$BATS_TEST_TMPDIR/fresh"
   local -a invocations=("help" "-h" "--help" "--version" "help update" "radio --help")
   for f in "$REPO_ROOT"/cmd/*.sh "$REPO_ROOT"/addons/*/cmd/*.sh; do [ -f "$f" ] || continue; n="${f##*/}"; invocations+=("${n%.sh} --help" "${n%.sh} -h" "help ${n%.sh}"); done
   for a in "${invocations[@]}"; do
     # shellcheck disable=SC2086  # $a is "word word" on purpose
     run env HOME="$fresh/h" XDG_CONFIG_HOME="$fresh/c" XDG_DATA_HOME="$fresh/d" \
-      XDG_STATE_HOME="$fresh/s" XDG_CACHE_HOME="$fresh/k" "$BATS_TEST_TMPDIR/bin/rngr" $a
-    [ "$status" -eq 0 ] || { echo "rngr $a: status $status: $output"; return 1; }
-    [ ! -e "$fresh" ] || { echo "rngr $a created folders"; return 1; }
+      XDG_STATE_HOME="$fresh/s" XDG_CACHE_HOME="$fresh/k" "$BATS_TEST_TMPDIR/bin/ranger" $a
+    [ "$status" -eq 0 ] || { echo "ranger $a: status $status: $output"; return 1; }
+    [ ! -e "$fresh" ] || { echo "ranger $a created folders"; return 1; }
   done
 }
-@test "rngr help <command> shows that command's own help; unknown topic shows the list" {
-  run "$BATS_TEST_TMPDIR/bin/rngr" help update
+@test "ranger help <command> shows that command's own help; unknown topic shows the list" {
+  run "$BATS_TEST_TMPDIR/bin/ranger" help update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Usage: rngr update"* ]]
-  run "$BATS_TEST_TMPDIR/bin/rngr" help nonesuch
+  [[ "$output" == *"Usage: ranger update"* ]]
+  run "$BATS_TEST_TMPDIR/bin/ranger" help nonesuch
   [ "$status" -eq 0 ]
   [[ "$output" == *"Commands:"* ]]
 }
-@test "rngr rejects a leading dash with Unknown option, exit 2" {
-  run "$BATS_TEST_TMPDIR/bin/rngr" --bogus
+@test "ranger rejects a leading dash with Unknown option, exit 2" {
+  run "$BATS_TEST_TMPDIR/bin/ranger" --bogus
   [ "$status" -eq 2 ]
   [[ "$output" == *"Unknown option: --bogus"* ]]
-  run "$BATS_TEST_TMPDIR/bin/rngr" -x
+  run "$BATS_TEST_TMPDIR/bin/ranger" -x
   [ "$status" -eq 2 ]
 }
 @test "usage columns line up on the longest command name" {
-  run "$BATS_TEST_TMPDIR/bin/rngr" help
+  run "$BATS_TEST_TMPDIR/bin/ranger" help
   longest=0
   for f in "$REPO_ROOT"/cmd/*.sh "$REPO_ROOT"/addons/*/cmd/*.sh; do [ -f "$f" ] || continue; n="${f##*/}"; n="${n%.sh}"; [ "${#n}" -le "$longest" ] || longest="${#n}"; done
   # every summary starts at the same column: prefix + longest name + 2 spaces
   seen=0
   while IFS= read -r l; do
-    [[ "$l" == "  rngr "* ]] || continue
+    [[ "$l" == "  ranger "* ]] || continue
     seen=$((seen + 1))
-    d="${l:$((2 + 5 + longest + 2))}"
-    { [ "${d:0:1}" != " " ] && [ -n "$d" ] && [ "${l:$((2 + 5 + longest)):2}" = "  " ]; } || { echo "bad line: $l"; return 1; }
+    d="${l:$((2 + 7 + longest + 2))}"
+    { [ "${d:0:1}" != " " ] && [ -n "$d" ] && [ "${l:$((2 + 7 + longest)):2}" = "  " ]; } || { echo "bad line: $l"; return 1; }
   done <<< "$output"
   [ "$seen" -ge 1 ]
 }
@@ -227,15 +227,15 @@ mode_of() { stat -c %a "$1"; }
     [[ "$(sed -n 2p "$f")" == "# summary: "[A-Z]* ]] || { echo "summary of $f starts lower-case"; return 1; }
   done
 }
-@test "rngr help / -h / --help print usage and exit 0" {
+@test "ranger help / -h / --help print usage and exit 0" {
   for a in help -h --help; do
-    run "$BATS_TEST_TMPDIR/bin/rngr" "$a"
+    run "$BATS_TEST_TMPDIR/bin/ranger" "$a"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"rngr user"*"Show or change"* ]]
+    [[ "$output" == *"ranger user"*"Show or change"* ]]
   done
 }
-@test "rngr --version prints the version" {
-  run "$BATS_TEST_TMPDIR/bin/rngr" --version
+@test "ranger --version prints the version" {
+  run "$BATS_TEST_TMPDIR/bin/ranger" --version
   [ "$status" -eq 0 ]
   # a release tag, dev-<commit>, or (no git checkout here) brand.sh's constant
   [[ "$output" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || [[ "$output" =~ ^dev-[0-9a-f]{8}$ ]] || [ "$output" = "$XX_VERSION" ]
@@ -243,53 +243,53 @@ mode_of() { stat -c %a "$1"; }
 @test "legacy xx-user basename is no longer supported: usage, exit 2" {
   run "$BATS_TEST_TMPDIR/bin/xx-user"
   [ "$status" -eq 2 ]
-  [[ "$output" == *"rngr user"* ]]
+  [[ "$output" == *"ranger user"* ]]
 }
-@test "rngr rejects a subcommand with path characters, exit 2" {
-  run "$BATS_TEST_TMPDIR/bin/rngr" ../lib/core
+@test "ranger rejects a subcommand with path characters, exit 2" {
+  run "$BATS_TEST_TMPDIR/bin/ranger" ../lib/core
   [ "$status" -eq 2 ]
 }
-@test "rngr user --edit prompts, saves, and re-renders the installed apps' configs" {
+@test "ranger user --edit prompts, saves, and re-renders the installed apps' configs" {
   # bin/dispatch loads lib/template.sh, so the real template_render_all runs: an app with
   # an ok state row gets its config written with the new callsign.
   state_set js8call 1.0 apt ok
-  run bash -c "XX_UI=plain; printf 'kd7abc\ncn87up\nPat\n' | '$BATS_TEST_TMPDIR/bin/rngr' user --edit"
+  run bash -c "XX_UI=plain; printf 'kd7abc\ncn87up\nPat\n' | '$BATS_TEST_TMPDIR/bin/ranger' user --edit"
   [ "$status" -eq 0 ]
   grep -qx 'MyCall=KD7ABC' "$XDG_CONFIG_HOME/JS8Call.ini"
   XX_CALL="" XX_GRID="" XX_NAME_OP=""
   id_load
   [ "$XX_CALL" = KD7ABC ]; [ "$XX_GRID" = CN87up ]
 }
-@test "rngr user --edit cancelled on first run saves nothing, exits 1" {
-  run "$BATS_TEST_TMPDIR/bin/rngr" user --edit < /dev/null
+@test "ranger user --edit cancelled on first run saves nothing, exits 1" {
+  run "$BATS_TEST_TMPDIR/bin/ranger" user --edit < /dev/null
   [ "$status" -eq 1 ]
   [ ! -e "$XX_CONFIG_DIR/user.conf" ]
 }
-@test "rngr user --set-winlink-password stores the secret" {
-  run bash -c "printf 'pw123\n' | '$BATS_TEST_TMPDIR/bin/rngr' user --set-winlink-password"
+@test "ranger user --set-winlink-password stores the secret" {
+  run bash -c "printf 'pw123\n' | '$BATS_TEST_TMPDIR/bin/ranger' user --set-winlink-password"
   [ "$status" -eq 0 ]
   [ "$(secret_get winlink)" = pw123 ]
 }
-@test "rngr user --set-winlink-password writes the password into Pat's config" {
+@test "ranger user --set-winlink-password writes the password into Pat's config" {
   XX_CALL=KD7ABC XX_GRID=CN87up XX_NAME_OP=Pat id_save
   state_set pat 1.0 deb ok
-  run bash -c "printf 'pw123\n' | '$BATS_TEST_TMPDIR/bin/rngr' user --set-winlink-password"
+  run bash -c "printf 'pw123\n' | '$BATS_TEST_TMPDIR/bin/ranger' user --set-winlink-password"
   [ "$status" -eq 0 ]
   [ "$(jq -r .secure_login_password "$XDG_CONFIG_HOME/pat/config.json")" = pw123 ]
 }
-@test "rngr user --set-winlink-password: Pat config update failure keeps the secret and says how to retry" {
+@test "ranger user --set-winlink-password: Pat config update failure keeps the secret and says how to retry" {
   XX_CALL=KD7ABC XX_GRID=CN87up XX_NAME_OP=Pat id_save
   state_set pat 1.0 deb ok
   mkdir -p "$XDG_CONFIG_HOME/pat"
   printf '{not json' > "$XDG_CONFIG_HOME/pat/config.json"
-  run bash -c "printf 'pw123\n' | '$BATS_TEST_TMPDIR/bin/rngr' user --set-winlink-password"
+  run bash -c "printf 'pw123\n' | '$BATS_TEST_TMPDIR/bin/ranger' user --set-winlink-password"
   [ "$status" -ne 0 ]
   [ "$(secret_get winlink)" = pw123 ]
   [[ "$output" == *"Pat"* ]]
-  [[ "$output" == *"rngr user --set-winlink-password"* ]]
+  [[ "$output" == *"ranger user --set-winlink-password"* ]]
 }
 @test "dispatcher resolves its own repo through the symlink when XX_REPO_DIR is unset" {
-  run env -u XX_REPO_DIR "$BATS_TEST_TMPDIR/bin/rngr" user
+  run env -u XX_REPO_DIR "$BATS_TEST_TMPDIR/bin/ranger" user
   [ "$status" -eq 0 ]
   [[ "$output" == *"Callsign:"* ]]
 }
@@ -323,23 +323,23 @@ mode_of() { stat -c %a "$1"; }
   run secret_get ''
   [ "$status" -ne 0 ]
 }
-@test "rngr user --set-winlink-password with empty value fails without Saved" {
-  run bash -c "printf '\n' | '$BATS_TEST_TMPDIR/bin/rngr' user --set-winlink-password"
+@test "ranger user --set-winlink-password with empty value fails without Saved" {
+  run bash -c "printf '\n' | '$BATS_TEST_TMPDIR/bin/ranger' user --set-winlink-password"
   [ "$status" -ne 0 ]
   [[ "$output" != *Saved* ]]
 }
-@test "rngr user --edit when saving fails exits non-zero without Saved" {
+@test "ranger user --edit when saving fails exits non-zero without Saved" {
   mkdir "$XX_CONFIG_DIR/user.conf"
-  run bash -c "printf 'kd7abc\ncn87\nPat\n' | '$BATS_TEST_TMPDIR/bin/rngr' user --edit"
+  run bash -c "printf 'kd7abc\ncn87\nPat\n' | '$BATS_TEST_TMPDIR/bin/ranger' user --edit"
   [ "$status" -ne 0 ]
   [[ "$output" != *Saved* ]]
 }
-@test "rngr user rejects unknown and extra arguments with exit 2" {
-  run "$BATS_TEST_TMPDIR/bin/rngr" user --bogus
+@test "ranger user rejects unknown and extra arguments with exit 2" {
+  run "$BATS_TEST_TMPDIR/bin/ranger" user --bogus
   [ "$status" -eq 2 ]
-  run "$BATS_TEST_TMPDIR/bin/rngr" user --edit extra
+  run "$BATS_TEST_TMPDIR/bin/ranger" user --edit extra
   [ "$status" -eq 2 ]
-  run "$BATS_TEST_TMPDIR/bin/rngr" user extra
+  run "$BATS_TEST_TMPDIR/bin/ranger" user extra
   [ "$status" -eq 2 ]
 }
 @test "dispatcher: name without the prefix is unknown, exit 2" {
@@ -353,8 +353,8 @@ mode_of() { stat -c %a "$1"; }
   cp -R "$REPO_ROOT/lib" "$REPO_ROOT/bin" "$BATS_TEST_TMPDIR/repo/"
   mkdir "$BATS_TEST_TMPDIR/repo/cmd"
   echo '# nothing' > "$BATS_TEST_TMPDIR/repo/cmd/empty.sh"
-  ln -s "$BATS_TEST_TMPDIR/repo/bin/dispatch" "$BATS_TEST_TMPDIR/repo/rngr"
-  run env XX_REPO_DIR="$BATS_TEST_TMPDIR/repo" "$BATS_TEST_TMPDIR/repo/rngr" empty
+  ln -s "$BATS_TEST_TMPDIR/repo/bin/dispatch" "$BATS_TEST_TMPDIR/repo/ranger"
+  run env XX_REPO_DIR="$BATS_TEST_TMPDIR/repo" "$BATS_TEST_TMPDIR/repo/ranger" empty
   [ "$status" -eq 70 ]
   [[ "$output" == *"cmd_main"* ]]
 }
@@ -398,7 +398,7 @@ mode_of() { stat -c %a "$1"; }
   run id_prompt <<< $'\n\nPat'
   [ "$status" -eq 0 ]
   [[ "$output" == *"Callsign (leave blank if you don't have one yet)"* ]]
-  [[ "$output" == *"Grid square (leave blank if you don't know it"*"rngr grid"* ]]
+  [[ "$output" == *"Grid square (leave blank if you don't know it"*"ranger grid"* ]]
   XX_CALL="" XX_GRID="" XX_NAME_OP=""
   id_prompt <<< $'\n\nPat' >/dev/null 2>&1
   [ "$XX_CALL" = NOCALL ]; [ -z "$XX_GRID" ]; [ "$XX_NAME_OP" = Pat ]
@@ -418,7 +418,7 @@ mode_of() { stat -c %a "$1"; }
   [ "$status" -eq 0 ]
   grep -qx 'XX_CALL=NOCALL' "$XX_CONFIG_DIR/user.conf"
   grep -qx 'XX_GRID=' "$XX_CONFIG_DIR/user.conf"
-  [[ "$output" == *"No callsign set: the radio apps are set up to listen only. Don't transmit until you have a license and have run: rngr user --edit"* ]]
+  [[ "$output" == *"No callsign set: the radio apps are set up to listen only. Don't transmit until you have a license and have run: ranger user --edit"* ]]
 }
 @test "nocall: user shows NOCALL as no callsign yet" {
   printf 'XX_CALL=NOCALL\nXX_GRID=\nXX_NAME_OP=Pat\n' > "$XX_CONFIG_DIR/user.conf"
@@ -441,7 +441,7 @@ mode_of() { stat -c %a "$1"; }
   printf 'XX_CALL=NOCALL\nXX_GRID=CN87\nXX_NAME_OP=Pat\n' > "$XX_CONFIG_DIR/user.conf"
   run "$REPO_ROOT/bin/dispatch" user --edit <<< $'kd7abc\n\n\n'
   [ "$status" -eq 0 ]
-  [[ "$output" == *"rngr user --set-winlink-password"* ]]
+  [[ "$output" == *"ranger user --set-winlink-password"* ]]
   run "$REPO_ROOT/bin/dispatch" user --edit <<< $'w1aw\n\n\n'
   [[ "$output" != *"set-winlink-password"* ]]
 }

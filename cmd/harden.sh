@@ -1,10 +1,10 @@
 # shellcheck shell=bash
 # summary: Turn on optional security settings (firewall, Wi-Fi address privacy, SSH login protection, Lynis, OpenSnitch)
-# Sourced by bin/dispatch (rngr harden); defines cmd_main.
+# Sourced by bin/dispatch (ranger harden); defines cmd_main.
 
 _harden_usage() {
   cat <<U
-Usage: ${XX_PREFIX} harden [--undo]
+Usage: ${XX_CMD} harden [--undo]
   (no options)   choose optional security settings; nothing is changed until you pick something
   --undo         undo every hardening change this installer made
 U

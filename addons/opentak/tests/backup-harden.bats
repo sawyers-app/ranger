@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-# OpenTAK Server add-on: its part of 'rngr backup' / 'rngr restore' (opentakserver::backup)
-# and of 'rngr harden --undo' (opentakserver::harden_undo_note). Moved from
+# OpenTAK Server add-on: its part of 'ranger backup' / 'ranger restore' (opentakserver::backup)
+# and of 'ranger harden --undo' (opentakserver::harden_undo_note). Moved from
 # tests/unit/backup.bats and tests/unit/harden.bats.
 load '../../../tests/helpers'
 bats_require_minimum_version 1.5.0
@@ -73,8 +73,8 @@ ots_home() {
   run harden_undo
   [ "$status" -eq 0 ]
   [[ "$output" == *"WARNING"*"OpenTAK Server"*"every network"* ]]
-  [[ "$output" == *"$XX_PREFIX opentak plain off"* ]]
-  [[ "$output" == *"$XX_PREFIX harden"* ]]
+  [[ "$output" == *"$XX_CMD opentak plain off"* ]]
+  [[ "$output" == *"$XX_CMD harden"* ]]
   rm -f "$XX_STATE_DIR/opentakserver.done"
   harden_apply ufw
   run harden_undo

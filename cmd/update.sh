@@ -4,7 +4,7 @@
 
 _update_usage() {
   cat <<U
-Usage: ${XX_PREFIX} update [--check | --rollback | --apps | --notify on|off]
+Usage: ${XX_CMD} update [--check | --rollback | --apps | --notify on|off]
   (no options)   switch to the newest released version, then upgrade your apps
   --check        say whether a newer version exists; change nothing
   --rollback     go back to the version you had before the last update
@@ -12,7 +12,7 @@ Usage: ${XX_PREFIX} update [--check | --rollback | --apps | --notify on|off]
   --notify on|off  the weekly check for a new version (on by default): a desktop notice,
                  a line on the Conky panel and before other commands. It only downloads
                  the list of versions; updating is always your choice.
-Your callsign and grid come from '${XX_PREFIX} user --edit' and are written into the apps
+Your callsign and grid come from '${XX_CMD} user --edit' and are written into the apps
 again after an update; every other app setting you changed is kept.
 U
 }
@@ -45,7 +45,7 @@ _update_short() {
 _update_prepare() {
   local dirty
   if ! _update_git rev-parse --git-dir >/dev/null 2>&1; then
-    printf 'This copy of %s was not installed with git, so it cannot update itself. Re-run the install command from the project page.\n' "$XX_NAME" >&2
+    printf 'This copy of %s was not installed with git, so it cannot update itself. Re-run the install command from the project page.\n' "$XX_DISPLAY_NAME" >&2
     return 1
   fi
   if ! dirty="$(_update_git status --porcelain --untracked-files=no)"; then
@@ -53,7 +53,7 @@ _update_prepare() {
     return 1
   fi
   if [ -n "$dirty" ]; then
-    printf 'There are changes in %s that you made yourself, and updating could overwrite them.\nSave or undo them (see: git -C %s status), then run %s update again.\n' "$XX_REPO_DIR" "$XX_REPO_DIR" "$XX_PREFIX" >&2
+    printf 'There are changes in %s that you made yourself, and updating could overwrite them.\nSave or undo them (see: git -C %s status), then run %s update again.\n' "$XX_REPO_DIR" "$XX_REPO_DIR" "$XX_CMD" >&2
     return 1
   fi
 }
@@ -68,7 +68,7 @@ _update_fetch() {
   fi
   if ! ui_spin "Checking for new versions" run_logged env -u GIT_ALLOW_PROTOCOL git -C "$XX_REPO_DIR" "${allow[@]}" \
       fetch --tags --prune --prune-tags --quiet origin; then
-    printf 'Could not download the list of versions. Updates are only fetched over https, so check your internet connection and that the project address in %s starts with https://, then try again. Details: %s log\n' "$XX_REPO_DIR" "$XX_PREFIX" >&2
+    printf 'Could not download the list of versions. Updates are only fetched over https, so check your internet connection and that the project address in %s starts with https://, then try again. Details: %s log\n' "$XX_REPO_DIR" "$XX_CMD" >&2
     return 1
   fi
 }
@@ -78,7 +78,7 @@ _update_checkout() {
   local ref="$1"
   if [[ "$ref" =~ $_update_tag_re ]]; then ref="refs/tags/$ref"; fi
   if ! run_logged git -C "$XX_REPO_DIR" checkout --quiet --detach "$ref"; then
-    printf 'Could not switch to %s. Details: %s log\n' "$1" "$XX_PREFIX" >&2
+    printf 'Could not switch to %s. Details: %s log\n' "$1" "$XX_CMD" >&2
     return 1
   fi
 }
@@ -107,7 +107,7 @@ _update_stale_ids() {
   [ -f "$XX_STATE_DIR/state.tsv" ] || return 0
   while IFS=$'\t' read -r id ver method status _; do
     [ "$status" = ok ] || continue
-    # VARA is set up by `rngr vara` from your own zip, not from the catalog.
+    # VARA is set up by `ranger vara` from your own zip, not from the catalog.
     case "$id" in vara-hf|vara-fm) continue ;; esac
     if ! want="$(run_app_ver "$id" 2>/dev/null)"; then
       # An app that left the catalog (an old state row) is skipped without a word.
@@ -160,7 +160,7 @@ _update_apps() {
     if ui_spin "Updating Flatpak apps…" run_logged flatpak update --user -y; then
       ui_ok "Flatpak apps are up to date"
     else
-      ui_fail "Flatpak apps could not be updated — check your internet connection, then run: $XX_PREFIX update --apps"
+      ui_fail "Flatpak apps could not be updated — check your internet connection, then run: $XX_CMD update --apps"
       rc=3
     fi
   fi
@@ -170,7 +170,7 @@ _update_apps() {
     if _m_apt_refresh force && _m_apt_sudo DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y "${pkgs[@]}"; then
       ui_ok "Apps from extra package sources are up to date ($ids)"
     else
-      ui_fail "Could not upgrade $ids — ${RUNNER_REASON[${XX_FAIL_CLASS:-unknown}]:-${RUNNER_REASON[unknown]}} Then run: $XX_PREFIX update --apps"
+      ui_fail "Could not upgrade $ids — ${RUNNER_REASON[${XX_FAIL_CLASS:-unknown}]:-${RUNNER_REASON[unknown]}} Then run: $XX_CMD update --apps"
       rc=3
     fi
   fi
@@ -189,18 +189,18 @@ _update_post() { # <prev|"">
   uc_ensure
   # The Conky panel's config is rewritten so it has this version's rows (the Update row).
   if [ "$(state_get conky status 2>/dev/null)" = ok ] && declare -F conky::configure >/dev/null; then
-    conky::configure || ui_note "The Conky panel could not be refreshed (see: $XX_PREFIX log). Retry: $XX_PREFIX setup --only conky"
+    conky::configure || ui_note "The Conky panel could not be refreshed (see: $XX_CMD log). Retry: $XX_CMD setup --only conky"
   fi
   # Menu icons (and QtTermTCP's menu entry) for apps an earlier version installed.
   if declare -F apps_menu_refresh >/dev/null; then apps_menu_refresh; fi
   _update_apps || rc=$?
   # New versions may bring new settings files: write them from your callsign and radio.
   if ! template_render_all; then
-    ui_note "Some app settings (callsign, radio) could not be written; the reason is above and in: $XX_PREFIX log"
-    printf "    Retry: %s user --edit   (press Enter to keep each answer; it writes the settings again)\n" "$XX_PREFIX"
+    ui_note "Some app settings (callsign, radio) could not be written; the reason is above and in: $XX_CMD log"
+    printf "    Retry: %s user --edit   (press Enter to keep each answer; it writes the settings again)\n" "$XX_CMD"
   fi
   if [ "$rc" -ne 0 ]; then
-    printf '\nThe new version is in place, but some apps did not upgrade (see above).\nTo try the apps again: %s update --apps\nTo go back to the previous version: %s update --rollback\n' "$XX_PREFIX" "$XX_PREFIX" >&2
+    printf '\nThe new version is in place, but some apps did not upgrade (see above).\nTo try the apps again: %s update --apps\nTo go back to the previous version: %s update --rollback\n' "$XX_CMD" "$XX_CMD" >&2
   else
     ui_ok "All up to date."
   fi
@@ -221,7 +221,7 @@ _update_rollback() {
   _update_prepare || return 1
   _update_checkout "$prev" || return 1
   ui_ok "Rolled back to $(_update_short "$prev")"
-  printf 'Your installed apps were not changed. Run: %s setup   to line them up with this version.\n' "$XX_PREFIX"
+  printf 'Your installed apps were not changed. Run: %s setup   to line them up with this version.\n' "$XX_CMD"
 }
 
 # _update_notify_only: the weekly timer's run. Quiet: a failure is logged, never shown,
@@ -260,21 +260,21 @@ _update_notify_set() {
       _kv_write "$XX_CONFIG_DIR/update.conf" UPDATE_NOTIFY=on || return 1
       if ! uc_on; then
         printf 'Could not write the weekly check'"'"'s timer files (see: %s log). Check free disk space, then run: %s update --notify on
-' "$XX_PREFIX" "$XX_PREFIX" >&2
+' "$XX_CMD" "$XX_CMD" >&2
         return 1
       fi
-      ui_ok "The weekly update check is on. Turn it off with: $XX_PREFIX update --notify off" ;;
+      ui_ok "The weekly update check is on. Turn it off with: $XX_CMD update --notify off" ;;
     off)
       _kv_write "$XX_CONFIG_DIR/update.conf" UPDATE_NOTIFY=off || return 1
       if ! uc_off; then
         printf 'The weekly check is turned off, but its timer could not be fully removed (see: %s log). Run: %s update --notify off   again.
-' "$XX_PREFIX" "$XX_PREFIX" >&2
+' "$XX_CMD" "$XX_CMD" >&2
         return 1
       fi
-      ui_ok "The weekly update check is off. To check by hand: $XX_PREFIX update --check" ;;
+      ui_ok "The weekly update check is off. To check by hand: $XX_CMD update --check" ;;
     *)
       printf 'Use: %s update --notify on   or   %s update --notify off
-' "$XX_PREFIX" "$XX_PREFIX" >&2
+' "$XX_CMD" "$XX_CMD" >&2
       return 2 ;;
   esac
 }
@@ -301,7 +301,7 @@ cmd_main() {
   esac
   if [ "$mode" = post ]; then
     if [ $# -gt 2 ] || { [ $# -eq 2 ] && ! _update_is_ref "$2"; }; then
-      printf 'Internal option --post got a bad version. Run: %s update\n' "$XX_PREFIX" >&2
+      printf 'Internal option --post got a bad version. Run: %s update\n' "$XX_CMD" >&2
       return 2
     fi
   elif [ $# -gt 1 ]; then
@@ -319,7 +319,7 @@ cmd_main() {
   if [ "$mode" != check ]; then
     _update_prepare || return 1
   elif ! _update_git rev-parse --git-dir >/dev/null 2>&1; then
-    printf 'This copy of %s was not installed with git, so it cannot check for updates.\n' "$XX_NAME" >&2
+    printf 'This copy of %s was not installed with git, so it cannot check for updates.\n' "$XX_DISPLAY_NAME" >&2
     return 1
   fi
   _update_fetch || return 1
@@ -339,7 +339,7 @@ cmd_main() {
     return 1
   fi
   if [ "$mode" = check ]; then
-    printf 'A newer version is available: %s (you have %s). Run: %s update\n' "$newest" "$(_update_short "$cur")" "$XX_PREFIX"
+    printf 'A newer version is available: %s (you have %s). Run: %s update\n' "$newest" "$(_update_short "$cur")" "$XX_CMD"
     return 0
   fi
   oldprev=""

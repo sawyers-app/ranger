@@ -1,17 +1,17 @@
 # Hardware test checklist
 
-The success test for rngr. It needs a **real Linux Mint 22 computer** (a spare
+The success test for ranger. It needs a **real Linux Mint 22 computer** (a spare
 SSD or a fresh install is best) with a **Yaesu FT-891 and a Digirig**. Items marked
 "if available" need other radios. CI cannot run any of
 this: the container has no display, sound card, USB or radio.
 
 How to use it: work top to bottom. For every item run the exact command, compare
 with **Expect**, and write what you saw under **Record**. Anything that differs is
-a bug: copy the log (`rngr log --path`) and the output of `rngr doctor` into an
+a bug: copy the log (`ranger log --path`) and the output of `ranger doctor` into an
 issue. Tick the box only when Expect is true.
 
 Date: ______  Machine: ______  Mint version (`cat /etc/os-release`): ______
-Installer version (`rngr --version`): ______  Commit/tag: ______
+Installer version (`ranger --version`): ______  Commit/tag: ______
 
 Safety: use a **dummy load** (or a quiet, free frequency you may transmit on, with
 your callsign) for every transmitting step, with the power at the lowest setting
@@ -35,11 +35,11 @@ your callsign) for every transmitting step, with the power at the lowest setting
 - **Expect:** git is installed if it was missing (password asked once); text says
   "Downloading the installer into ~/.local/share/rngr/src" and "Using version vYY.M.D" (the release date)
   (or the main-branch warning if no tag exists); `~/.local/bin` is added to PATH if
-  needed; the `rngr setup` menu appears and takes the keyboard even though the
+  needed; the `ranger setup` menu appears and takes the keyboard even though the
   script came through a pipe.
-- Check afterwards: `ls -l ~/.local/bin/rngr` points at
-  `~/.local/share/rngr/src/bin/dispatch`; `rngr --version` prints a version;
-  a **new** terminal also finds `rngr`.
+- Check afterwards: `ls -l ~/.local/bin/ranger` points at
+  `~/.local/share/rngr/src/bin/dispatch`; `ranger --version` prints a version;
+  a **new** terminal also finds `ranger`.
 - **Record:** version, anything confusing in the wording, did the menu accept keys?
 
 ### 1.1a Bring Linux Mint up to date (fresh Mint)
@@ -53,14 +53,14 @@ your callsign) for every transmitting step, with the power at the lowest setting
   "Updating Linux Mint 0:42  - checking for updates", then a bar with a percent:
   "… [####------]   40%  downloading file 85 of 212", then "… installed 96 of 212 — now:
   setting up libfoo" (a later pass says "pass 2 of 3:"), then "Linux Mint is up to date."
-  Resize the terminal narrow (40 columns): the line still fits on one row. `rngr log` shows `mintupdate-cli upgrade
+  Resize the terminal narrow (40 columns): the line still fits on one row. `ranger log` shows `mintupdate-cli upgrade
   --refresh-cache --yes --keep-configuration` (often twice: when Mint's updater has an
   update itself, it installs only that first) and the packages it installed; Update
   Manager afterwards shows no waiting updates. If some remain, setup says "N updates are
   still waiting — finish them in Update Manager" and carries on.
 - [ ] Optional: press Ctrl+C during the update.  **Expect:** "Stopping after the current
   package… (this can take a minute)" (apt is never cut off mid-package), then "The update was stopped
-  part-way. Don't turn the computer off; run `rngr setup --upgrade` (it will offer to
+  part-way. Don't turn the computer off; run `ranger setup --upgrade` (it will offer to
   repair the package system)." and exit; running that command offers the repair if needed.
 - [ ] If the update changed any package.  **Expect:** right after it: "Linux Mint was
   updated. Restart now so the updates take effect? [Y/n]" (or "Linux Mint needs a restart
@@ -70,10 +70,10 @@ your callsign) for every transmitting step, with the power at the lowest setting
   menu) it asks once more: "Restart now to finish the Linux Mint updates? [Y/n]". With
   nothing to update, no question. Under `--yes`:
   "Restart the computer when you can to finish the updates." and no restart.
-- [ ] `rngr doctor` while a restart is pending.  **Expect:** an info line "Linux Mint
+- [ ] `ranger doctor` while a restart is pending.  **Expect:** an info line "Linux Mint
   needs a restart to finish installing updates — restart when you can".
-- [ ] `rngr doctor` on a system with waiting updates.  **Expect:** an info line
-  "N system updates waiting — run `rngr setup --upgrade` or use Update Manager"
+- [ ] `ranger doctor` on a system with waiting updates.  **Expect:** an info line
+  "N system updates waiting — run `ranger setup --upgrade` or use Update Manager"
   (a •, not a ✗).
 - **Record:** how long the update took, the restart message (if any), anything confusing.
 
@@ -90,7 +90,7 @@ window (not over a pipe).
 
 ### 2.1 Preselected toggles
 
-- [ ] After Easy Install (section 3), run `rngr setup`, choose **Pick categories**, open
+- [ ] After Easy Install (section 3), run `ranger setup`, choose **Pick categories**, open
   a category that has an installed app.
 - **Expect:** already-installed apps are **ticked in advance**; Space toggles; Enter
   confirms; unticking an installed app asks before removing anything ("Kept them. Nothing
@@ -99,7 +99,7 @@ window (not over a pipe).
 
 ### 2.2 Plain menus become gum menus mid-run
 
-- [ ] On a machine where `command -v gum` prints nothing, run `rngr setup --easy`
+- [ ] On a machine where `command -v gum` prints nothing, run `ranger setup --easy`
   (no `--yes`). (The first run can use the plain numbered/typed prompts because gum is
   not installed yet; gum is installed as a core app during the run.)
 - **Expect:** the first questions (callsign, grid, name) work as plain prompts; once
@@ -110,7 +110,7 @@ window (not over a pipe).
 
 ### 2.3 The live install display, and Ctrl+C during a build
 
-- [ ] `rngr setup --only fldigi` (a long source build) on a machine where fldigi is not
+- [ ] `ranger setup --only fldigi` (a long source build) on a machine where fldigi is not
   installed.  **Expect:** two lines redrawn in place: "Installing apps  [###---]  …  2 of
   3 — fldigi" and below it "fldigi 1:23  - compiling: 212 files done · CXX …" (the phase
   goes downloading → configuring the build → compiling → linking → installing files →
@@ -121,22 +121,22 @@ window (not over a pipe).
   not started or interrupted, the shell prompt returns, **the cursor is visible**,
   and `echo $?` printed right after shows `130`. Nothing keeps running:
   `pgrep -af 'make|dpkg|apt-get|curl'` prints nothing (or only other work of yours).
-- Then run `rngr setup --only fldigi` again.  **Expect:** it completes (no stuck lock,
-  no half-installed state); `rngr doctor` is clean.
+- Then run `ranger setup --only fldigi` again.  **Expect:** it completes (no stuck lock,
+  no half-installed state); `ranger doctor` is clean.
 - **Record:** exit code, time to stop, leftovers from `pgrep`, whether the terminal
   needed `reset`.
 
 ## 3. Easy Install
 
-- [ ] `XX_CALL=<your call> XX_GRID=<your grid> rngr setup --easy --yes` (or without
+- [ ] `XX_CALL=<your call> XX_GRID=<your grid> ranger setup --easy --yes` (or without
   the variables to be asked).
 - **Expect:** a progress line per app; exit code 0 (or 3 with a summary line and a
   `Retry:` command for each failed app, and nothing else broken); no firewall or
   fail2ban changes (`sudo ufw status` still says what it said before).
-- **Record:** wall time, apps that failed and the class (`rngr log --failures`).
+- **Record:** wall time, apps that failed and the class (`ranger log --failures`).
 - [ ] Check SDR++ specifically: it must **not** be in the failed list. (In the test container its last
   step, `udevadm control --reload`, always fails because there is no udev; on a real Mint it must work.)
-  **Record:** `rngr log --failures` output (should be empty or only things you understand).
+  **Record:** `ranger log --failures` output (should be empty or only things you understand).
 - [ ] Run the same command again.  **Expect:** every app says "already current"; zero
   installs; it finishes in a minute or two.
 - [ ] Long-run password check: Easy Install asks for your password once and keeps it fresh in
@@ -144,7 +144,7 @@ window (not over a pipe).
   failing with "run `sudo -v` and retry". **Record:** any such failure, and the output of
   `sudo grep -r timestamp_timeout /etc/sudoers /etc/sudoers.d` (a value of 0 makes every
   step fail this way).
-- [ ] `rngr doctor`  **Expect:** green ticks for System, Apps, Conky; the Radio section says
+- [ ] `ranger doctor`  **Expect:** green ticks for System, Apps, Conky; the Radio section says
   the radio is not set up yet (that is next). Exit 0: `echo $?`.
 - [ ] After setup, Firefox's toolbar has a Ranger folder with Black Mail and the AmRRON library links
   (restart Firefox first if it was open). `cat /etc/firefox/policies/policies.json` shows them under
@@ -169,10 +169,10 @@ window (not over a pipe).
 Connect the FT-891 to the Digirig as in the Digirig manual; connect the Digirig to the
 computer; the radio on.
 
-- [ ] `rngr radio --detect`  **Expect:** it lists the USB serial devices and sound
+- [ ] `ranger radio --detect`  **Expect:** it lists the USB serial devices and sound
   cards it found: the FT-891's own CP2105 ports, and the Digirig's "USB Audio Device" /
   "USB PnP Sound Device". **Record:** the raw lines.
-- [ ] `rngr radio`, pick **Yaesu FT-891**, interface **Digirig**.
+- [ ] `ranger radio`, pick **Yaesu FT-891**, interface **Digirig**.
 - **Expect:** you are added to `dialout audio plugdev`; a udev rule is installed; it
   asks you to log out and back in (do it); `ls -l /dev/radio-cat` shows a link to a
   `ttyUSB` device.
@@ -183,7 +183,7 @@ computer; the radio on.
 - **Expect:** vendor `10c4`, model `ea70` (the radio's CP2105), and
   `ID_USB_INTERFACE_NUM=00` (the "Enhanced" port is CAT). The second port, `01`
   ("Standard"), must **not** be `/dev/radio-cat`.
-- [ ] `rigctl -m 1036 -r /dev/radio-cat -s 9600 f` (stop `rngr mode` first)
+- [ ] `rigctl -m 1036 -r /dev/radio-cat -s 9600 f` (stop `ranger mode` first)
   **Expect:** it prints the radio's frequency in Hz.
 - **Record:** `ls -l /dev/ttyUSB*` and `ls -l /dev/serial/by-id/`; whether CAT is on
   interface 00 or 01 on your unit; baud that works (menu 05-06 CAT RATE).
@@ -194,7 +194,7 @@ computer; the radio on.
   **Expect:** one card whose name contains "USB Audio Device" (or "USB PnP Sound Device" /
   "Digirig"), and `XX_AUDIO_ALSA_IN/OUT` use `plughw:CARD=<that name>,DEV=0`.
   **Record:** the exact card name your DR-891 reports.
-- [ ] **IC-705 / IC-9700 (if available):** `rngr radio --detect` then
+- [ ] **IC-705 / IC-9700 (if available):** `ranger radio --detect` then
   `lsusb | grep -i -E '0c26|icom|10c4'` and `ls -l /dev/serial/by-id/`.
   **Expect:** the by-id names carry `IC-705` / `IC-9700`; the radio profile picks the
   right port; `/dev/radio-cat` exists. **Record:** the by-id names (they are used for
@@ -202,12 +202,12 @@ computer; the radio on.
 
 ### 4.3 The radio test, PTT in 2 seconds
 
-- [ ] `rngr test --no-ptt` first.  **Expect:** "radio answers" with the frequency, and a
+- [ ] `ranger test --no-ptt` first.  **Expect:** "radio answers" with the frequency, and a
   sound level reading from 3 seconds of recording (not silent, not clipping).
-- [ ] `rngr test` (with a dummy load), answer **yes** to the transmission.
+- [ ] `ranger test` (with a dummy load), answer **yes** to the transmission.
 - **Expect:** the radio's TX light turns on for about one second and **off again**,
   and the whole PTT step finishes within **2 seconds** (time it:
-  `time rngr test`, ignoring the time you take to type "yes"; or watch the
+  `time ranger test`, ignoring the time you take to type "yes"; or watch the
   TX light). It never stays keyed after the command ends or after Ctrl+C: press
   Ctrl+C during the transmission once to confirm the radio un-keys.
 - **Record:** the measured TX duration, whether the light stuck on, the sound level text.
@@ -216,8 +216,8 @@ computer; the radio on.
 
 For a radio without CAT, the Digirig's RTS line is the PTT.
 
-- [ ] `rngr radio --profile baofeng --iface digirig` (or `anytone`), then
-  `rngr mode packet` (or `aprs`); then `rngr test`.
+- [ ] `ranger radio --profile baofeng --iface digirig` (or `anytone`), then
+  `ranger mode packet` (or `aprs`); then `ranger test`.
 - **Expect:** `systemctl --user status rngr-rigctld` is active; the test (with
   the radio on a dummy load or a free simplex channel) keys the radio for about a second
   through rigctld (`PTT RTS`), not through any app opening the serial port itself.
@@ -229,12 +229,12 @@ For a radio without CAT, the Digirig's RTS line is the PTT.
 
 With a CAT radio (FT-891) and a mode running:
 
-- [ ] `rngr mode winlink-ardop` then `fuser -v /dev/radio-cat` and
+- [ ] `ranger mode winlink-ardop` then `fuser -v /dev/radio-cat` and
   `ss -ltnp | grep 4532`.
 - **Expect:** exactly **one** process holds `/dev/radio-cat`: `rigctld`. Nothing
   else (no `pat`, no `ardopcf`, no `fldigi`, no `flrig`, no `wsjtx`) is listed.
   `rigctld` listens on `127.0.0.1:4532` only.
-- [ ] Repeat for `rngr mode js8`, `rngr mode ft8`, `rngr mode fldigi`, and
+- [ ] Repeat for `ranger mode js8`, `ranger mode ft8`, `ranger mode fldigi`, and
   with the app window open. **Expect:** still only `rigctld` holds the port; the app's
   own radio settings show "Hamlib NET rigctl" at `127.0.0.1:4532` (fldigi: Rig Control,
   Hamlib; WSJT-X/JS8Call: Radio tab).
@@ -246,13 +246,13 @@ With a CAT radio (FT-891) and a mode running:
 
 With the radio set up (section 4) and a mode's app open:
 
-- [ ] **WSJT-X and JS8Call:** `rngr mode ft8`, open WSJT-X -> File -> Settings -> Audio.
+- [ ] **WSJT-X and JS8Call:** `ranger mode ft8`, open WSJT-X -> File -> Settings -> Audio.
   **Expect:** Input and Output are the **Digirig's USB sound card** (the PipeWire/Pulse
-  device), not the laptop's built-in audio. Same for `rngr mode js8` and JS8Call.
+  device), not the laptop's built-in audio. Same for `ranger mode js8` and JS8Call.
   Cross-check with `pactl list short sources | grep -i usb` and
   `grep -i -E 'soundin|soundout|AudioInput|AudioOutput' ~/.config/WSJT-X.ini ~/.config/JS8Call.ini`.
   **Record:** the device names shown in the app and in the ini file.
-- [ ] **fldigi:** `rngr mode fldigi`, Configure -> Sound Card -> Devices (PortAudio).
+- [ ] **fldigi:** `ranger mode fldigi`, Configure -> Sound Card -> Devices (PortAudio).
   **Expect:** the PortAudio device named like the Digirig's card is selected for capture
   and playback (the name must match an entry in the drop-down; an empty or "(none)" field is a bug).
   **Record:** the exact PortAudio device string in `~/.fldigi/fldigi_def.xml`
@@ -262,14 +262,14 @@ With the radio set up (section 4) and a mode's app open:
 
 ## 7. Winlink over ARDOP
 
-### 7.1 `rngr mode winlink-ardop` and the Pat telnet check
+### 7.1 `ranger mode winlink-ardop` and the Pat telnet check
 
-- [ ] Start from a fresh Pat config: `rngr mode off`, then
+- [ ] Start from a fresh Pat config: `ranger mode off`, then
   `mv ~/.config/pat/config.json ~/.config/pat/config.json.before-test` (if it exists).
-- [ ] `rngr user --set-winlink-password` (your Winlink account password), then
-  `rngr mode winlink-ardop`.
+- [ ] `ranger user --set-winlink-password` (your Winlink account password), then
+  `ranger mode winlink-ardop`.
 - **Expect:** Pat starts on the **first try**: the mode reports `Mode: winlink-ardop`
-  with no "did not stay running" error; `rngr mode status` lists rigctld, ardop
+  with no "did not stay running" error; `ranger mode status` lists rigctld, ardop
   and pat as running; `systemctl --user is-active rngr-rigctld rngr-ardop rngr-pat`
   prints `active` three times; `journalctl --user -u rngr-pat -n 20 --no-pager` shows
   no restart and no `invalid addr format`.
@@ -305,12 +305,12 @@ interfaces, not just localhost, so on a shared network anyone could connect to t
 - [ ] `ss -ltnp | grep -E ':(8515|8516)\b'`
 - **Expect:** both ports listed, probably as `0.0.0.0:8515` / `0.0.0.0:8516` (or `*:`).
   **Record** exactly what it shows.
-- [ ] The one Security choice: `rngr setup` -> **Pick categories** -> **Security** -> pick it, answer **yes** once.
+- [ ] The one Security choice: `ranger setup` -> **Pick categories** -> **Security** -> pick it, answer **yes** once.
   **Expect:** `sudo ufw status` says `Status: active`; the Wi-Fi MAC setting is saved
   (`/etc/NetworkManager/conf.d/99-rngr-mac.conf` exists, `wifi.cloned-mac-address=stable`); the Lynis report
   exists (`/var/log/lynis-report.dat`); Fail2ban is on only if an SSH server is installed. With `--yes`
-  nothing is turned on and it says "Run 'rngr harden' to turn it on." `rngr harden --undo` restores all of it.
-- [ ] Turn on the firewall: `rngr harden` (or `rngr setup` -> **Harden this system**) -> choose **UFW**
+  nothing is turned on and it says "Run 'ranger harden' to turn it on." `ranger harden --undo` restores all of it.
+- [ ] Turn on the firewall: `ranger harden` (or `ranger setup` -> **Harden this system**) -> choose **UFW**
   (default deny incoming). Then `sudo ufw status verbose` and, from a **second computer on
   the same network**, `nc -vz <this-machine-ip> 8515`.
 - **Expect:** `Status: active`, default `deny (incoming)`, **no** allow rule for 8515/8516;
@@ -322,7 +322,7 @@ interfaces, not just localhost, so on a shared network anyone could connect to t
 
 ## 8. JS8Call heartbeat
 
-- [ ] `rngr mode js8`; open JS8Call; check callsign and grid are already filled in
+- [ ] `ranger mode js8`; open JS8Call; check callsign and grid are already filled in
   (Settings -> General) and the radio is "Hamlib NET rigctl" at `127.0.0.1:4532`.
 - [ ] Tune the JS8 frequency for your band (e.g. 14.078 MHz USB) and wait for a decode.
   Use the **HB** (heartbeat) button, with a dummy load or a real antenna.
@@ -335,7 +335,7 @@ interfaces, not just localhost, so on a shared network anyone could connect to t
 
 ## 9. fldigi QSO
 
-- [ ] `rngr mode fldigi`, open fldigi; confirm callsign, name and grid are set
+- [ ] `ranger mode fldigi`, open fldigi; confirm callsign, name and grid are set
   (Configure -> Operator) and the rig is Hamlib NET rigctl.
 - [ ] Choose PSK31 on 14.070 MHz USB, call CQ (or answer a station).
 - **Expect:** transmit keys the radio and sends clean PSK31; received text decodes;
@@ -343,12 +343,12 @@ interfaces, not just localhost, so on a shared network anyone could connect to t
   moves (the Digirig input level is not zero).
 - **Record:** the contact (call, report), any CAT or sound issue.
 
-## 10. VARA HF with a real zip (`rngr vara`)
+## 10. VARA HF with a real zip (`ranger vara`)
 
 Download the VARA HF zip yourself from <https://rosmodem.wordpress.com/> (the
-installer will never fetch it). Install Wine first: `rngr setup --only wine` (`rngr vara` also offers to).
+installer will never fetch it). Install Wine first: `ranger setup --only wine` (`ranger vara` also offers to).
 
-- [ ] `rngr vara --hf --zip ~/Downloads/<VARA zip name>.zip`
+- [ ] `ranger vara --hf --zip ~/Downloads/<VARA zip name>.zip`
 - **Expect:** it creates a Wine prefix under `~/.local/share/rngr/wine/vara`,
   installs the 32-bit pieces, unpacks the zip (it refuses a zip with `..` or links),
   runs the VARA installer window (click through it), then says the radio port COM1
@@ -363,7 +363,7 @@ installer will never fetch it). Install Wine first: `rngr setup --only wine` (`r
   exists under HKCU the mapping is a no-op.)
 - [ ] `WINEPREFIX=~/.local/share/rngr/wine/vara winecfg` -> Applications tab.
   **Expect:** Windows version **Windows 7**.
-- [ ] `rngr mode winlink-vara`; start the VARA HF launcher; in VARA: Settings ->
+- [ ] `ranger mode winlink-vara`; start the VARA HF launcher; in VARA: Settings ->
   SoundCard (Digirig's card for input and output) and Settings -> VARA Setup -> TCP
   ports 8300/8301; PTT/COM: leave unset in VARA (Pat keys via rigctld).
 - **Expect:** VARA's window opens without stealing focus on every redraw; its
@@ -371,37 +371,37 @@ installer will never fetch it). Install Wine first: `rngr setup --only wine` (`r
   gateway; VARA connects and exchanges mail; the radio keys through rigctld.
 - **Record:** VARA version, which settings it needed, whether `fuser -v /dev/radio-cat`
   shows only `rigctld` while VARA runs (Wine must **not** hold the port).
-- [ ] `rngr vara --undo` removes the prefix, launcher and menu entry. **Expect:**
+- [ ] `ranger vara --undo` removes the prefix, launcher and menu entry. **Expect:**
   those are gone; your zip file is untouched.
 
 ### 10.2 Support files, VarAC, Winlink Express, a kept VARA
 
-- [ ] After `rngr vara --hf`, `rngr log` shows whether mscomm32.ocx / mswinsck.ocx /
+- [ ] After `ranger vara --hf`, `ranger log` shows whether mscomm32.ocx / mswinsck.ocx /
   mschrt20.ocx are in the prefix. **Record** them, and any "component missing" error VARA
   shows at start.
-- [ ] `rngr vara --varac ~/Downloads/<VarAC installer>`. **Expect:** .NET 4.8 installs
+- [ ] `ranger vara --varac ~/Downloads/<VarAC installer>`. **Expect:** .NET 4.8 installs
   (long), a VarAC menu entry appears; tick Linux Compatible Mode; VarAC starts VARA and
   connects. **Record** whether VarAC needs anything beyond pdh_nt4.
-- [ ] `rngr vara --winlink-express ~/Downloads/Winlink_Express_install_*.zip`.
+- [ ] `ranger vara --winlink-express ~/Downloads/Winlink_Express_install_*.zip`.
   **Expect:** "Winlink Express is ready"; a VARA HF Winlink session connects with radio
   control off (VOX) or through rigctld.
-- [ ] `rngr vara --hf --keep-version --zip <4.9.0 zip>`. **Expect:** a "VARA HF 4.9.0
+- [ ] `ranger vara --hf --keep-version --zip <4.9.0 zip>`. **Expect:** a "VARA HF 4.9.0
   (Wine)" menu entry beside "VARA HF (Wine)"; both start (one at a time); both show under
-  Winlink and Packet in the menu; `rngr doctor` lists VarAC, Winlink Express and the kept
-  VARA with ticks; `rngr vara --undo` removes them all, menu entries and desktop
+  Winlink and Packet in the menu; `ranger doctor` lists VarAC, Winlink Express and the kept
+  VARA with ticks; `ranger vara --undo` removes them all, menu entries and desktop
   shortcuts included.
 
 ## 11. Final health check
 
-- [ ] `rngr doctor`  **Expect:** all green with the radio plugged in; exit 0.
+- [ ] `ranger doctor`  **Expect:** all green with the radio plugged in; exit 0.
 - [ ] Unplug the radio and run it again. **Expect:** a red line "Radio device /dev/radio-cat
   is missing" with a Fix line; exit 1; plug back in, green again.
-- [ ] `rngr update --check` **Expect:** says whether a newer version exists.
+- [ ] `ranger update --check` **Expect:** says whether a newer version exists.
 - [ ] `systemctl --user list-timers` shows rngr-update-check. With an older release checked
   out, `systemctl --user start rngr-update-check.service`: a desktop notice appears once,
-  the Conky panel shows an **Update** row, and `rngr log --path` (in a terminal) prints the
-  "is available" line. `rngr update --notify off` removes the timer.
-- [ ] `rngr radio --undo` then `rngr doctor --journal`.  **Expect:** the radio's
+  the Conky panel shows an **Update** row, and `ranger log --path` (in a terminal) prints the
+  "is available" line. `ranger update --notify off` removes the timer.
+- [ ] `ranger radio --undo` then `ranger doctor --journal`.  **Expect:** the radio's
   udev rule and group changes are gone from the journal list.
 - **Record:** anything you would change about the wording of any message.
 
@@ -414,18 +414,18 @@ installer will never fetch it). Install Wine first: `rngr setup --only wine` (`r
   its usual category; searching "fldigi" finds it. xgps and xgpsspeed both appear under
   Utilities. After `apt upgrade` of an apt app its group entry still opens
   the new version.
-- [ ] Vicinae (Easy Install or `rngr setup --only vicinae`): Alt+Space opens and closes
+- [ ] Vicinae (Easy Install or `ranger setup --only vicinae`): Alt+Space opens and closes
   it, right away and after logging out and in; right-clicking a title bar still shows the
   window menu; Keyboard settings > Shortcuts > Custom shows "Vicinae (rngr)";
   `xdg-open vicinae://toggle` opens it. With a pre-made "Vicinae" shortcut on Super+Space,
   installing leaves yours alone and Alt+Space still opens the window menu.
-- [ ] `rngr setup --remove vicinae`: Alt+Space opens the window menu again, the custom
+- [ ] `ranger setup --remove vicinae`: Alt+Space opens the window menu again, the custom
   shortcut is gone, `~/.local/lib/vicinae` is gone.
-- [ ] `rngr keys --hyper on`: keyd builds, the log shows "keyd check" before enabling;
+- [ ] `ranger keys --hyper on`: keyd builds, the log shows "keyd check" before enabling;
   holding Caps Lock+T acts as Ctrl+Alt+Shift+Super+T (check with `xev`); a lone tap of Caps
   Lock does not open the menu; Shift still types capitals; after a reboot Caps Lock is still
   Hyper.
-- [ ] `rngr keys --hyper off`: keyd stops first, Caps Lock types capitals again,
+- [ ] `ranger keys --hyper off`: keyd stops first, Caps Lock types capitals again,
   `systemctl is-enabled keyd` says disabled, /etc/keyd/default.conf and
   /etc/systemd/system/keyd.service are gone.
 - [ ] Conky: the AmCON row shows a level within a minute of login
@@ -433,7 +433,7 @@ installer will never fetch it). Install Wine first: `rngr setup --only wine` (`r
   uncomment CPU/Memory/Temp/Wi-Fi and check them (including `°C`).
 - [ ] `garim` and `varim` from the menu and `arim` from a terminal in any folder start
   and show your callsign.
-- [ ] Menu icons: after `rngr setup --only <id>` (or Easy Install), open the Cinnamon menu
+- [ ] Menu icons: after `ranger setup --only <id>` (or Easy Install), open the Cinnamon menu
   and look at each of the 12 entries that carry an icon. **Expect:** the picture shows (not a
   blank or "missing image" square) for: js8call-improved, data2g (network icon), commstat and
   commstatone (CommStat picture), mercury (Mercury picture), ragtime,
@@ -442,53 +442,53 @@ installer will never fetch it). Install Wine first: `rngr setup --only wine` (`r
   a project picture, and the same entry as a desktop shortcut shows the same icon.
   **Record:** any entry whose icon is missing or the wrong picture.
 - [ ] Icons after an upgrade: on a machine installed with a version from before the icons,
-  run `rngr update`. **Expect:** the menu entries now show their icons without installing
+  run `ranger update`. **Expect:** the menu entries now show their icons without installing
   anything again (log in again or run `gtk-update-icon-cache` only if the menu is stale), and
   QtTermTCP has a menu entry.
-- [ ] `rngr setup --remove <id>` for one of them: its `rngr-<id>.png` files are gone.
+- [ ] `ranger setup --remove <id>` for one of them: its `rngr-<id>.png` files are gone.
 
 ## 12a. Setup without a callsign (NOCALL)
 
 Use a machine (or a fresh user) with no saved callsign. Needs the radio apps installed.
 
-- [ ] Run `rngr setup` and press Enter at the callsign and grid questions. **Expect:** a
+- [ ] Run `ranger setup` and press Enter at the callsign and grid questions. **Expect:** a
   note that no callsign is set and the apps are listen-only; no Winlink question; setup
-  carries on and finishes. `rngr user` says "Callsign: NOCALL (none yet: listen only)".
+  carries on and finishes. `ranger user` says "Callsign: NOCALL (none yet: listen only)".
 - [ ] JS8Call: open Settings. **Expect:** callsign NOCALL and auto-reply at startup OFF
   (`grep AutoreplyOnAtStartup ~/.config/JS8Call*.ini` says false).
-- [ ] Run `rngr user --edit` and enter your real callsign. **Expect:** the JS8Call line now
-  says true again (once: set it off yourself, run `rngr user --edit` again, and it stays
+- [ ] Run `ranger user --edit` and enter your real callsign. **Expect:** the JS8Call line now
+  says true again (once: set it off yourself, run `ranger user --edit` again, and it stays
   off).
 - [ ] Back to NOCALL. ARIM, gARIM and vARIM: `listen` and `enpingack` are FALSE (vARIM:
   `listen` OFF) in their ini files. With no grid, the grid line is commented out, and
-  `rngr mode winlink-ardop` prints the note that ARIM, gARIM and vARIM send a made-up
+  `ranger mode winlink-ardop` prints the note that ARIM, gARIM and vARIM send a made-up
   grid (DM65) when they transmit. Save a real call: the values return to TRUE (ON).
 - [ ] Pat refusal: in Pat's config.json put `"ax25"` or `"ardop"` into `listen`, with no
-  callsign. Run `rngr mode winlink-ardop`. **Expect:** "No callsign set, and Pat is set to
+  callsign. Run `ranger mode winlink-ardop`. **Expect:** "No callsign set, and Pat is set to
   transmit by itself", a Fix line, and nothing started. Empty `listen` (telnet may stay) and
   it starts.
-- [ ] Dire Wolf (`rngr mode aprs`) with MYCALL NOCALL, radio connected. **Expect:** no
+- [ ] Dire Wolf (`ranger mode aprs`) with MYCALL NOCALL, radio connected. **Expect:** no
   beacon, no digipeating and no IGate: nothing keys the radio during ten minutes (watch the
   PTT light).
-- [ ] `rngr grid <your grid>` and then `rngr grid --clear`. **Expect:** the second writes
+- [ ] `ranger grid <your grid>` and then `ranger grid --clear`. **Expect:** the second writes
   the apps again without a grid.
 
 ## 13. More radios and GPS time
 
-- [ ] For each new USB radio on hand, run `rngr radio --detect` and report the by-id
+- [ ] For each new USB radio on hand, run `ranger radio --detect` and report the by-id
   names (all new profiles are untested).
 - [ ] A serial-CAT radio (FT-817/857/897 or IC-718) on a Digirig: the radio does not key
-  while `rngr mode ft8` runs idle (RTS held low), `rngr test` keys and unkeys it, and
+  while `ranger mode ft8` runs idle (RTS held low), `ranger test` keys and unkeys it, and
   the frequency reads.
 - [ ] Other radio: pick a radio from the Hamlib search on a real terminal.
-- [ ] GPS time: `grep confdir /etc/chrony/chrony.conf`, then `rngr grid --gps-time` with
+- [ ] GPS time: `grep confdir /etc/chrony/chrony.conf`, then `ranger grid --gps-time` with
   a u-blox GPS, go offline, wait about 5 min. **Expect:** `chronyc sources` shows `#* NMEA`;
-  `rngr doctor` shows "Clock is on time (set from the GPS…)". Then
-  `rngr grid --gps-time-off` restores /etc/default/gpsd.
+  `ranger doctor` shows "Clock is on time (set from the GPS…)". Then
+  `ranger grid --gps-time-off` restores /etc/default/gpsd.
 
 ## 14. ARDOP keying, Tri-Mode, ARDOP screen, Pat helpers
 
-- [ ] `rngr mode winlink-ardop` with a CAT radio: in ARIM or gARIM, connect or beacon.
+- [ ] `ranger mode winlink-ardop` with a CAT radio: in ARIM or gARIM, connect or beacon.
   **Expect:** the radio keys and unkeys, `systemctl --user status rngr-ardop-cat` is
   active; Pat over ARDOP keys only once (no double keying) and still QSYs. Repeat with an
   RTS (Digirig) radio.
@@ -498,44 +498,44 @@ Use a machine (or a fresh user) with no saved callsign. Needs the radio apps ins
   both come back.
 - [ ] `systemctl --user kill -s KILL rngr-rigctld`: ardop-cat, ardop and pat come back by
   themselves within about 10 s.
-- [ ] `rngr mode trimode` (with a CM108/Digirig, and with an IC-7300): fldigi, JS8Call
+- [ ] `ranger mode trimode` (with a CM108/Digirig, and with an IC-7300): fldigi, JS8Call
   and ardopcf all decode at once with no pavucontrol changes, and each transmits on its
   own. `pactl list source-outputs` shows ardopcf on the radio's source, not the laptop
-  microphone. Afterwards `rngr mode fldigi` uses the direct card again.
-- [ ] `rngr mode gui` is refused with the firewall off and works with it on (opens the
+  microphone. Afterwards `ranger mode fldigi` uses the direct card again.
+- [ ] `ranger mode gui` is refused with the firewall off and works with it on (opens the
   ARDOP screen). From another LAN machine, port 8514 is blocked. Then
   `sudo ufw allow 9999/tcp` and `systemctl --user restart rngr-ardop`: `ss -ltn` shows no
-  listener on 8514, the journal says "left off", and `rngr doctor` reports the screen as
-  a problem. `rngr mode gui` again opens it. Repeat in Tri-Mode.
-- [ ] `rngr mode packet`, then `sudo kissattach /tmp/kisstnc radio` and `axcall` work.
-- [ ] `rngr pat aliases`: picked gateways show in Pat's Connect list after the restart,
-  and the rig QSYs to the alias frequency. `rngr pat lan on`: a phone on the LAN opens
-  Pat; `rngr pat lan off` closes it.
+  listener on 8514, the journal says "left off", and `ranger doctor` reports the screen as
+  a problem. `ranger mode gui` again opens it. Repeat in Tri-Mode.
+- [ ] `ranger mode packet`, then `sudo kissattach /tmp/kisstnc radio` and `axcall` work.
+- [ ] `ranger pat aliases`: picked gateways show in Pat's Connect list after the restart,
+  and the rig QSYs to the alias frequency. `ranger pat lan on`: a phone on the LAN opens
+  Pat; `ranger pat lan off` closes it.
 
 ## 15. Backup, restore, keys, key-only SSH
 
 - [ ] Key-only SSH: on a machine with openssh-server, add a key from a second computer
-  (`ssh-copy-id`), run `rngr harden`, choose key-only SSH. **Expect:** a new login with
+  (`ssh-copy-id`), run `ranger harden`, choose key-only SSH. **Expect:** a new login with
   the key works, `ssh -o PubkeyAuthentication=no user@host` is refused, and
-  `rngr harden --undo` brings password login back. If the key login fails:
+  `ranger harden --undo` brings password login back. If the key login fails:
   `sudo rm /etc/ssh/sshd_config.d/00-rngr-key-only.conf && sudo systemctl reload ssh`.
-- [ ] `rngr backup`, change a setting in fldigi, `rngr restore <file>`. **Expect:** the
+- [ ] `ranger backup`, change a setting in fldigi, `ranger restore <file>`. **Expect:** the
   setting is back and the pre-restore copy is listed. Restore the backup on a second, fresh
   Mint machine with a different user name.
 - [ ] Restore a backup whose authorized_keys has a new key. **Expect:** the fingerprint
   shown matches `ssh-keygen -lf` on the other computer; answering no leaves the file
   unchanged.
-- [ ] Back up straight to a FAT32 USB stick (`rngr backup --output /media/$USER/STICK`).
+- [ ] Back up straight to a FAT32 USB stick (`ranger backup --output /media/$USER/STICK`).
   **Expect:** the privacy warning appears and the file restores. Press Ctrl+C during a
   backup to the stick: nothing is left on it.
-- [ ] `rngr keygen otp`: print it. **Expect:** one page per pad page.
+- [ ] `ranger keygen otp`: print it. **Expect:** one page per pad page.
 
-## 16. Android phone (`rngr android`)
+## 16. Android phone (`ranger android`)
 
 Run every step on each phone you have (Moto G Power 2026, Moto G Play 2024, Moto G 2025,
 Samsung A16 5G; any other phone is a model the steps were not written for).
 
-- [ ] Each step of `rngr android` on a real phone: reset, Test DPC (QR code drawn in the
+- [ ] Each step of `ranger android` on a real phone: reset, Test DPC (QR code drawn in the
   terminal), Obtainium, debloat, ATAK with plugins, finish. **Record:** the model strings
   and `ro.boot.hardware.sku`, the `dumpsys device_policy` text, the recovery keys and QR
   taps on the Samsung, and how many packages the phone refused to disable.
@@ -574,16 +574,16 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
 - [ ] After the ATAK step, ATAK opens with all seven plugins loaded, without its plugin menu.
   **Record:** whether it asked "Load Plugins?", and any plugin that was missing.
 - [ ] ATAK-CIV 5.6.x starts, the UV-CORE plugin loads, KML files show, and
-  `rngr android --restore --all` turns everything back on.
+  `ranger android --restore --all` turns everything back on.
 
 ## 17. Ranger catalog: CHIRP, Reticulum, Mercury, gateways
 
-- [ ] `rngr user --set-amrronnet` with AmRRON's values. **Expect:** `rnstatus` shows
-  AmRRONNet up; `systemctl --user status rngr-rnsd` is active. A first `rngr setup`
+- [ ] `ranger user --set-amrronnet` with AmRRON's values. **Expect:** `rnstatus` shows
+  AmRRONNet up; `systemctl --user status rngr-rnsd` is active. A first `ranger setup`
   offers the same two hidden questions after the Winlink password.
 - [ ] `findvara` lists VARA gateways after `getvaralist`; `systemctl --user list-timers`
   shows rngr-gatewaylist.
-- [ ] `rngr setup --only mercury`. **Expect:** the **Mercury Modem** window opens from the
+- [ ] `ranger setup --only mercury`. **Expect:** the **Mercury Modem** window opens from the
   menu (Winlink and Packet) and `~/.config/mercury/mercury.ini` exists. With `[ptt] method =
   hamlib`, `hamlib_model = 2`, `device = 127.0.0.1:4532` and a mode running, Mercury keys
   the radio and `fuser /dev/radio-cat` shows only rigctld. This is the only test
@@ -598,10 +598,10 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
 - [ ] `gpg --list-keys 746B4CCADD91BC56B13CBEEC3BE272DAF3511842` (and the other two) lists
   AmRRON's keys. Kleopatra (Flatpak) lists all three, with no "gpg-agent is older"
   warning. PGPony's key list shows the three after installing PGPony.
-- [ ] `rngr setup --only opentakserver`, reboot. **Expect:**
+- [ ] `ranger setup --only opentakserver`, reboot. **Expect:**
   `sudo systemctl status opentakserver eud_handler_ssl cot_parser mediamtx` all running
   (MediaMTX crashed only under emulation); `eud_handler` is absent until `plain on`.
-  https://localhost loads; `rngr opentak password` logs in.
+  https://localhost loads; `ranger opentak password` logs in.
 - [ ] An Android phone with ATAK enrolls on port 8089 with a web-created user and shows its
   position on the web map; iTAK too if possible.
 - [ ] `ss -ltn`: 1883 and 5672 on 127.0.0.1 only. Note whether noble's `epmd.socket` is
@@ -610,38 +610,38 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
   user is refused; Meshtastic or MQTT clients with an OpenTAK web user still log in on 8883.
 - [ ] `curl -sk -o /dev/null -w '%{http_code}' -X POST https://<ip>/api/rabbitmq/auth`
   returns 403.
-- [ ] With ufw off, `rngr opentak plain on` is refused (fix: `rngr harden`).
-- [ ] `rngr opentak plain on`, then `plain off`. **Expect:** afterwards
+- [ ] With ufw off, `ranger opentak plain on` is refused (fix: `ranger harden`).
+- [ ] `ranger opentak plain on`, then `plain off`. **Expect:** afterwards
   `ss -ltn | grep -E ':8080|:8088'` is empty (Pat's 127.0.0.1:8080 aside).
-- [ ] With ufw on and `rngr opentak firewall`: a phone still connects; `sudo ufw status`
-  shows 6 LAN rules (9 with plain on); `rngr doctor` shows the OpenTAK firewall line OK.
+- [ ] With ufw on and `ranger opentak firewall`: a phone still connects; `sudo ufw status`
+  shows 6 LAN rules (9 with plain on); `ranger doctor` shows the OpenTAK firewall line OK.
 - [ ] Remove OpenTAK Server (setup, untick). **Expect:** nginx's default page is back on
   port 80 and `~/ots` still exists.
 
-## 19. MeshCore flashing (`rngr meshcore`)
+## 19. MeshCore flashing (`ranger meshcore`)
 
 Needs one **ESP32 board** (e.g. Heltec V3) and one **nRF52 board** (e.g. RAK4631 or
 T-Echo), each with a USB data cable. Keep the FT-891 + Digirig plugged in the whole time.
-Install the tools first: `rngr setup --only meshcore-tools`.
+Install the tools first: `ranger setup --only meshcore-tools`.
 
-- [ ] `rngr meshcore list`. **Expect:** about 110 boards with chip and roles; no room
+- [ ] `ranger meshcore list`. **Expect:** about 110 boards with chip and roles; no room
   server anywhere.
-- [ ] Offline first: `rngr meshcore download --all`, then turn Wi-Fi off / unplug the
+- [ ] Offline first: `ranger meshcore download --all`, then turn Wi-Fi off / unplug the
   network for every step below. **Expect:** "Saved N file(s)", files under
   `~/.local/state/rngr/meshcore/<version>/`.
-- [ ] ESP32, Companion Bluetooth, wiped first: `rngr meshcore`, search the board, pick
+- [ ] ESP32, Companion Bluetooth, wiped first: `ranger meshcore`, search the board, pick
   "Companion, Bluetooth", answer **y** to "Wipe the board completely first?", confirm.
   **Expect:** the port offered is the board's, never the Digirig's (`/dev/radio-cat`);
   "Checking which chip" then erase, then write; the MeshCore phone app finds the board
   over Bluetooth and pairs with PIN 123456. **Record:** ______
 - [ ] ESP32, Companion USB, then Repeater, non-interactive:
-  `rngr meshcore flash --board "<name>" --role companion-usb` and then `--role repeater`.
+  `ranger meshcore flash --board "<name>" --role companion-usb` and then `--role repeater`.
   **Expect:** no questions; for the repeater, `picocom -b 115200 <port>` answers `ver`.
 - [ ] ESP32 wrong board: flash it as a board with a different chip (e.g. "Xiao C3" on a
   Heltec V3). **Expect:** refused before writing ("has an ESP32-S3 chip, but this firmware
   is for ESP32-C3"); the board still runs its firmware.
 - [ ] `--port /dev/radio-cat` (or the Digirig's by-id name). **Expect:** refused: "your
-  radio's control (CAT) port"; `rngr test` still keys the radio afterwards.
+  radio's control (CAT) port"; `ranger test` still keys the radio afterwards.
 - [ ] ESP32 with native USB (T-Deck, Xiao S3, Heltec V4...) with `--erase`. **Expect:** if
   the board comes back under another `/dev/serial/by-id` name after the erase, the command
   says "The board came back as ...", reads the chip again, and writes to the new port. A
@@ -676,7 +676,7 @@ Install the tools first: `rngr setup --only meshcore-tools`.
 - [ ] nRF52 Repeater without `--erase`. **Expect:** works; `picocom` console answers.
 - [ ] Unplug the network cable and run a flash for a board you did not download
   individually but which `download --all` saved. **Expect:** no download attempted.
-- [ ] `rngr doctor`. **Expect:** "MeshCore flashing tools are ready; saved firmware is
+- [ ] `ranger doctor`. **Expect:** "MeshCore flashing tools are ready; saved firmware is
   <version>, matching the list".
 - [ ] With ModemManager running (`systemctl status ModemManager`), the ESP32 flash shows the
   ModemManager warning and still succeeds.

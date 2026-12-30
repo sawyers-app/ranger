@@ -178,7 +178,7 @@ _menu_write() {
       entries=$((entries + 1))
     done < <(menu_app_entries "$id")
   done < <(state_ids ok)
-  # VARA's launchers, VarAC and Winlink Express (rngr vara) are not catalog installs.
+  # VARA's launchers, VarAC and Winlink Express (ranger vara) are not catalog installs.
   for n in "${!_SD_NAME[@]}"; do
     case "$n" in "$XX_PREFIX"-vara-*.desktop|"$XX_PREFIX"-varac.desktop|"$XX_PREFIX"-winlink-express.desktop) ;; *) continue ;; esac
     [ -z "${seen[$n]:-}" ] || continue
@@ -203,7 +203,7 @@ _menu_write() {
   {
     printf '%s\n' '<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"' \
       ' "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">' \
-      "<!-- Written by $XX_PREFIX after every install and remove; your edits here are lost. -->" \
+      "<!-- Written by $XX_CMD after every install and remove; your edits here are lost. -->" \
       '<Menu>' '  <Name>Applications</Name>'
     # <Name> keeps the prefix: a plain one could merge with a system group of that name. People
     # see the .directory file's name instead.
@@ -228,7 +228,7 @@ _menu_write() {
   for s in $CAT_VALID_MENUS; do
     f="$ddir/$XX_PREFIX-$s.directory"
     if [ -n "${files[$s]:-}" ]; then
-      _menu_directory "$f" "${_MENU_NAME[$s]}" "${_MENU_NAME[$s]} programs installed by $XX_PREFIX" "${_MENU_ICON[$s]}" || return 1
+      _menu_directory "$f" "${_MENU_NAME[$s]}" "${_MENU_NAME[$s]} programs installed by $XX_CMD" "${_MENU_ICON[$s]}" || return 1
     fi
   done
 }
@@ -237,7 +237,7 @@ _menu_write() {
 # problem is a note with the fix.
 menu_refresh() {
   if ! _menu_write 2>>"${XX_LOG_FILE:-/dev/null}"; then
-    ui_note "The app menu groups could not be updated (see: $XX_PREFIX log). Your apps are still in their usual menu places. Fix: check that $(_menu_dir) is a folder you can write to, then run: $XX_PREFIX setup"
+    ui_note "The app menu groups could not be updated (see: $XX_CMD log). Your apps are still in their usual menu places. Fix: check that $(_menu_dir) is a folder you can write to, then run: $XX_CMD setup"
     return 0
   fi
   log_info "App menu groups updated."

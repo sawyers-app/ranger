@@ -4,9 +4,9 @@
 #   curl -fsSL https://raw.githubusercontent.com/sawyers-app/ranger/main/install.sh | bash
 #
 # It downloads the installer with git into ~/.local/share/rngr/src, puts one
-# command, "rngr", in ~/.local/bin, and starts "rngr setup". Running it again
+# command, "ranger", in ~/.local/bin, and starts "ranger setup". Running it again
 # updates an existing copy instead. Anything after the command is passed on to
-# "rngr setup" (for example: --easy).
+# "ranger setup" (for example: --easy).
 #
 # Everything lives inside main(), called on the very last line, so a download that
 # was cut off part-way can never run half a script.
@@ -21,8 +21,8 @@ export GIT_TERMINAL_PROMPT=0
 _INSTALL_REPO_URL="https://github.com/sawyers-app/ranger.git"
 
 # Must match lib/brand.sh (a test checks that the two stay the same).
+XX_CMD="ranger"
 XX_NAME="rngr"
-XX_PREFIX="rngr"
 
 _install_say()  { printf '%s\n' "$*"; }
 _install_warn() { printf 'Warning: %s\n' "$*" >&2; }
@@ -130,12 +130,15 @@ _install_checkout() {
     || _install_die "Could not switch to main. Run 'git -C $dest status' to see why."
 }
 
-# _install_launcher <dest>: ~/.local/bin/rngr → <dest>/bin/dispatch.
+# _install_launcher <dest>: ~/.local/bin/ranger → <dest>/bin/dispatch.
 _install_launcher() {
   local dest="$1" bin="$HOME/.local/bin" link
-  link="$bin/$XX_PREFIX"
+  link="$bin/$XX_CMD"
   mkdir -p "$bin"
-  if [ -e "$link" ] && [ ! -L "$link" ]; then
+  # A link counts as ours only when it points at a bin/dispatch.
+  if [ -L "$link" ]; then
+    case "$(readlink "$link")" in */bin/dispatch) ;; *) _install_die "There is already a program at $link that is not ours (perhaps the ranger file manager). Rename or remove it, then run this again." ;; esac
+  elif [ -e "$link" ]; then
     _install_die "There is already a program at $link that is not ours. Rename or remove it, then run this again."
   fi
   ln -sfn "$dest/bin/dispatch" "$link"
@@ -152,7 +155,7 @@ _install_path() {
   # shellcheck disable=SC2016  # $HOME/$PATH must be expanded later, by .bashrc
   printf '\nexport PATH="$HOME/.local/bin:$PATH"  %s\n' "$marker" >> "$rc" \
     || _install_die "Could not add ~/.local/bin to your PATH in $rc. Check that the file is writable."
-  _install_say "Added ~/.local/bin to your PATH (in ~/.bashrc), so '$XX_PREFIX' works in new terminals."
+  _install_say "Added ~/.local/bin to your PATH (in ~/.bashrc), so '$XX_CMD' works in new terminals."
 }
 
 main() {
@@ -181,12 +184,12 @@ main() {
   _install_launcher "$dest"
   _install_path
 
-  _install_say "Starting: $XX_PREFIX setup $*"
+  _install_say "Starting: $XX_CMD setup $*"
   # Run from a pipe (curl … | bash), stdin is the script itself: give the menus the keyboard.
   if [ ! -t 0 ] && { : < /dev/tty; } 2>/dev/null; then
-    exec "$HOME/.local/bin/$XX_PREFIX" setup "$@" < /dev/tty
+    exec "$HOME/.local/bin/$XX_CMD" setup "$@" < /dev/tty
   fi
-  exec "$HOME/.local/bin/$XX_PREFIX" setup "$@"
+  exec "$HOME/.local/bin/$XX_CMD" setup "$@"
 }
 
 main "$@"

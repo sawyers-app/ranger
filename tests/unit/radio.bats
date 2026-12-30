@@ -21,7 +21,7 @@ setup() {
   export XX_MODPROBE_DIR="$BATS_TEST_TMPDIR/modprobe"
   export XX_SOUND_SYSFS="$BATS_TEST_TMPDIR/sound"
   export UDEVADM_STUB_DIR="$BATS_TEST_TMPDIR/udevprops"
-  # The systemctl stub reports units active unless listed here: `rngr test` takes the
+  # The systemctl stub reports units active unless listed here: `ranger test` takes the
   # direct serial path unless a test says rigctld is running.
   export SYSTEMCTL_STUB_INACTIVE=rngr-rigctld.service
   # This login session already has the radio groups (tests that need a fresh login unset it).
@@ -679,7 +679,7 @@ n"
   grep -qx 'ADEVICE plughw:CARD=Device,DEV=0 plughw:CARD=Device,DEV=0' "$HOME/.config/direwolf/direwolf.conf"
 }
 
-# ---- rngr radio command ----
+# ---- ranger radio command ----
 
 @test "radio --profile/--iface works non-interactively; --undo restores rules and groups" {
   fake_ft891_digirig
@@ -691,7 +691,7 @@ n"
   run "$REPO_ROOT/bin/dispatch" radio --undo
   assert_success
   assert_output --partial "old device names"
-  assert_output --partial "$XX_PREFIX radio"
+  assert_output --partial "$XX_CMD radio"
   [ "$(cat "$XX_UDEV_DIR/60-rngr-radio.rules")" = mine ]
   grep -q '^gpasswd -d tester dialout$' "$STUB_LOG"
   grep -q '^gpasswd -d tester audio$' "$STUB_LOG"
@@ -726,7 +726,7 @@ n"
   export ID_STUB_SESSION_GROUPS="tester users"
   run "$REPO_ROOT/bin/dispatch" radio --profile ft-891 --iface digirig
   assert_success
-  assert_output --partial "Log out and back in (so your account gets the radio permissions), then run \`$XX_PREFIX test\`"
+  assert_output --partial "Log out and back in (so your account gets the radio permissions), then run \`$XX_CMD test\`"
   refute_output --partial "Check the radio with"
 }
 
@@ -786,7 +786,7 @@ n"
 y
 n"
   assert_success
-  assert_output --partial "Log out and back in (so your account gets the radio permissions), then run \`$XX_PREFIX test\`"
+  assert_output --partial "Log out and back in (so your account gets the radio permissions), then run \`$XX_CMD test\`"
   refute_output --partial "quick radio check"
   run ! grep -q '^rigctl' "$STUB_LOG"
 }
@@ -836,7 +836,7 @@ n"
   [ -f "$XX_MODPROBE_DIR/rngr-rtlsdr-blacklist.conf" ]
 }
 
-# ---- rngr test ----
+# ---- ranger test ----
 
 # write_conf <ptt> [cat]: a radio.conf pointing at fake device files.
 write_conf() {
@@ -936,7 +936,7 @@ raw_level() {
   rm "$BATS_TEST_TMPDIR/cat"
   run "$REPO_ROOT/bin/dispatch" test <<< "n"
   assert_failure
-  assert_output --partial "$XX_PREFIX radio"
+  assert_output --partial "$XX_CMD radio"
   run ! grep -q '^rigctl' "$STUB_LOG"
 }
 
@@ -962,7 +962,7 @@ raw_level() {
   export ARECORD_STUB_RC=1
   run "$REPO_ROOT/bin/dispatch" test <<< "n"
   assert_failure
-  assert_output --partial "$XX_PREFIX mode off"
+  assert_output --partial "$XX_CMD mode off"
 }
 
 @test "test: radio groups not active in this session -> log out first, the radio is not touched" {
@@ -971,7 +971,7 @@ raw_level() {
   export ID_STUB_SESSION_GROUPS="tester users dialout"
   run "$REPO_ROOT/bin/dispatch" test <<< "y"
   assert_failure
-  assert_output --partial "Log out and back in (so your account gets the radio permissions), then run \`$XX_PREFIX test\`"
+  assert_output --partial "Log out and back in (so your account gets the radio permissions), then run \`$XX_CMD test\`"
   refute_output --partial "baud"
   run ! grep -q '^rigctl' "$STUB_LOG"
   run ! grep -q '^arecord' "$STUB_LOG"
@@ -980,7 +980,7 @@ raw_level() {
 @test "test: no radio.conf points at the radio command" {
   run "$REPO_ROOT/bin/dispatch" test
   assert_failure
-  assert_output --partial "$XX_PREFIX radio"
+  assert_output --partial "$XX_CMD radio"
 }
 
 # ---- later fixes: latest.log, libraries loaded by dispatch ----

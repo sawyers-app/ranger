@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# rngr android: guided Android phone setup over ADB. Every test drives the adb stub
+# ranger android: guided Android phone setup over ADB. Every test drives the adb stub
 # (tests/stubs/adb), a pretend phone kept in files; no real device is ever touched.
 load '../helpers'
 bats_require_minimum_version 1.5.0
@@ -380,7 +380,7 @@ gstock() {
   unknown_phone
   snapshot
   run -0 android --step debloat --dry-run
-  [[ "$output" == *"This phone model is not one the steps were written for. The same safety checks apply and everything can be restored with 'rngr android --restore --all'."* ]]
+  [[ "$output" == *"This phone model is not one the steps were written for. The same safety checks apply and everything can be restored with 'ranger android --restore --all'."* ]]
   inplan com.motorola.bloat.rec
   run -1 inplan com.huub.tiger
 }
@@ -1699,14 +1699,14 @@ offer_env() {
   export RUN_INSTALL_RC=3
   run -1 _android_offer_install "Install the thing?" "The thing" "Needed: thing" prep "pkg-a pkg-b" id-a < <(printf 'y\n')
   [[ "$output" == *"The thing did not install (see above)."* ]]
-  [[ "$output" == *"Fix: Run: sudo apt install pkg-a pkg-b   then: rngr android --step prep"* ]]
+  [[ "$output" == *"Fix: Run: sudo apt install pkg-a pkg-b   then: ranger android --step prep"* ]]
 }
 
 @test "a8: _android_offer_install declined -> the refusal, the apt fix, nothing installed" {
   offer_env
   run -1 _android_offer_install "Install the thing?" "The thing" "Needed: thing" atak "apksigner" apksigner < <(printf 'n\n')
   [[ "$output" == *"Needed: thing"* ]]
-  [[ "$output" == *"Fix: Run: sudo apt install apksigner   then: rngr android --step atak"* ]]
+  [[ "$output" == *"Fix: Run: sudo apt install apksigner   then: ranger android --step atak"* ]]
   run -1 grep -q '^run_install' "$STUB_LOG"
 }
 
@@ -1717,7 +1717,7 @@ offer_env() {
   run -1 _step_prep < <(printf 'y\n')
   grep -qx 'run_install adb qrencode jq uad-ng' "$STUB_LOG"
   [[ "$output" == *"The Android tools did not install (see above)."* ]]
-  [[ "$output" == *"sudo apt install adb android-sdk-platform-tools-common qrencode jq   then: rngr android --step prep"* ]]
+  [[ "$output" == *"sudo apt install adb android-sdk-platform-tools-common qrencode jq   then: ranger android --step prep"* ]]
 }
 
 @test "prep: UAD-NG missing (everything else there) -> offered, and a yes installs it through the catalog" {
@@ -2035,7 +2035,7 @@ usb_setup() {
   [ -z "$AND_DIR" ]
 }
 
-# --- HeliBoard switched on by rngr ---------------------------------------------------
+# --- HeliBoard switched on by ranger ---------------------------------------------------
 
 # heli_phone: HeliBoard was installed after the starting state; the stock keyboard is still the default.
 heli_phone() {

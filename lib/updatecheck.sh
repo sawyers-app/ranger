@@ -55,8 +55,8 @@ uc_notify() {
     log_info "Weekly update check: no desktop session to show the notice in; it is shown next time."
     return 0
   fi
-  if run_logged notify-send --app-name="$XX_NAME" "$XX_PREFIX $tag is available — run: $XX_PREFIX update" \
-      "Your settings are kept. Turn these notices off with: $XX_PREFIX update --notify off"; then
+  if run_logged notify-send --app-name="$XX_DISPLAY_NAME" "$XX_DISPLAY_NAME $tag is available — run: $XX_CMD update" \
+      "Your settings are kept. Turn these notices off with: $XX_CMD update --notify off"; then
     _uc_write "$(_uc_notified_file)" "$tag" || return 0
   else
     log_info "Weekly update check: the desktop notice could not be shown; it is tried again next time."
@@ -86,7 +86,7 @@ uc_on() {
   done
   if ! user_session_ok; then
     log_warn "The weekly update check could not be switched on now (no desktop session)."
-    ui_note "To switch on the weekly update check (once, from your desktop session), run: $XX_PREFIX update --notify on"
+    ui_note "To switch on the weekly update check (once, from your desktop session), run: $XX_CMD update --notify on"
     return 0
   fi
   # A row from an earlier switch-on whose timer was later switched off by hand: drop it first.
@@ -94,7 +94,7 @@ uc_on() {
     journal_cmd_uninstall update "$(_uc_do_cmd)" || return 0
   fi
   journal_cmd update "$(_uc_do_cmd)" "$(_uc_undo_cmd)" \
-    || ui_note "The weekly update check could not be switched on now. Try again with: $XX_PREFIX update --notify on"
+    || ui_note "The weekly update check could not be switched on now. Try again with: $XX_CMD update --notify on"
   return 0
 }
 
@@ -122,7 +122,7 @@ uc_off() {
 # after every update, so existing installs get it. Never fails the caller.
 uc_ensure() {
   uc_enabled || return 0
-  uc_on || ui_note "The weekly update check could not be set up (see: $XX_PREFIX log). Retry: $XX_PREFIX update --notify on"
+  uc_on || ui_note "The weekly update check could not be set up (see: $XX_CMD log). Retry: $XX_CMD update --notify on"
   return 0
 }
 
@@ -139,5 +139,5 @@ uc_dispatch_note() {
   fi
   uc_enabled || return 0
   tag="$(uc_pending 2>/dev/null)" || return 0
-  printf '%s %s is available. Run: %s update   (your settings are kept)\n' "$XX_PREFIX" "$tag" "$XX_PREFIX" >&2
+  printf '%s %s is available. Run: %s update   (your settings are kept)\n' "$XX_DISPLAY_NAME" "$tag" "$XX_CMD" >&2
 }

@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # summary: Make a one-time pad or random encryption keys (no sudo needed)
-# Sourced by bin/dispatch (rngr keygen); defines cmd_main.
+# Sourced by bin/dispatch (ranger keygen); defines cmd_main.
 #
 # Idea and pad layout from AmRRON's Files/OTP/otp.sh, Files/aes256_key.sh and
 # Files/arc4_keys.sh (https://gitlab.com/amrron/setup-scripts, GPL-3.0); rewritten here.
@@ -12,7 +12,7 @@
 
 _keygen_usage() {
   cat <<U
-Usage: ${XX_PREFIX} keygen [otp|aes|arc4] [--pages N | --count N] [--out <file>|-]
+Usage: ${XX_CMD} keygen [otp|aes|arc4] [--pages N | --count N] [--out <file>|-]
   otp     a one-time pad book: pages of 5-digit groups, plus the conversion table
           (--pages N, 1-100, default 10)
   aes     AES-256 keys, 64 hex digits each (--count N, 1-100, default 10)
@@ -36,7 +36,7 @@ _kg_digits() {
   local n="$1" buf="" more
   while [ "${#buf}" -lt "$n" ]; do
     more="$(head -c $(( (n - ${#buf}) * 30 + 256 )) "$(_kg_src)" | LC_ALL=C tr -dc '0-9')" \
-      || { log_error "Reading random numbers failed. Fix: retry; if it keeps failing, see '$XX_PREFIX log'."; return 1; }
+      || { log_error "Reading random numbers failed. Fix: retry; if it keeps failing, see '$XX_CMD log'."; return 1; }
     # A source that gives no digits at all would loop forever: fail closed instead.
     [ -n "$more" ] || { log_error "The random source $(_kg_src) gave no data. Fix: this needs a normal Linux system with a working /dev/urandom; retry after a restart."; return 1; }
     buf+="$more"
@@ -49,7 +49,7 @@ _kg_hex() {
   local h
   h="$(od -An -v -tx1 -N "$1" "$(_kg_src)" | tr -d ' \n')" || h=""
   if [ "${#h}" -ne $(( $1 * 2 )) ]; then
-    log_error "Reading random numbers failed. Fix: retry; if it keeps failing, see '$XX_PREFIX log'."
+    log_error "Reading random numbers failed. Fix: retry; if it keeps failing, see '$XX_CMD log'."
     return 1
   fi
   printf '%s\n' "$h"
@@ -120,7 +120,7 @@ _kg_notes() {
     arc4)
       printf '%s\n' \
         "ARC4 with a 10-digit key is weak: a computer can break it quickly. Use these keys only where your" \
-        "group's plan asks for ARC4; for anything that matters use AES-256 ('$XX_PREFIX keygen aes')." ;;
+        "group's plan asks for ARC4; for anything that matters use AES-256 ('$XX_CMD keygen aes')." ;;
   esac
   printf '%s\n' "On amateur (ham) radio, US rules (FCC Part 97.113) do not allow messages encoded to hide their meaning;" \
     "use these for practice, or on services where encryption is allowed."

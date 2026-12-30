@@ -282,7 +282,7 @@ old_entry() {
   [ "$(cat "$APPS_DIR/ragtime.desktop")" = "$before" ]
 }
 
-@test "rngr update --apps gives an earlier version's menu entries their icons" {
+@test "ranger update --apps gives an earlier version's menu entries their icons" {
   export XX_REPO_DIR="$REPO_ROOT" XX_CATALOG="$REPO_ROOT/apps.sh"
   state_set ragtime 0.6.0-beta config ok
   old_entry ragtime

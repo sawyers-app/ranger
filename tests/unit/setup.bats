@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# rngr setup (cmd/setup.sh) and the one-line bootstrap (install.sh).
+# ranger setup (cmd/setup.sh) and the one-line bootstrap (install.sh).
 load '../helpers'
 bats_require_minimum_version 1.5.0
 
@@ -48,7 +48,7 @@ CAT
   export XX_REBOOT_REQUIRED_FILE="$BATS_TEST_TMPDIR/reboot-required"
 }
 
-rngr() { "$REPO_ROOT/bin/dispatch" "$@"; }
+ranger() { "$REPO_ROOT/bin/dispatch" "$@"; }
 
 have_user() { # write a user.conf so the first-run identity step is skipped
   mkdir -p "$CONF"
@@ -69,7 +69,7 @@ installed() { # installed <id…>: mark as already installed (state + check)
 @test "setup --only js8call --yes installs exactly hamlib then js8call" {
   have_user
   installed conky gum
-  run rngr setup --only js8call --yes
+  run ranger setup --only js8call --yes
   [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf 'install hamlib\ninstall js8call')" ]
   [[ "$output" == *"✓ JS8Call — installed"* ]]
@@ -77,7 +77,7 @@ installed() { # installed <id…>: mark as already installed (state + check)
 
 @test "setup --easy --yes installs every easy and core id, gum first, never hardens" {
   have_user
-  run rngr setup --easy --yes
+  run ranger setup --easy --yes
   [ "$status" -eq 0 ]
   [ "$(head -n 1 "$CALLS")" = "install gum" ]
   for i in gum conky hamlib js8call; do grep -qx "install $i" "$CALLS"; done
@@ -91,56 +91,56 @@ installed() { # installed <id…>: mark as already installed (state + check)
 
 @test "setup --easy --yes says what to do next and names no untested command" {
   have_user
-  run rngr setup --easy --yes
+  run ranger setup --easy --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Next: run 'rngr doctor'"* ]]
+  [[ "$output" == *"Next: run 'ranger doctor'"* ]]
   [[ "$output" == *"pick your radio, cable and sound card in each app's own settings"* ]]
-  [[ "$output" != *"rngr vara"* ]]
-  [[ "$output" != *"rngr radio"* ]]
+  [[ "$output" != *"ranger vara"* ]]
+  [[ "$output" != *"ranger radio"* ]]
 }
 
 @test "setup: Next points at doctor once radio.conf exists" {
   have_user
   installed conky gum
   : > "$CONF/radio.conf"
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Next: run 'rngr doctor'"* ]]
+  [[ "$output" == *"Next: run 'ranger doctor'"* ]]
 }
 
 @test "setup: core apps are installed before the ones asked for, gum first" {
   have_user
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf 'install gum\ninstall conky\ninstall wsjtx')" ]
 }
 
 @test "nocall: first run under --yes without identity saves NOCALL and a blank grid, with the listen-only note" {
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   grep -qx 'XX_CALL=NOCALL' "$CONF/user.conf"
   grep -qx 'XX_GRID=' "$CONF/user.conf"
-  [[ "$output" == *"No callsign set: the radio apps are set up to listen only. Don't transmit until you have a license and have run: rngr user --edit"* ]]
+  [[ "$output" == *"No callsign set: the radio apps are set up to listen only. Don't transmit until you have a license and have run: ranger user --edit"* ]]
   grep -q 'install wsjtx' "$CALLS"
 }
 
 @test "nocall: XX_CALL=nocall under --yes is saved as NOCALL" {
-  XX_CALL=nocall XX_GRID=cn87 run rngr setup --only wsjtx --yes
+  XX_CALL=nocall XX_GRID=cn87 run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   grep -qx 'XX_CALL=NOCALL' "$CONF/user.conf"
   grep -qx 'XX_GRID=CN87' "$CONF/user.conf"
 }
 
 @test "nocall: an invalid XX_GRID under --yes is still refused" {
-  XX_CALL=KD7ABC XX_GRID=ZZ99 run rngr setup --only wsjtx --yes
+  XX_CALL=KD7ABC XX_GRID=ZZ99 run ranger setup --only wsjtx --yes
   [ "$status" -ne 0 ]
-  [[ "$output" == *"rngr user --edit"* ]]
+  [[ "$output" == *"ranger user --edit"* ]]
   [ ! -s "$CALLS" ]
 }
 
 @test "nocall: interactive first run accepts a blank callsign and grid, skips the Winlink password" {
   installed conky gum
-  run rngr setup <<< "$(printf '\n\nPat\nq\n')"
+  run ranger setup <<< "$(printf '\n\nPat\nq\n')"
   [ "$status" -eq 0 ]
   grep -qx 'XX_CALL=NOCALL' "$CONF/user.conf"
   grep -qx 'XX_GRID=' "$CONF/user.conf"
@@ -154,7 +154,7 @@ installed() { # installed <id…>: mark as already installed (state + check)
   installed conky gum
   mkdir -p "$CONF"
   printf 'XX_CALL=NOCALL\nXX_GRID=\nXX_NAME_OP=Pat\n' > "$CONF/user.conf"
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   [[ "$output" != *"Callsign ("* ]]
   [ "$(grep -c 'No callsign set' <<< "$output")" -eq 1 ]
@@ -162,22 +162,22 @@ installed() { # installed <id…>: mark as already installed (state + check)
 }
 
 @test "setup: first run under --yes saves identity from XX_CALL/XX_GRID" {
-  XX_CALL=kd7abc XX_GRID=cn87up run rngr setup --only wsjtx --yes
+  XX_CALL=kd7abc XX_GRID=cn87up run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   grep -qx 'XX_CALL=KD7ABC' "$CONF/user.conf"
   grep -qx 'XX_GRID=CN87up' "$CONF/user.conf"
 }
 
 @test "setup: an invalid XX_CALL under --yes is refused" {
-  XX_CALL='not a call' XX_GRID=CN87 run rngr setup --easy --yes
+  XX_CALL='not a call' XX_GRID=CN87 run ranger setup --easy --yes
   [ "$status" -ne 0 ]
-  [[ "$output" == *"rngr user --edit"* ]]
+  [[ "$output" == *"ranger user --edit"* ]]
   [ ! -s "$CALLS" ]
 }
 
 @test "setup: unknown --only id exits 2 and lists the valid ids" {
   have_user
-  run rngr setup --only js8call,nope --yes
+  run ranger setup --only js8call,nope --yes
   [ "$status" -eq 2 ]
   [[ "$output" == *"nope"* ]]
   [[ "$output" == *"wsjtx"* ]]
@@ -187,7 +187,7 @@ installed() { # installed <id…>: mark as already installed (state + check)
 
 @test "setup: unknown --category exits 2 and lists the categories" {
   have_user
-  run rngr setup --category nope --yes
+  run ranger setup --category nope --yes
   [ "$status" -eq 2 ]
   [[ "$output" == *"digital"* ]]
   [[ "$output" == *"utilities"* ]]
@@ -195,19 +195,19 @@ installed() { # installed <id…>: mark as already installed (state + check)
 
 @test "setup: unknown --remove id exits 2" {
   have_user
-  run rngr setup --remove nope --yes
+  run ranger setup --remove nope --yes
   [ "$status" -eq 2 ]
   [[ "$output" == *"wsjtx"* ]]
 }
 
 @test "setup: two actions at once is a usage error" {
-  run rngr setup --easy --only wsjtx --yes
+  run ranger setup --easy --only wsjtx --yes
   [ "$status" -eq 2 ]
 }
 
 @test "setup --yes with no action asks for one" {
   have_user
-  run rngr setup --yes
+  run ranger setup --yes
   [ "$status" -eq 2 ]
   [[ "$output" == *"--easy"* ]]
   [ ! -s "$CALLS" ]
@@ -216,7 +216,7 @@ installed() { # installed <id…>: mark as already installed (state + check)
 @test "setup --category digital --yes installs every app in it" {
   have_user
   installed conky gum
-  run rngr setup --category digital --yes
+  run ranger setup --category digital --yes
   [ "$status" -eq 0 ]
   for i in hamlib js8call wsjtx fldigi; do grep -qx "install $i" "$CALLS"; done
 }
@@ -224,7 +224,7 @@ installed() { # installed <id…>: mark as already installed (state + check)
 @test "setup --remove wsjtx --yes removes it and forgets its state" {
   have_user
   installed conky gum wsjtx
-  run rngr setup --remove wsjtx --yes
+  run ranger setup --remove wsjtx --yes
   [ "$status" -eq 0 ]
   grep -qx 'remove wsjtx' "$CALLS"
   run grep -q '^wsjtx	' "$STATE"
@@ -235,7 +235,7 @@ installed() { # installed <id…>: mark as already installed (state + check)
 @test "setup --remove refuses an app another installed app needs" {
   have_user
   installed conky gum hamlib fldigi
-  run rngr setup --remove hamlib --yes
+  run ranger setup --remove hamlib --yes
   [ "$status" -ne 0 ]
   [[ "$output" == *"fldigi"* ]]
   run grep -q 'remove' "$CALLS"
@@ -245,7 +245,7 @@ installed() { # installed <id…>: mark as already installed (state + check)
 @test "setup --remove refuses a core app" {
   have_user
   installed conky gum
-  run rngr setup --remove conky --yes
+  run ranger setup --remove conky --yes
   [ "$status" -ne 0 ]
   [ ! -s "$CALLS" ]
 }
@@ -256,15 +256,15 @@ installed() { # installed <id…>: mark as already installed (state + check)
   cat >> "$XX_CATALOG" <<'CAT'
 wsjtx::install() { method_fail network "no net"; }
 CAT
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 3 ]
-  [[ "$output" == *"Retry: rngr setup --only wsjtx"* ]]
+  [[ "$output" == *"Retry: ranger setup --only wsjtx"* ]]
 }
 
 @test "setup: latest.log points at this run's log" {
   have_user
   installed conky gum
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   [ -L "$XDG_STATE_HOME/rngr/logs/latest.log" ]
   grep -q 'wsjtx begin' "$XDG_STATE_HOME/rngr/logs/latest.log"
@@ -274,10 +274,10 @@ CAT
   have_user
   installed conky gum wsjtx
   printf 'VERSION_CODENAME=jammy\n' > "$XX_OS_RELEASE"
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -ne 0 ]
   [ ! -s "$CALLS" ]
-  run rngr setup --only wsjtx --yes --force
+  run ranger setup --only wsjtx --yes --force
   [ "$status" -eq 0 ]
   [[ "$output" == *"--force"* ]]
   [[ "$output" == *"WSJT-X — already current"* ]]
@@ -287,22 +287,22 @@ CAT
 @test "minor4: setup --reinstall reinstalls current apps (and does not excuse the OS check)" {
   have_user
   installed conky gum wsjtx
-  run rngr setup --only wsjtx --yes --reinstall
+  run ranger setup --only wsjtx --yes --reinstall
   [ "$status" -eq 0 ]
   grep -qx 'install wsjtx' "$CALLS"
   printf 'VERSION_CODENAME=jammy\n' > "$XX_OS_RELEASE"
   : > "$CALLS"
-  run rngr setup --only wsjtx --yes --reinstall
+  run ranger setup --only wsjtx --yes --reinstall
   [ "$status" -ne 0 ]
   [ ! -s "$CALLS" ]
-  run rngr setup --help
+  run ranger setup --help
   [[ "$output" == *"--reinstall"* ]]
 }
 
 @test "setup: a failed preflight stops before anything is installed" {
   have_user
   export XX_DF_GB=3
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -ne 0 ]
   [ ! -s "$CALLS" ]
 }
@@ -311,7 +311,7 @@ CAT
 
 @test "setup menu: q at the main menu exits 0 after installing the core apps" {
   have_user
-  run rngr setup <<< "q"
+  run ranger setup <<< "q"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Easy Install (Recommended)"* ]]
   [[ "$output" == *"Harden this system"* ]]
@@ -321,18 +321,18 @@ CAT
 @test "setup menu: Exit item exits 0" {
   have_user
   installed conky gum
-  run rngr setup <<< "6"
+  run ranger setup <<< "6"
   [ "$status" -eq 0 ]
 }
 
 @test "setup menu: Easy Install asks nothing about VARA or the radio; the radio is not in the menu" {
   have_user
   installed conky gum
-  run rngr setup <<< "$(printf '1\nq\n')"
+  run ranger setup <<< "$(printf '1\nq\n')"
   [ "$status" -eq 0 ]
   grep -qx 'install js8call' "$CALLS"
   [[ "$output" != *"VARA"* ]]
-  [[ "$output" != *"rngr radio"* ]]
+  [[ "$output" != *"ranger radio"* ]]
   [[ "$output" != *"Set up my radio"* ]]
   run grep -q harden "$CALLS"
   [ "$status" -ne 0 ]
@@ -341,7 +341,7 @@ CAT
 @test "setup menu: Harden calls harden_menu" {
   have_user
   installed conky gum
-  run rngr setup <<< "$(printf '3\nq\n')"
+  run ranger setup <<< "$(printf '3\nq\n')"
   [ "$status" -eq 0 ]
   grep -qx 'harden_menu' "$CALLS"
 }
@@ -350,7 +350,7 @@ CAT
   have_user
   installed conky gum
   # main: 2 (pick) / categories: 1 (Digital) / apps: 2 (WSJT-X) / main: q
-  run rngr setup <<< "$(printf '2\n1\n2\nq\n')"
+  run ranger setup <<< "$(printf '2\n1\n2\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Digital modes — Keyboard modes, like FT8 and JS8"* ]]
   [ "$(cat "$CALLS")" = "install wsjtx" ]
@@ -360,7 +360,7 @@ CAT
   have_user
   installed conky gum wsjtx
   # main 2 / cat 1 / apps: 1 (JS8Call only, WSJT-X dropped) / confirm y / main q
-  run rngr setup <<< "$(printf '2\n1\n1\ny\nq\n')"
+  run ranger setup <<< "$(printf '2\n1\n1\ny\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"[x] WSJT-X"* ]]
   [[ "$output" == *"WSJT-X"*"removed"* ]]
@@ -371,7 +371,7 @@ CAT
 @test "setup menu: declining the remove confirm keeps the app" {
   have_user
   installed conky gum wsjtx
-  run rngr setup <<< "$(printf '2\n1\n1\nn\nq\n')"
+  run ranger setup <<< "$(printf '2\n1\n1\nn\nq\n')"
   [ "$status" -eq 0 ]
   run grep -q 'remove' "$CALLS"
   [ "$status" -ne 0 ]
@@ -381,7 +381,7 @@ CAT
 @test "setup menu: Esc (q) in the category list returns to the main menu" {
   have_user
   installed conky gum
-  run rngr setup <<< "$(printf '2\nq\nq\n')"
+  run ranger setup <<< "$(printf '2\nq\nq\n')"
   [ "$status" -eq 0 ]
   [ ! -s "$CALLS" ]
   [ "$(grep -c 'What would you like to do' <<< "$output")" -eq 2 ]
@@ -389,7 +389,7 @@ CAT
 
 @test "setup: interactive first run asks for identity and saves it" {
   installed conky gum
-  run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
+  run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
   [ "$status" -eq 0 ]
   grep -qx 'XX_CALL=KD7ABC' "$CONF/user.conf"
   grep -qx 'XX_NAME_OP=Pat Smith' "$CONF/user.conf"
@@ -399,19 +399,19 @@ CAT
 @test "setup: a u-blox GPS (vendor 1546) gets the grid --gps offer" {
   installed conky gum
   export LSUSB_STUB_OUT="Bus 001 Device 004: ID 1546:01a8 U-Blox AG [u-blox 8]"
-  run rngr setup <<< "$(printf 'n\nkd7abc\ncn87\nPat Smith\n\nq\n')"
+  run ranger setup <<< "$(printf 'n\nkd7abc\ncn87\nPat Smith\n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Read your grid square from the GPS now"* ]]
-  [[ "$output" == *"rngr grid --gps"* ]]
+  [[ "$output" == *"ranger grid --gps"* ]]
   grep -q '^lsusb' "$STUB_LOG"
 }
 
 @test "setup: cancelling the identity questions saves nothing and exits non-zero" {
   installed conky gum
-  run rngr setup < /dev/null
+  run ranger setup < /dev/null
   [ "$status" -ne 0 ]
   [ ! -e "$CONF/user.conf" ]
-  [[ "$output" == *"rngr setup"* ]]
+  [[ "$output" == *"ranger setup"* ]]
 }
 
 # ---------------------------------------------------------------- dispatch / cmds
@@ -423,9 +423,9 @@ CAT
   done
 }
 
-@test "rngr with no arguments lists setup" {
-  run rngr
-  [[ "$output" == *"rngr setup "*"Install radio apps"* ]]
+@test "ranger with no arguments lists setup" {
+  run ranger
+  [[ "$output" == *"ranger setup "*"Install radio apps"* ]]
 }
 
 # ---------------------------------------------------------------- install.sh
@@ -442,9 +442,9 @@ load_install() { # source install.sh's functions without running main
 @test "install.sh brand matches lib/brand.sh" {
   local n p
   n="$(sed -n 's/^export XX_NAME="\(.*\)"/\1/p' "$REPO_ROOT/lib/brand.sh")"
-  p="$(sed -n 's/^export XX_PREFIX="\(.*\)"/\1/p' "$REPO_ROOT/lib/brand.sh")"
+  p="$(sed -n 's/^export XX_CMD="\(.*\)"/\1/p' "$REPO_ROOT/lib/brand.sh")"
   grep -qx "XX_NAME=\"$n\"" "$REPO_ROOT/install.sh"
-  grep -qx "XX_PREFIX=\"$p\"" "$REPO_ROOT/install.sh"
+  grep -qx "XX_CMD=\"$p\"" "$REPO_ROOT/install.sh"
 }
 
 @test "install.sh OS check behaves exactly like os_is_supported" {
@@ -516,16 +516,16 @@ make_fixture_repo() {
   run bash "$REPO_ROOT/install.sh" --help
   [ "$status" -eq 0 ]
   [ "$(git -C "$SRC" describe --tags --exact-match HEAD)" = v0.10.0 ]
-  [ -L "$HOME/.local/bin/rngr" ]
-  [ "$(readlink -f "$HOME/.local/bin/rngr")" = "$(readlink -f "$SRC/bin/dispatch")" ]
-  [[ "$output" == *"Usage: rngr setup"* ]]
+  [ -L "$HOME/.local/bin/ranger" ]
+  [ "$(readlink -f "$HOME/.local/bin/ranger")" = "$(readlink -f "$SRC/bin/dispatch")" ]
+  [[ "$output" == *"Usage: ranger setup"* ]]
   # The launcher resolves every command and lists the tested ones.
-  run "$HOME/.local/bin/rngr" help
+  run "$HOME/.local/bin/ranger" help
   [ "$status" -eq 0 ]
   local f name
   for f in "$REPO_ROOT"/cmd/*.sh; do
     name="${f##*/}"; name="${name%.sh}"
-    grep -qx '# untested: yes' "$f" || [[ "$output" == *"rngr $name "* ]] || { echo "launcher does not list $name"; return 1; }
+    grep -qx '# untested: yes' "$f" || [[ "$output" == *"ranger $name "* ]] || { echo "launcher does not list $name"; return 1; }
     [ -f "$SRC/cmd/$name.sh" ]
   done
 }
@@ -545,7 +545,7 @@ make_fixture_repo() {
   touch "$HOME/.bashrc"
   PATH="$HOME/.local/bin:$PATH" run bash "$REPO_ROOT/install.sh" --help
   [ "$status" -eq 0 ]
-  run grep -q 'rngr installer' "$HOME/.bashrc"
+  run grep -q 'ranger installer' "$HOME/.bashrc"
   [ "$status" -ne 0 ]
 }
 
@@ -596,7 +596,7 @@ make_fixture_repo() {
 @test "setup --remove of an app we never installed changes nothing and asks nothing" {
   have_user
   installed conky gum
-  run rngr setup --remove wsjtx < /dev/null
+  run ranger setup --remove wsjtx < /dev/null
   [ "$status" -eq 0 ]
   [[ "$output" == *"nothing to remove"* ]]
   [[ "$output" != *"REMOVED"* ]]
@@ -617,9 +617,9 @@ no_gps_tools() { # a PATH whose stubs have no gpspipe (the image has no real one
   no_gps_tools
   printf 'app gps name="GPS tools" cat=utilities platform=none easy=no method=apt pkg=gpsd desc="GPS"\n' >> "$XX_CATALOG"
   export LSUSB_STUB_OUT="Bus 001 Device 004: ID 1546:01a8 U-Blox AG [u-blox 8]"
-  run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
+  run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Later: rngr setup --only gps, then rngr grid --gps"* ]]
+  [[ "$output" == *"Later: ranger setup --only gps, then ranger grid --gps"* ]]
   [[ "$output" != *"Read your grid square from the GPS now"* ]]
   grep -qx 'XX_CALL=KD7ABC' "$CONF/user.conf"
 }
@@ -629,7 +629,7 @@ no_gps_tools() { # a PATH whose stubs have no gpspipe (the image has no real one
   export LSUSB_STUB_OUT="Bus 001 Device 004: ID 1546:01a8 U-Blox AG [u-blox 8]"
   export GPSPIPE_STUB_OUT='{"class":"TPV","lat":47.6,"lon":-122.3}'
   # offer: y / save grid: y / callsign / grid: Enter keeps the GPS one / name / menu q
-  run rngr setup <<< "$(printf 'y\ny\nkd7abc\n\nPat Smith\n\nq\n')"
+  run ranger setup <<< "$(printf 'y\ny\nkd7abc\n\nPat Smith\n\nq\n')"
   [ "$status" -eq 0 ]
   grep -q '^gpspipe' "$STUB_LOG"
   grep -qx 'XX_GRID=CN87uo' "$CONF/user.conf"   # 47.6 N, 122.3 W
@@ -640,7 +640,7 @@ no_gps_tools() { # a PATH whose stubs have no gpspipe (the image has no real one
   installed conky gum
   export LSUSB_STUB_OUT="Bus 001 Device 004: ID 1546:01a8 U-Blox AG [u-blox 8]"
   export GPSPIPE_STUB_OUT='{"class":"TPV","lat":47.6,"lon":-122.3}'
-  run rngr setup <<< "$(printf 'y\ny\n')"
+  run ranger setup <<< "$(printf 'y\ny\n')"
   [ "$status" -ne 0 ]
   [[ "$output" == *"Nothing was saved"* ]]
   [ ! -e "$CONF/user.conf" ]
@@ -650,7 +650,7 @@ no_gps_tools() { # a PATH whose stubs have no gpspipe (the image has no real one
   installed conky gum
   mkdir -p "$CONF"
   printf 'XX_GRID=CN87\n' > "$CONF/user.conf"
-  run rngr setup <<< "$(printf 'kd7abc\n\nPat\n\nq\n')"
+  run ranger setup <<< "$(printf 'kd7abc\n\nPat\n\nq\n')"
   [ "$status" -eq 0 ]
   grep -qx 'XX_CALL=KD7ABC' "$CONF/user.conf"
   grep -qx 'XX_GRID=CN87' "$CONF/user.conf"
@@ -660,7 +660,7 @@ no_gps_tools() { # a PATH whose stubs have no gpspipe (the image has no real one
   installed conky gum
   mkdir -p "$CONF"
   printf 'XX_GRID=CN87\n' > "$CONF/user.conf"
-  run rngr setup < /dev/null
+  run ranger setup < /dev/null
   [ "$status" -ne 0 ]
   grep -qx 'XX_GRID=CN87' "$CONF/user.conf"
 }
@@ -683,7 +683,7 @@ no_gps_tools() { # a PATH whose stubs have no gpspipe (the image has no real one
   installed conky gum wsjtx
   mkdir -p "${STATE%/*}/logs"   # the log folder must stay writable
   chmod 555 "${STATE%/*}"
-  run rngr setup --remove wsjtx --yes
+  run ranger setup --remove wsjtx --yes
   chmod 755 "${STATE%/*}"
   [ "$status" -eq 3 ]
   [[ "$output" != *"✓ WSJT-X — removed"* ]]
@@ -694,7 +694,7 @@ no_gps_tools() { # a PATH whose stubs have no gpspipe (the image has no real one
   have_user
   installed conky gum hamlib fldigi
   # main 2 / categories: 2 (Utilities) / apps: none ticked (q would cancel, so 'Enter' keeps; use a space) / main q
-  run rngr setup <<< "$(printf '2\n2\n \nq\n')"
+  run ranger setup <<< "$(printf '2\n2\n \nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"needed by fldigi"* ]]
   [[ "$output" != *"REMOVED"* ]]
@@ -709,16 +709,16 @@ no_gps_tools() { # a PATH whose stubs have no gpspipe (the image has no real one
   cat >> "$XX_CATALOG" <<'CAT'
 wsjtx::install() { method_fail network "no net"; }
 CAT
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 3 ]
   [[ "$output" == *"Next: fix the failed apps first (see the Retry lines above)"* ]]
-  [[ "$output" != *"Next: run 'rngr radio'"* ]]
+  [[ "$output" != *"Next: run 'ranger radio'"* ]]
 }
 
 @test "fix7: ticking nothing says so (not 'already installed')" {
   have_user
   installed conky gum
-  run rngr setup <<< "$(printf '2\n1\n \nq\n')"
+  run ranger setup <<< "$(printf '2\n1\n \nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Nothing was ticked"* ]]
   [[ "$output" != *"already installed"* ]]
@@ -740,7 +740,51 @@ CAT
   run bash "$REPO_ROOT/install.sh" --help --force
   [ "$status" -eq 0 ]
   [[ "$output" == *"Warning"*"--force"* ]]
-  [ -L "$HOME/.local/bin/rngr" ]
+  [ -L "$HOME/.local/bin/ranger" ]
+}
+
+@test "install.sh leaves another program called ranger alone and says so" {
+  make_fixture_repo v0.1.0
+  mkdir -p "$HOME/.local/bin"
+  ln -s /opt/pipx/ranger "$HOME/.local/bin/ranger"
+  run bash "$REPO_ROOT/install.sh" --help
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"not ours"* ]]
+  [ "$(readlink "$HOME/.local/bin/ranger")" = /opt/pipx/ranger ]
+}
+
+@test "the old rngr command is replaced by ranger, with the ARDOP screen menu entry" {
+  local bin="$HOME/.local/bin" apps="$XDG_DATA_HOME/applications"
+  mkdir -p "$bin" "$apps"
+  ln -s "$REPO_ROOT/bin/dispatch" "$bin/rngr"
+  printf "Comment=ARDOP's web screen (runs: rngr mode gui)\nExec=bash -c \"%s/rngr mode gui; read\"\n" "$bin" > "$apps/ardopcf.desktop"
+  # Typed by its old name: it says the new one and is gone.
+  run "$bin/rngr" log --failures
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"Run: ranger log --failures"* ]]
+  [ ! -L "$bin/rngr" ]
+  [ "$(readlink -f "$bin/ranger")" = "$(readlink -f "$REPO_ROOT/bin/dispatch")" ]
+  grep -qF "$bin/ranger mode gui; read" "$apps/ardopcf.desktop"
+  run grep -q rngr "$apps/ardopcf.desktop"
+  [ "$status" -ne 0 ]
+  # The installer made the new link and starts it: the old one goes too.
+  ln -s "$REPO_ROOT/bin/dispatch" "$bin/rngr"
+  run "$bin/ranger" log --failures
+  [ ! -L "$bin/rngr" ]
+  # Somebody else's rngr stays.
+  ln -s /bin/true "$bin/rngr"
+  run "$bin/ranger" log --failures
+  [ -L "$bin/rngr" ]
+}
+
+@test "the old command stays while another program is called ranger" {
+  local bin="$HOME/.local/bin"
+  mkdir -p "$bin"
+  ln -s "$REPO_ROOT/bin/dispatch" "$bin/rngr"
+  ln -s /bin/true "$bin/ranger"
+  "$REPO_ROOT/bin/dispatch" log --failures || true # allow-fail: only the links matter here
+  [ -L "$bin/rngr" ]
+  [ "$(readlink "$bin/ranger")" = /bin/true ]
 }
 
 @test "fix6: install.sh refuses a non-amd64 computer" {
@@ -794,7 +838,7 @@ CAT
   have_user
   installed conky gum
   printf 'template_render_all() { echo render >> "$CALLS"; }\n' >> "$XX_CATALOG"
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf 'install wsjtx\nrender')" ]
 }
@@ -803,25 +847,25 @@ CAT
   have_user
   installed conky gum
   printf 'template_render_all() { echo render >> "$CALLS"; return 1; }\n' >> "$XX_CATALOG"
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   grep -qx render "$CALLS"
-  [[ "$output" == *"settings"*"rngr user --edit"* ]]
+  [[ "$output" == *"settings"*"ranger user --edit"* ]]
 }
 
 @test "I2: first run offers an optional hidden Winlink password; Enter skips it" {
   installed conky gum
-  run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
+  run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Winlink password"* ]]
-  [[ "$output" == *"rngr user --set-winlink-password"* ]]
+  [[ "$output" == *"ranger user --set-winlink-password"* ]]
   run grep -q '^winlink=' "$CONF/secrets.conf"
   [ "$status" -ne 0 ]
 }
 
 @test "I2: a typed Winlink password is saved as a secret and never logged or shown" {
   installed conky gum
-  run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\ns3cretPW\nq\n')"
+  run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\ns3cretPW\nq\n')"
   [ "$status" -eq 0 ]
   grep -qx 'winlink=s3cretPW' "$CONF/secrets.conf"
   [ "$(stat -c %a "$CONF/secrets.conf")" = 600 ]
@@ -832,12 +876,12 @@ CAT
 
 @test "I2: --yes never asks for the Winlink password" {
   installed conky gum
-  XX_CALL=KD7ABC XX_GRID=CN87 run rngr setup --only wsjtx --yes < /dev/null
+  XX_CALL=KD7ABC XX_GRID=CN87 run ranger setup --only wsjtx --yes < /dev/null
   [ "$status" -eq 0 ]
   [[ "$output" != *"Winlink password"* ]]
 }
 
-# (f) AmRRONNet beside the Winlink password: the real 'rngr user --set-amrronnet' flow
+# (f) AmRRONNet beside the Winlink password: the real 'ranger user --set-amrronnet' flow
 # (reticulum_set_amrronnet from apps.sh). XX_STDIN_TTY=1 stands in for a keyboard.
 # The values here are made up (never AmRRONNet's real ones).
 amrronnet_flow() {
@@ -849,7 +893,7 @@ amrronnet_flow() {
 @test "(f): first run at a keyboard offers AmRRONNet after the Winlink password; values are saved, never shown" {
   installed conky gum
   amrronnet_flow
-  XX_STDIN_TTY=1 run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nFakeNetXYZ\nFakePassWordXYZ1\nq\n')"
+  XX_STDIN_TTY=1 run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nFakeNetXYZ\nFakePassWordXYZ1\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Winlink password"*"AmRRONNet network name"* ]]
   [[ "$output" == *"Saved the AmRRONNet network name and passphrase."* ]]
@@ -864,10 +908,10 @@ amrronnet_flow() {
 @test "(f): Enter skips AmRRONNet and says how to add it later" {
   installed conky gum
   amrronnet_flow
-  XX_STDIN_TTY=1 run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\n\nq\n')"
+  XX_STDIN_TTY=1 run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"AmRRONNet network name"* ]]
-  [[ "$output" == *"rngr user --set-amrronnet"* ]]
+  [[ "$output" == *"ranger user --set-amrronnet"* ]]
   run grep -q '^amrronnet_' "$CONF/secrets.conf"
   [ "$status" -ne 0 ]
 }
@@ -875,10 +919,10 @@ amrronnet_flow() {
 @test "(f): without a keyboard (piped input) AmRRONNet is not asked; a note says how to add it" {
   installed conky gum
   amrronnet_flow
-  run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
+  run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" != *"AmRRONNet network name"* ]]
-  [[ "$output" == *"rngr user --set-amrronnet"* ]]
+  [[ "$output" == *"ranger user --set-amrronnet"* ]]
   run grep -q '^amrronnet_' "$CONF/secrets.conf"
   [ "$status" -ne 0 ]
 }
@@ -886,7 +930,7 @@ amrronnet_flow() {
 @test "(f): --yes never asks for AmRRONNet" {
   installed conky gum
   amrronnet_flow
-  XX_STDIN_TTY=1 XX_CALL=KD7ABC XX_GRID=CN87 run rngr setup --only wsjtx --yes < /dev/null
+  XX_STDIN_TTY=1 XX_CALL=KD7ABC XX_GRID=CN87 run ranger setup --only wsjtx --yes < /dev/null
   [ "$status" -eq 0 ]
   [[ "$output" != *"AmRRONNet network name"* ]]
 }
@@ -897,14 +941,14 @@ amrronnet_flow() {
   mkdir -p "$CONF"
   printf 'amrronnet_name=FakeNetXYZ\namrronnet_pass=FakePassWordXYZ1\n' > "$CONF/secrets.conf"
   chmod 600 "$CONF/secrets.conf"
-  XX_STDIN_TTY=1 run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
+  XX_STDIN_TTY=1 run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" != *"AmRRONNet network name"* ]]
 }
 
 @test "(f): no AmRRONNet flow in the app list (old apps.sh): nothing is asked, setup goes on" {
   installed conky gum
-  XX_STDIN_TTY=1 run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
+  XX_STDIN_TTY=1 run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat Smith\n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" != *"AmRRONNet"* ]]
 }
@@ -918,7 +962,7 @@ wsjtx::remove() {
   method_fail dependency "Removing WSJT-X would also remove other software that needs it: other-app. Nothing was removed. Fix: keep WSJT-X."
 }
 CAT
-  run rngr setup --remove wsjtx --yes
+  run ranger setup --remove wsjtx --yes
   [ "$status" -eq 3 ]
   [[ "$output" == *"other-app"* ]]
   [[ "$output" == *"Fix: keep WSJT-X."* ]]
@@ -929,7 +973,7 @@ CAT
 @test "minor1: setup --remove skips the internet and disk-space checks" {
   have_user
   installed conky gum wsjtx
-  CURL_STUB_RC=6 XX_DF_GB=3 run rngr setup --remove wsjtx --yes
+  CURL_STUB_RC=6 XX_DF_GB=3 run ranger setup --remove wsjtx --yes
   [ "$status" -eq 0 ]
   grep -qx 'remove wsjtx' "$CALLS"
   run grep -q '^curl' "$STUB_LOG"
@@ -951,7 +995,7 @@ _probe_repo() { # _probe_repo <cmd_main body>: a repo copy with cmd/probe.sh
   _probe_repo 'f() { mkdir /proc/rngr-nope 2>/dev/null; }; f'
   run env XX_REPO_DIR="$r" "$r/bin/dispatch" probe
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Something went wrong (exit 1). See: rngr log"* ]]
+  [[ "$output" == *"Something went wrong (exit 1). See: ranger log"* ]]
   [ "$(grep -c 'Something went wrong' <<< "$output")" -eq 1 ]
   _probe_repo 'local x; x="$(false)"'
   run env XX_REPO_DIR="$r" "$r/bin/dispatch" probe
@@ -1023,7 +1067,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   rm -f "$UPG"
   mint_upgrade_into_calls
   # callsign / grid / name / Winlink password (Enter) / update offer (Enter = yes) / menu q
-  run rngr setup <<< "$(printf 'kd7abc\ncn87\nPat\n\n\nq\n')"
+  run ranger setup <<< "$(printf 'kd7abc\ncn87\nPat\n\n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Saved: KD7ABC"*"$UPG_Q"* ]]
   [[ "$output" == *"[Y/n]"* ]]
@@ -1038,7 +1082,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   rm -f "$UPG"
   have_user
   installed conky gum
-  run rngr setup <<< "$(printf '\nq\n')"
+  run ranger setup <<< "$(printf '\nq\n')"
   [ "$status" -eq 0 ]
   ran_mint_upgrade
   grep -q 'mintupdate-cli' "$XDG_STATE_HOME/rngr/logs/latest.log"
@@ -1050,15 +1094,15 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
 @test "upgrade: declining skips it, the installs carry on, and it is not asked again" {
   rm -f "$UPG"
   have_user
-  run rngr setup <<< "$(printf 'n\nq\n')"
+  run ranger setup <<< "$(printf 'n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"$UPG_Q"* ]]
-  [[ "$output" == *"rngr setup --upgrade"* ]]
+  [[ "$output" == *"ranger setup --upgrade"* ]]
   run ! ran_mint_upgrade
   [ "$(cat "$CALLS")" = "$(printf 'install gum\ninstall conky')" ]
   grep -q '^declined ' "$UPG"
   export APT_STUB_SIM_OUT="$(printf 'Inst a [1] (2 x)\nInst b [1] (2 x)')"
-  run rngr setup <<< "q"
+  run ranger setup <<< "q"
   [ "$status" -eq 0 ]
   [[ "$output" != *"$UPG_Q"* ]]
 }
@@ -1068,12 +1112,12 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   installed conky gum
   export APT_STUB_SIM_OUT="$(printf 'Inst a [1] (2 x)\nInst b [1] (2 x)\nConf a (2 x)')"
   printf 'accepted %s\n' "$(date +%s)" > "$UPG"
-  run rngr setup <<< "q"
+  run ranger setup <<< "q"
   [[ "$output" != *"$UPG_Q"* ]]
   printf 'accepted 1\n' > "$UPG"
-  APT_STUB_SIM_OUT="" run rngr setup <<< "q"
+  APT_STUB_SIM_OUT="" run ranger setup <<< "q"
   [[ "$output" != *"$UPG_Q"* ]]
-  run rngr setup <<< "$(printf 'n\nq\n')"
+  run ranger setup <<< "$(printf 'n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"2 updates are waiting"*"$UPG_Q"* ]]
   grep -q '^declined ' "$UPG"
@@ -1083,7 +1127,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   rm -f "$UPG"
   have_user
   installed conky gum
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   [[ "$output" != *"$UPG_Q"* ]]
   run ! ran_mint_upgrade
@@ -1094,31 +1138,31 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   have_user
   installed conky gum
   mint_upgrade_into_calls
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf 'upgrade system\ninstall wsjtx')" ]
 }
 
 @test "upgrade: --upgrade on its own just updates the system (with or without --yes)" {
-  run rngr setup --upgrade --yes
+  run ranger setup --upgrade --yes
   [ "$status" -eq 0 ]
   ran_mint_upgrade
   [ ! -s "$CALLS" ]
   [ ! -e "$CONF/user.conf" ]
   : > "$STUB_LOG"
-  run rngr setup --upgrade < /dev/null
+  run ranger setup --upgrade < /dev/null
   [ "$status" -eq 0 ]
   ran_mint_upgrade
   [[ "$output" != *"What would you like to do"* ]]
   [ ! -s "$CALLS" ]
-  run rngr setup --help
+  run ranger setup --help
   [[ "$output" == *"--upgrade"* ]]
 }
 
 @test "upgrade: --upgrade cannot be combined with --remove" {
   have_user
   installed conky gum wsjtx
-  run rngr setup --remove wsjtx --upgrade --yes
+  run ranger setup --remove wsjtx --upgrade --yes
   [ "$status" -eq 2 ]
   [ ! -s "$CALLS" ]
 }
@@ -1131,7 +1175,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   reboot_into_calls
   : > "$XX_REBOOT_REQUIRED_FILE"
   # update offer (Enter = yes) / restart now (y)
-  XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\ny')"
+  XX_ASSUME_TTY=1 run ranger setup --only wsjtx <<< "$(printf '\ny')"
   [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf 'upgrade system\nreboot')" ]
   [[ "$output" == *"Linux Mint is up to date"*"run the same command again"*"$REBOOT_NOW_Q [Y/n]"* ]]
@@ -1148,7 +1192,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   echo "linux-image 1" > "$XX_DPKG_STATUS_FILE"
   printf '#!/bin/bash\n[ "$1" != upgrade ] || echo "linux-image 2" > "$XX_DPKG_STATUS_FILE"\n' > "$BATS_TEST_TMPDIR/bin/mintupdate-cli"
   chmod +x "$BATS_TEST_TMPDIR/bin/mintupdate-cli"
-  XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\ny')"
+  XX_ASSUME_TTY=1 run ranger setup --only wsjtx <<< "$(printf '\ny')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Linux Mint was updated. Restart now so the updates take effect? [Y/n]"* ]]
   [ "$(cat "$CALLS")" = reboot ]
@@ -1159,7 +1203,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   installed conky gum
   rm -f "$UPG"
   : > "$XX_REBOOT_REQUIRED_FILE"
-  SYSTEMCTL_STUB_FAIL_ON=reboot XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\ny\nn\n')"
+  SYSTEMCTL_STUB_FAIL_ON=reboot XX_ASSUME_TTY=1 run ranger setup --only wsjtx <<< "$(printf '\ny\nn\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Could not restart the computer"*"$REBOOT_END_Q"* ]]
   grep -qx 'install wsjtx' "$CALLS"
@@ -1173,7 +1217,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   reboot_into_calls
   : > "$XX_REBOOT_REQUIRED_FILE"
   # update offer (Enter = yes) / restart now (n) / restart at the end (y)
-  XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\nn\ny')"
+  XX_ASSUME_TTY=1 run ranger setup --only wsjtx <<< "$(printf '\nn\ny')"
   [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf 'upgrade system\ninstall wsjtx\nreboot')" ]
   [[ "$output" == *"$REBOOT_NOW_Q [Y/n]"*"you will be asked again at the end"*"WSJT-X"*"$REBOOT_END_Q [Y/n]"* ]]
@@ -1187,7 +1231,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   reboot_into_calls
   : > "$XX_REBOOT_REQUIRED_FILE"
   # update offer (Enter) / restart now n / menu q / restart offer n
-  XX_ASSUME_TTY=1 run rngr setup <<< "$(printf '\nn\nq\nn\n')"
+  XX_ASSUME_TTY=1 run ranger setup <<< "$(printf '\nn\nq\nn\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"What would you like to do"*"$REBOOT_END_Q"* ]]
   [[ "$output" == *"$REBOOT_LATER"* ]]
@@ -1198,15 +1242,15 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   have_user
   reboot_into_calls
   : > "$XX_REBOOT_REQUIRED_FILE"
-  XX_ASSUME_TTY=1 run rngr setup --easy --yes --upgrade
+  XX_ASSUME_TTY=1 run ranger setup --easy --yes --upgrade
   [ "$status" -eq 0 ]
   ran_mint_upgrade
   grep -qx 'install js8call' "$CALLS"
   [[ "$output" == *"$REBOOT_LATER"* ]]
   [[ "$output" != *"Restart now"* ]]
-  XX_ASSUME_TTY=1 run rngr setup --upgrade --yes
+  XX_ASSUME_TTY=1 run ranger setup --upgrade --yes
   [[ "$output" == *"$REBOOT_LATER"* ]]
-  run rngr setup --upgrade < /dev/null
+  run ranger setup --upgrade < /dev/null
   [ "$status" -eq 0 ]
   [[ "$output" == *"$REBOOT_LATER"* ]]
   [[ "$output" != *"Restart now"* ]]
@@ -1216,7 +1260,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
 @test "restart: --upgrade on its own offers the restart right after the update" {
   reboot_into_calls
   : > "$XX_REBOOT_REQUIRED_FILE"
-  XX_ASSUME_TTY=1 run rngr setup --upgrade <<< ""
+  XX_ASSUME_TTY=1 run ranger setup --upgrade <<< ""
   [ "$status" -eq 0 ]
   [[ "$output" == *"$REBOOT_NOW_Q [Y/n]"* ]]
   [ "$(cat "$CALLS")" = "reboot" ]
@@ -1227,9 +1271,9 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   installed conky gum
   rm -f "$UPG"
   reboot_into_calls
-  XX_ASSUME_TTY=1 run rngr setup --upgrade <<< "y"
+  XX_ASSUME_TTY=1 run ranger setup --upgrade <<< "y"
   [[ "$output" != *"Restart"* ]]
-  XX_ASSUME_TTY=1 run rngr setup --only wsjtx <<< "$(printf '\ny\n')"
+  XX_ASSUME_TTY=1 run ranger setup --only wsjtx <<< "$(printf '\ny\n')"
   [ "$status" -eq 0 ]
   [[ "$output" != *"Restart"* ]]
   run ! grep -q reboot "$CALLS"
@@ -1240,11 +1284,11 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   installed conky gum
   # mintupdate-cli exits 0 even when apt fails: the output is what tells.
   export MINTUPDATE_STUB_OUT="E: Failed to fetch http://packages.linuxmint.com/x  Temporary failure resolving 'packages.linuxmint.com'"
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 3 ]
   [[ "$output" == *"Linux Mint could not be brought up to date"* ]]
   [[ "$output" == *"Fix: Check your internet connection"* ]]
-  [[ "$output" == *"Retry: rngr setup --upgrade"* ]]
+  [[ "$output" == *"Retry: ranger setup --upgrade"* ]]
   [ ! -s "$CALLS" ]
   run ! grep -q '^accepted' "$UPG"
 }
@@ -1254,15 +1298,15 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   installed conky gum
   export MINTUPDATE_STUB_RC=1 MINTUPDATE_STUB_OUT="Traceback (most recent call last):"
   rm -f "$UPG"
-  run rngr setup --only wsjtx <<< "$(printf '\ny\n')"
+  run ranger setup --only wsjtx <<< "$(printf '\ny\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Continue installing your radio apps anyway?"* ]]
   grep -qx 'install wsjtx' "$CALLS"
   : > "$CALLS"
   rm -f "$UPG"
-  run rngr setup --only wsjtx <<< "$(printf '\nn\n')"
+  run ranger setup --only wsjtx <<< "$(printf '\nn\n')"
   [ "$status" -eq 3 ]
-  [[ "$output" == *"Retry: rngr setup --upgrade"* ]]
+  [[ "$output" == *"Retry: ranger setup --upgrade"* ]]
   [ ! -s "$CALLS" ]
 }
 
@@ -1272,21 +1316,21 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   export MINTUPDATE_STUB_OUT="E: dpkg was interrupted, you must manually run 'sudo dpkg --configure -a' to correct the problem."
   rm -f "$UPG"
   # offer yes / repair yes / continue no
-  run rngr setup --only wsjtx <<< "$(printf '\ny\nn\n')"
+  run ranger setup --only wsjtx <<< "$(printf '\ny\nn\n')"
   [ "$status" -eq 3 ]
   [[ "$output" == *"Run 'sudo dpkg --configure -a' now to repair it?"* ]]
   grep -q '^sudo LC_ALL=C dpkg --configure -a' "$STUB_LOG"
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 3 ]
   [[ "$output" == *"sudo dpkg --configure -a"* ]]
-  [[ "$output" == *"Retry: rngr setup --upgrade"* ]]
+  [[ "$output" == *"Retry: ranger setup --upgrade"* ]]
 }
 
 @test "upgrade: without mintupdate-cli it falls back to apt-get full-upgrade and logs that" {
   have_user
   installed conky gum
   no_mintupdate
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 0 ]
   grep -qx 'sudo LC_ALL=C apt-get update' "$STUB_LOG"
   grep -qx 'sudo LC_ALL=C DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Status-Fd=2 full-upgrade' "$STUB_LOG"
@@ -1300,7 +1344,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   installed conky gum
   no_mintupdate
   export APT_STUB_RC=100 APT_STUB_RC_FOR=update APT_STUB_OUT="Temporary failure resolving 'archive.ubuntu.com'"
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 3 ]
   [[ "$output" == *"Fix: Check your internet connection"* ]]
   [ ! -s "$CALLS" ]
@@ -1309,7 +1353,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
 @test "upgrade: a busy package system stops with the usual preflight message" {
   have_user
   export FUSER_STUB_PID=4242
-  run rngr setup --upgrade --yes
+  run ranger setup --upgrade --yes
   [ "$status" -ne 0 ]
   [[ "$output" == *"is installing or updating software right now"* ]]
   run ! grep -q mintupdate-cli "$STUB_LOG"
@@ -1323,7 +1367,7 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   have_user
   installed conky gum
   export MINTUPDATE_STUB_LISTS="9,3,0"   # before any pass, after pass 1, after pass 2
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 0 ]
   [ "$(n_upgrades)" -eq 2 ]
   grep -qx 'mintupdate-cli list' "$STUB_LOG"
@@ -1335,7 +1379,7 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   have_user
   installed conky gum
   export MINTUPDATE_STUB_LISTS="5,4,3,2"
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 0 ]
   [ "$(n_upgrades)" -eq 3 ]
   [[ "$output" == *"2 updates are still waiting — finish them in Update Manager"* ]]
@@ -1347,7 +1391,7 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   have_user
   installed conky gum
   export MINTUPDATE_STUB_LISTS="5,5"
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 0 ]
   [ "$(n_upgrades)" -eq 2 ]
   [[ "$output" == *"5 updates are still waiting"* ]]
@@ -1358,13 +1402,13 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   installed conky gum
   export TMPDIR="$BATS_TEST_TMPDIR/tmp" XX_SUDO_REFRESH_SECS=37 MINTUPDATE_STUB_INT=1
   mkdir -p "$TMPDIR"
-  # setsid: the stub's SIGINT reaches only rngr's own process group, once, like Ctrl+C on
+  # setsid: the stub's SIGINT reaches only ranger's own process group, once, like Ctrl+C on
   # a terminal. Under plain `timeout` the group includes timeout itself, which forwards the
   # SIGINT a second time; under load that second one landed after the handler's `trap - INT`
   # and killed it before it could print and clean up (a flake, not the product).
   run timeout 60 setsid -w "$REPO_ROOT/bin/dispatch" setup --only wsjtx --yes --upgrade
   [ "$status" -eq 130 ]
-  [[ "$output" == *'The update was stopped part-way. Don'"'"'t turn the computer off; run `rngr setup --upgrade` (it will offer to repair the package system).'* ]]
+  [[ "$output" == *'The update was stopped part-way. Don'"'"'t turn the computer off; run `ranger setup --upgrade` (it will offer to repair the package system).'* ]]
   [ -z "$(ls -A "$TMPDIR")" ]
   [ ! -s "$CALLS" ]
   sleep 1
@@ -1402,7 +1446,7 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   have_user
   installed conky gum
   export MINTUPDATE_STUB_PROGRESS=1 MINTUPDATE_STUB_STEP=0.2 XX_PROGRESS_TICK=0.05 XX_PROGRESS_EVERY=0
-  run rngr setup --upgrade --yes
+  run ranger setup --upgrade --yes
   [ "$status" -eq 0 ]
   [[ "$output" == *"… Updating Linux Mint"*"downloading file"*"installed "*" of 3 — now: "*"Linux Mint is up to date"* ]]
   run ! grep -q 'status:' "$XDG_STATE_HOME/rngr/logs/latest.log"
@@ -1413,7 +1457,7 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   have_user
   installed conky gum
   export MINTUPDATE_STUB_PROGRESS=1 MINTUPDATE_STUB_STEP=0.2 XX_PROGRESS_TICK=0.05 XX_PROGRESS_TTY=1 XX_PROGRESS_COLS=60
-  run rngr setup --upgrade --yes
+  run ranger setup --upgrade --yes
   [ "$status" -eq 0 ]
   [[ "$output" == *$'\r'"Updating Linux Mint "*"  ["*"]"*"%"* ]]
   [[ "$output" == *"Linux Mint is up to date"* ]]
@@ -1431,7 +1475,7 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   export MINTUPDATE_STUB_OUT="$(printf '%s\n' 'Error: mint-refresh-cache could not update the cache.' \
     'E:Failed to fetch https://dead.example.org/dists/noble/InRelease  404  Not Found, E:Some index files failed to download.' \
     'Reading package lists...' '0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.')"
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 0 ]
   [[ "$output" == *"Linux Mint is up to date"* ]]
   [[ "$output" == *"Some update sources could not be reached"* ]]
@@ -1444,9 +1488,9 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   export MINTUPDATE_STUB_OUT="$(printf '%s\n' 'Error: mint-refresh-cache could not update the cache.' \
     'E:Failed to fetch https://dead.example.org/x 404' 'Reading package lists...' \
     "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?")"
-  run rngr setup --only wsjtx --yes --upgrade
+  run ranger setup --only wsjtx --yes --upgrade
   [ "$status" -eq 3 ]
-  [[ "$output" == *"Retry: rngr setup --upgrade"* ]]
+  [[ "$output" == *"Retry: ranger setup --upgrade"* ]]
 }
 
 @test "upgrade fix: a lock taken after the preflight is reported once, in the preflight's words" {
@@ -1462,12 +1506,12 @@ c="$STUB_LOG.fuser"; n=$(( $(cat "$c" 2>/dev/null || echo 0) + 1 )); echo "$n" >
 echo " 4242"
 F
   chmod +x "$BATS_TEST_TMPDIR/bin/fuser"
-  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run rngr setup --upgrade --yes
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run ranger setup --upgrade --yes
   [ "$status" -eq 3 ]
   [[ "$output" == *"is installing or updating software right now"* ]]
   [ "$(grep -c 'Fix:' <<< "$output")" -eq 1 ]
   [ "$(grep -c '✗' <<< "$output")" -eq 1 ]
-  [[ "$output" == *"Retry: rngr setup --upgrade"* ]]
+  [[ "$output" == *"Retry: ranger setup --upgrade"* ]]
   run ! grep -q '^mintupdate-cli upgrade' "$STUB_LOG"
 }
 
@@ -1485,10 +1529,10 @@ fi
 exec "$REPO_ROOT/tests/stubs/sudo" "\$@"
 F
   chmod +x "$BATS_TEST_TMPDIR/bin/sudo"
-  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run rngr setup --upgrade --yes
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run ranger setup --upgrade --yes
   [ "$status" -eq 3 ]
   [[ "$output" == *"password was not accepted"* ]]
-  [[ "$output" == *"Retry: rngr setup --upgrade"* ]]
+  [[ "$output" == *"Retry: ranger setup --upgrade"* ]]
 }
 
 @test "upgrade fix: the offer's note counts the waiting updates instead of assuming a fresh system" {
@@ -1496,7 +1540,7 @@ F
   have_user
   installed conky gum
   export APT_STUB_SIM_OUT="$(printf 'Inst a [1] (2 x)\nInst b [1] (2 x)')"
-  run rngr setup <<< "$(printf 'n\nq\n')"
+  run ranger setup <<< "$(printf 'n\nq\n')"
   [ "$status" -eq 0 ]
   [[ "$output" == *"2 updates are waiting for Linux Mint; installing on an up-to-date system avoids confusing failures"* ]]
   [[ "$output" != *"A fresh Linux Mint"* ]]
@@ -1505,11 +1549,11 @@ F
 @test "notice: setup switches on the weekly update check (unless it was turned off)" {
   have_user
   installed conky gum
-  run -0 rngr setup --only js8call --yes
+  run -0 ranger setup --only js8call --yes
   [ -f "$XDG_CONFIG_HOME/systemd/user/rngr-update-check.timer" ]
   rm -f "$XDG_CONFIG_HOME/systemd/user/rngr-update-check."*
   printf 'UPDATE_NOTIFY=off\n' > "$CONF/update.conf"
-  run -0 rngr setup --only wsjtx --yes
+  run -0 ranger setup --only wsjtx --yes
   [ ! -e "$XDG_CONFIG_HOME/systemd/user/rngr-update-check.timer" ]
 }
 
@@ -1524,7 +1568,7 @@ F
   installed conky gum
   mkdir -p "$CONF"
   printf 'XX_CALL=NOCALL\nXX_GRID=\nXX_NAME_OP=Pat\n' > "$CONF/user.conf"
-  XX_CALL=kd7abc XX_GRID=cn87 run rngr setup --only wsjtx --yes
+  XX_CALL=kd7abc XX_GRID=cn87 run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
   grep -qx 'XX_CALL=KD7ABC' "$CONF/user.conf"
   grep -qx 'XX_GRID=CN87' "$CONF/user.conf"
@@ -1535,14 +1579,14 @@ F
 
 @test "nocall M7: cancelling the first questions says blanks are fine" {
   installed conky gum
-  run rngr setup < /dev/null
+  run ranger setup < /dev/null
   [ "$status" -ne 0 ]
   [[ "$output" == *"you can leave the callsign and grid blank"* ]]
 }
 
 @test "nocall I1: a blank grid gets the made-up-grid note in setup" {
   installed conky gum
-  run rngr setup --only wsjtx --yes
+  run ranger setup --only wsjtx --yes
   [[ "$output" == *"No grid square set"*"DM65"* ]]
 }
 
@@ -1591,7 +1635,7 @@ F
 @test "remove fix (M1): the password is asked before the live line starts" {
   have_user
   installed conky gum wsjtx
-  run rngr setup --remove wsjtx --yes
+  run ranger setup --remove wsjtx --yes
   [ "$status" -eq 0 ]
   [ "$(grep -c '^sudo -v' "$STUB_LOG")" -ge 2 ]
 }
@@ -1612,7 +1656,7 @@ fi
 exec "$REPO_ROOT/tests/stubs/sudo" "\$@"
 F
   chmod +x "$BATS_TEST_TMPDIR/bin/sudo"
-  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run rngr setup --remove wsjtx --yes
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run ranger setup --remove wsjtx --yes
   [ "$status" -ne 0 ]
   [[ "$output" == *"Your password was not accepted (sudo), so nothing was removed."* ]]
   [[ "$output" != *"nothing was installed"* ]]

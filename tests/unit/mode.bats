@@ -75,7 +75,7 @@ line_no() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
 @test "mode: no radio.conf says run radio first, exit 1" {
   run "$D" mode js8
   [ "$status" -eq 1 ]
-  [[ "$output" == *"run: $XX_PREFIX radio first"* ]]
+  [[ "$output" == *"run: $XX_CMD radio first"* ]]
   [ ! -s "$STUB_LOG" ]
 }
 @test "mode: switching stops the old mode's units before starting the new" {
@@ -141,7 +141,7 @@ line_no() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   radio_conf cat
   run "$D" mode winlink-vara
   [ "$status" -eq 1 ]
-  [[ "$output" == *"run: $XX_PREFIX vara first"* ]]
+  [[ "$output" == *"run: $XX_CMD vara first"* ]]
 }
 @test "mode: VARA with a prefix starts rigctld, vara-hf and pat" {
   radio_conf cat
@@ -246,7 +246,7 @@ line_no() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   radio_conf cat "$BATS_TEST_TMPDIR/no-such-radio"
   run "$D" mode js8
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Plug in and power on the radio, then run: $XX_PREFIX mode js8"* ]]
+  [[ "$output" == *"Plug in and power on the radio, then run: $XX_CMD mode js8"* ]]
   [ ! -e "$XX_UNIT_DIR/rngr-rigctld.service" ]
 }
 @test "mode: radio groups not active in this session -> log out first, nothing changes" {
@@ -254,7 +254,7 @@ line_no() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   export ID_STUB_SESSION_GROUPS="tester users"
   run "$D" mode winlink-ardop
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Log out and back in (so your account gets the radio permissions), then run \`$XX_PREFIX mode winlink-ardop\`"* ]]
+  [[ "$output" == *"Log out and back in (so your account gets the radio permissions), then run \`$XX_CMD mode winlink-ardop\`"* ]]
   no_changes
   [ ! -e "$XX_STATE_DIR/mode" ]
 }
@@ -277,7 +277,7 @@ line_no() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   run "$D" mode winlink-ardop
   [[ "$output" == *"rngr-pat.service"* ]]
   [[ "$output" == *"invalid addr format"* ]]
-  [[ "$output" == *"Fix"*"$XX_PREFIX mode winlink-ardop"* ]]
+  [[ "$output" == *"Fix"*"$XX_CMD mode winlink-ardop"* ]]
   [[ "$output" != *"Mode: winlink-ardop"* ]]
   [ ! -e "$XX_STATE_DIR/mode" ]
 }
@@ -287,7 +287,7 @@ line_no() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   printf 'ENABLED=no\nLOGLEVEL=low\n' > "$XX_UFW_CONF"
   run "$D" mode winlink-ardop
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ardopcf accepts connections from your local network; turn on the firewall with \`$XX_PREFIX harden\`."* ]]
+  [[ "$output" == *"ardopcf accepts connections from your local network; turn on the firewall with \`$XX_CMD harden\`."* ]]
   printf 'ENABLED=yes\n' > "$XX_UFW_CONF"
   run "$D" mode winlink-ardop
   [ "$status" -eq 0 ]
@@ -567,7 +567,7 @@ ardopcf_stub() {
   radio_conf cat
   "$D" mode winlink-ardop
   run "$D" mode status
-  [[ "$output" == *"ARDOP screen: off"*"$XX_PREFIX mode gui"* ]]
+  [[ "$output" == *"ARDOP screen: off"*"$XX_CMD mode gui"* ]]
   run grep -q xdg-open "$STUB_LOG"
   [ "$status" -ne 0 ]
 }
@@ -578,7 +578,7 @@ ardopcf_stub() {
   export DPKG_STUB_INSTALLED="ufw" UFW_STUB_STATUS=inactive
   run "$D" mode gui
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Fix:"*"$XX_PREFIX harden"* ]]
+  [[ "$output" == *"Fix:"*"$XX_CMD harden"* ]]
   [ ! -e "$XX_STATE_DIR/ardop-gui" ]
   run grep -q -- ' -G ' "$XX_UNIT_DIR/rngr-ardop.service"
   [ "$status" -ne 0 ]
@@ -642,8 +642,8 @@ ardopcf_stub() {
   "$D" mode js8
   run "$D" mode gui
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$XX_PREFIX mode winlink-ardop"* ]]
-  [[ "$output" == *"$XX_PREFIX mode trimode"* ]]
+  [[ "$output" == *"$XX_CMD mode winlink-ardop"* ]]
+  [[ "$output" == *"$XX_CMD mode trimode"* ]]
   run grep -q xdg-open "$STUB_LOG"
   [ "$status" -ne 0 ]
 }
@@ -657,7 +657,7 @@ ardopcf_stub() {
   run grep -q -- ' -G ' "$XX_UNIT_DIR/rngr-ardop.service"
   [ "$status" -ne 0 ]
   run "$D" mode winlink-ardop
-  [[ "$output" == *"screen"*"Fix:"*"$XX_PREFIX harden"* ]]
+  [[ "$output" == *"screen"*"Fix:"*"$XX_CMD harden"* ]]
 }
 @test "ardop web screen: mode gui off turns it off again" {
   radio_conf cat
@@ -695,7 +695,7 @@ tri_conf() {  # tri_conf <ptt> [cat_dev] [ptt_dev]: radio.conf with the desktop 
   radio_conf "$@"
   printf 'XX_AUDIO_PULSE_IN=%s\nXX_AUDIO_PULSE_OUT=%s\n' "$CM108_SRC" "$CM108_SINK" >> "$XX_CONFIG_DIR/radio.conf"
 }
-# The names `rngr radio` finds for a CM108 (Digirig, SignaLink class) and an IC-7300/IC-705 codec.
+# The names `ranger radio` finds for a CM108 (Digirig, SignaLink class) and an IC-7300/IC-705 codec.
 CM108_SRC="alsa_input.usb-C-Media_Electronics_Inc._USB_PnP_Sound_Device-00.mono-fallback"
 CM108_SINK="alsa_output.usb-C-Media_Electronics_Inc._USB_PnP_Sound_Device-00.analog-stereo"
 TI_SRC="alsa_input.usb-Burr-Brown_from_TI_USB_Audio_CODEC-00.analog-stereo-input"
@@ -753,7 +753,7 @@ fldigi_conf() {  # fldigi set to PortAudio on the radio card, as our template re
   radio_conf cat
   run "$D" mode trimode
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Fix:"*"$XX_PREFIX radio"* ]]
+  [[ "$output" == *"Fix:"*"$XX_CMD radio"* ]]
   no_changes
 }
 @test "trimode: without the ALSA PulseAudio plugin it is refused with the install command" {
@@ -880,7 +880,7 @@ fldigi_conf() {  # fldigi set to PortAudio on the radio card, as our template re
   # Firewall as checked: -G is passed on.
   : > "$STUB_LOG"; sh "$run" -G 8514 -l /tmp 8515 a b
   grep -qx 'ardopcf -G 8514 -l /tmp 8515 a b' "$STUB_LOG"
-  # A rule changed since rngr checked (user.rules has a new change time): -G is dropped.
+  # A rule changed since ranger checked (user.rules has a new change time): -G is dropped.
   touch -d '2001-01-01' "$XX_UFW_RULES_DIR/user.rules"
   : > "$STUB_LOG"; sh "$run" -G 8514 -l /tmp 8515 a b 2>/dev/null
   grep -qx 'ardopcf -l /tmp 8515 a b' "$STUB_LOG"
@@ -911,7 +911,7 @@ fldigi_conf() {  # fldigi set to PortAudio on the radio card, as our template re
   "$D" mode winlink-ardop
   export UFW_STUB_STATUS=inactive
   run "$D" mode status
-  [[ "$output" == *"ARDOP screen"*"Fix:"*"$XX_PREFIX harden"* ]]
+  [[ "$output" == *"ARDOP screen"*"Fix:"*"$XX_CMD harden"* ]]
   run bash -c 'for l in brand core ui state journal identity template radio modes harden; do source "$1/lib/$l.sh"; done; xx_paths_init; log_init; mode_gui_check' _ "$REPO_ROOT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"Fix:"* ]]
@@ -931,7 +931,7 @@ fldigi_conf() {  # fldigi set to PortAudio on the radio card, as our template re
   printf 'ENABLED=no\n' > "$XX_UFW_CONF"
   run "$D" doctor
   [ "$status" -ne 0 ]
-  [[ "$output" == *"ARDOP's screen is on"*"Fix:"*"$XX_PREFIX mode gui off"* ]]
+  [[ "$output" == *"ARDOP's screen is on"*"Fix:"*"$XX_CMD mode gui off"* ]]
   printf 'ENABLED=yes\n' > "$XX_UFW_CONF"
   touch -d '2001-01-01' "$XX_UFW_RULES_DIR/user.rules"
   run "$D" doctor
@@ -1062,7 +1062,7 @@ gate_check() {  # gate_check <mode>: screen on, firewall fine -> -G first; rule 
 
 # ---- no callsign yet (NOCALL): listen only ----
 nocall_user() { printf 'XX_CALL=NOCALL\nXX_GRID=\nXX_NAME_OP=Pat\n' > "$XX_CONFIG_DIR/user.conf"; }
-NOCALL_NOTE="No callsign set: the radio apps are set up to listen only. Don't transmit until you have a license and have run: rngr user --edit"
+NOCALL_NOTE="No callsign set: the radio apps are set up to listen only. Don't transmit until you have a license and have run: ranger user --edit"
 
 @test "nocall: a listening mode still starts, with the listen-only note" {
   nocall_user
@@ -1098,7 +1098,7 @@ NOCALL_NOTE="No callsign set: the radio apps are set up to listen only. Don't tr
   [ "$status" -eq 1 ]
   [[ "$output" == *"No callsign set"* ]]
   [[ "$output" == *"listen"* ]]
-  [[ "$output" == *"rngr user --edit"* ]]
+  [[ "$output" == *"ranger user --edit"* ]]
   no_changes
 }
 @test "nocall: APRS starts listen-only and says to keep YAAC from transmitting" {
@@ -1116,7 +1116,7 @@ NOCALL_NOTE="No callsign set: the radio apps are set up to listen only. Don't tr
   run "$D" grid
   [ "$status" -eq 0 ]
   [[ "$output" == *"Grid: (not set)"* ]]
-  [[ "$output" == *"rngr grid CN87"* ]]
+  [[ "$output" == *"ranger grid CN87"* ]]
 }
 
 @test "nocall M5: Pat listening only on telnet (internet) is fine; a radio listener or a schedule is refused" {

@@ -248,7 +248,7 @@ _m_dl_fix() {
     11) printf '%s\n' "The website answered but did not give the file: the author may have moved it or put out a newer version, or the site is having trouble. Try again later; if it keeps failing, $XX_DISPLAY_NAME needs an update: get the newest version, or report it." ;;
     12) printf '%s\n' "The file is not the one $XX_DISPLAY_NAME expects (usually the author replaced it), so it was not used. Try once more; if it happens again, $XX_DISPLAY_NAME needs an update: get the newest version, or report it." ;;
     13) printf '%s\n' "Free some disk space and run the installer again." ;;
-    *) printf '%s\n' "Details are in the log ($XX_PREFIX log)." ;;
+    *) printf '%s\n' "Details are in the log ($XX_CMD log)." ;;
   esac
 }
 
@@ -706,7 +706,7 @@ app_icon_install() {
   _M_ICON="$_M_ICON_FALLBACK"
   src="$XX_REPO_DIR/assets/icons/$v"
   if [ ! -f "$src" ]; then
-    log_warn "The menu icon $v for $id is missing from $XX_REPO_DIR/assets/icons, so its menu entry uses a generic icon. Run '$XX_PREFIX update' to repair the installer files."
+    log_warn "The menu icon $v for $id is missing from $XX_REPO_DIR/assets/icons, so its menu entry uses a generic icon. Run '$XX_CMD update' to repair the installer files."
     return 0
   fi
   if ! side="$(_m_png_side "$src")"; then
@@ -725,7 +725,7 @@ app_icon_install() {
   fi
   printf -v undo 'rm -f %q/*/apps/%q' "$(_m_icon_theme_dir)" "$XX_PREFIX-$id.png"
   journal_cmd install "$(_m_icon_journal "$id")" "$undo" \
-    || log_warn "Could not record the menu icon $dest for undo; '$XX_PREFIX setup --remove $id' still deletes it."
+    || log_warn "Could not record the menu icon $dest for undo; '$XX_CMD setup --remove $id' still deletes it."
   _M_ICON="$XX_PREFIX-$id"
   _M_ICON_OK=1
   _m_icon_cache_refresh

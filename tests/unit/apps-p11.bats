@@ -252,7 +252,7 @@ _AMRRONNET_SECRET_SHAS="1fa3c9f51040469efa705aa6f6ab248ba4a3451e48a02651efae9a57
   grep -q '\[\[Emerald\]\]' "$c"
   [ "$(grep -c 'interface_enabled = false' "$c")" = 2 ]
   run -1 grep -q 'AmRRONNet' "$c"
-  notes | grep -q "rngr user --set-amrronnet"
+  notes | grep -q "ranger user --set-amrronnet"
 }
 
 @test "5: with the AmRRONNet secrets stored, the hub block uses them" {
@@ -309,7 +309,7 @@ _AMRRONNET_SECRET_SHAS="1fa3c9f51040469efa705aa6f6ab248ba4a3451e48a02651efae9a57
   [ -f "$(rns_cfg)" ]
 }
 
-@test "R-1.1d: 'rngr user --set-amrronnet' stores both secrets (hidden) and rewrites the AmRRONNet block" {
+@test "R-1.1d: 'ranger user --set-amrronnet' stores both secrets (hidden) and rewrites the AmRRONNet block" {
   reticulum::configure
   printf 'Net One\nfirst-pass\n' | "$REPO_ROOT/bin/dispatch" user --set-amrronnet
   [ "$(secret_get amrronnet_name)" = "Net One" ]
@@ -547,7 +547,7 @@ MK
   grep -q 'go.sum' "$REPO_ROOT/CONTRIBUTING.md"
 }
 
-@test "final C-M2: the 'ARDOP screen' menu entry (not added while 'mode' is untested) runs 'rngr mode gui' in a terminal; remove takes it away" {
+@test "final C-M2: the 'ARDOP screen' menu entry (not added while 'mode' is untested) runs 'ranger mode gui' in a terminal; remove takes it away" {
   CAT_DATA["ardopcf|url"]="https://example.test/ardopcf-fixture"
   patch_fixture ardopcf ardopcf-fixture
   method_install ardopcf
@@ -556,7 +556,7 @@ MK
   local f="$HOME/.local/share/applications/ardopcf.desktop"
   grep -qx 'Name=ARDOP screen' "$f"
   grep -qx 'Terminal=true' "$f"
-  grep -q "^Exec=bash -c .*$HOME/.local/bin/$XX_PREFIX mode gui" "$f"
+  grep -q "^Exec=bash -c .*$HOME/.local/bin/$XX_CMD mode gui" "$f"
   grep -qx 'Categories=HamRadio;Network;' "$f"
   [ "$(menu_section ardopcf)" = winlink ]
   XX_APPLICATIONS_DIRS="$HOME/.local/share/applications" menu_index

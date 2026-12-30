@@ -2,7 +2,7 @@
 # summary: Pat Winlink helpers: add nearby gateways to Pat's connect list, open Pat to your network
 # untested: yes
 # shellcheck disable=SC2016  # the '...' strings given to jq are jq programs ($k, $a), not shell
-# rngr pat: sourced by bin/dispatch.
+# ranger pat: sourced by bin/dispatch.
 #
 # aliases: a station finder over the findardop/findvara gateway lists (getardoplist and
 # getvaralist save `pat rmslist` output in ~/Documents/<modem>-list/<band><modem>list.txt).
@@ -18,13 +18,13 @@ _PAT_BANDS=(80m 40m 30m 20m)
 
 _pat_usage() {
   cat <<U
-Usage: ${XX_PREFIX} pat <action>
-  ${XX_PREFIX} pat aliases [--modem ardop|vara] [--band 80m|40m|30m|20m] [--grid <letters>] [--refresh]
+Usage: ${XX_CMD} pat <action>
+  ${XX_CMD} pat aliases [--modem ardop|vara] [--band 80m|40m|30m|20m] [--grid <letters>] [--refresh]
       Find Winlink gateways near a grid square and add the ones you pick to Pat's
       connect list (Pat's web page > Connect shows them by name).
-  ${XX_PREFIX} pat aliases --list      show the gateways already in Pat's connect list
-  ${XX_PREFIX} pat aliases --remove    pick saved gateways to take out of the list
-  ${XX_PREFIX} pat lan [status|on|off]
+  ${XX_CMD} pat aliases --list      show the gateways already in Pat's connect list
+  ${XX_CMD} pat aliases --remove    pick saved gateways to take out of the list
+  ${XX_CMD} pat lan [status|on|off]
       Let other devices on your network (a phone, a tablet) open Pat's web page.
       Off unless you turn it on; "off" closes it again.
 U
@@ -32,12 +32,12 @@ U
 
 _pat_cfg() { printf '%s/pat/config.json\n' "${XDG_CONFIG_HOME:-$HOME/.config}"; }
 
-# _pat_cfg_ready: Pat's settings file must exist (rngr user writes it).
+# _pat_cfg_ready: Pat's settings file must exist (ranger user writes it).
 _pat_cfg_ready() {
   local f
   f="$(_pat_cfg)"
   if [ ! -f "$f" ]; then
-    ui_fail "Pat has no settings yet ($f). Save your callsign first with: $XX_PREFIX user (it writes Pat's settings), then try again."
+    ui_fail "Pat has no settings yet ($f). Save your callsign first with: $XX_CMD user (it writes Pat's settings), then try again."
     return 1
   fi
   command -v jq >/dev/null 2>&1 || { ui_fail "jq was not found. Install it with: sudo apt install jq"; return 1; }
@@ -74,10 +74,10 @@ _pat_restart() {
     if systemctl --user try-restart rngr-pat.service >/dev/null 2>&1; then
       ui_ok "Restarted Pat so it uses the change."
     else
-      ui_note "Restart Pat to use the change: $XX_PREFIX mode off, then start your Winlink mode again."
+      ui_note "Restart Pat to use the change: $XX_CMD mode off, then start your Winlink mode again."
     fi
   else
-    ui_note "Pat uses the change the next time it starts (for example: $XX_PREFIX mode winlink-ardop)."
+    ui_note "Pat uses the change the next time it starts (for example: $XX_CMD mode winlink-ardop)."
   fi
 }
 
@@ -90,11 +90,11 @@ _pat_list_file() { printf '%s/Documents/%s-list/%s%slist.txt\n' "$HOME" "$1" "$2
 _pat_fetch_lists() {
   local tool="get${1}list"
   if ! command -v "$tool" >/dev/null 2>&1; then
-    ui_fail "$tool is not installed, so there is no gateway list to search. Install it with: $XX_PREFIX setup --only findardop"
+    ui_fail "$tool is not installed, so there is no gateway list to search. Install it with: $XX_CMD setup --only findardop"
     return 1
   fi
   ui_note "Downloading the gateway lists with $tool (needs internet; this can take a few minutes)..."
-  run_logged "$tool" || { ui_fail "$tool could not download the lists. Check your internet connection, then run: $XX_PREFIX pat aliases --refresh"; return 1; }
+  run_logged "$tool" || { ui_fail "$tool could not download the lists. Check your internet connection, then run: $XX_CMD pat aliases --refresh"; return 1; }
 }
 
 # _pat_parse <list-file> <grid-prefix|""> [modem]: print gateways as TSV
@@ -153,11 +153,11 @@ _pat_aliases_add() {
     _pat_fetch_lists "$modem" || return 1
   elif [ ! -f "$file" ]; then
     if ! command -v "get${modem}list" >/dev/null 2>&1; then
-      ui_fail "There is no ${modem^^} gateway list yet, and get${modem}list is not installed. Install it with: $XX_PREFIX setup --only findardop"
+      ui_fail "There is no ${modem^^} gateway list yet, and get${modem}list is not installed. Install it with: $XX_CMD setup --only findardop"
       return 1
     fi
     if ! ui_confirm "There is no ${modem^^} gateway list yet. Download it now (needs internet, a few minutes)?" --yes-ok; then
-      ui_note "Nothing changed. Download the lists later with: $XX_PREFIX pat aliases --refresh"
+      ui_note "Nothing changed. Download the lists later with: $XX_CMD pat aliases --refresh"
       return 1
     fi
     _pat_fetch_lists "$modem" || return 1
@@ -219,7 +219,7 @@ _pat_aliases_list() {
   local out
   _pat_cfg_ready || return 1
   out="$(_pat_jq -r '(.connect_aliases // {}) | to_entries[] | "  \(.key)  ->  \(.value)"')" || return 1
-  if [ -z "$out" ]; then ui_note "Pat's connect list is empty. Add gateways with: $XX_PREFIX pat aliases"; return 0; fi
+  if [ -z "$out" ]; then ui_note "Pat's connect list is empty. Add gateways with: $XX_CMD pat aliases"; return 0; fi
   printf "Pat's connect list:\n%s\n" "$out"
 }
 
@@ -273,12 +273,12 @@ _pat_lan() {
   case "$act" in
     status)
       if _pat_lan_open_host "$host"; then
-        printf "Pat's web page is open to your local network: http://%s:%s (turn off with: %s pat lan off)\n" "$(_pat_my_ip)" "$port" "$XX_PREFIX"
+        printf "Pat's web page is open to your local network: http://%s:%s (turn off with: %s pat lan off)\n" "$(_pat_my_ip)" "$port" "$XX_CMD"
         if ! harden_fw_active; then
-          ui_fail "Warning: the firewall is off, so Pat's page is open to every network this computer joins. Fix: run '$XX_PREFIX pat lan off', or turn on the firewall with '$XX_PREFIX harden'."
+          ui_fail "Warning: the firewall is off, so Pat's page is open to every network this computer joins. Fix: run '$XX_CMD pat lan off', or turn on the firewall with '$XX_CMD harden'."
         fi
       else
-        printf "Pat's web page is for only this computer: http://localhost:%s (open it to your network with: %s pat lan on)\n" "$port" "$XX_PREFIX"
+        printf "Pat's web page is for only this computer: http://localhost:%s (open it to your network with: %s pat lan on)\n" "$port" "$XX_CMD"
       fi ;;
     on)
       log_mark_latest
@@ -291,7 +291,7 @@ _pat_lan() {
         ui_fail "Pat's page can only be opened to your network while the firewall is on and refuses incoming connections by default (otherwise it would be open on public Wi-Fi too). Nothing changed. $(harden_fw_fix)"
         return 1
       fi
-      harden_pat_lan_open "$port" || { ui_fail "The firewall rule for Pat failed (see above), so Pat stays on this computer only. Fix that, then run '$XX_PREFIX pat lan on' again."; return 1; }
+      harden_pat_lan_open "$port" || { ui_fail "The firewall rule for Pat failed (see above), so Pat stays on this computer only. Fix that, then run '$XX_CMD pat lan on' again."; return 1; }
       _pat_set_addr "0.0.0.0:$port" || return 1
       # Journaled with the firewall rules, so `harden undo` also puts Pat back on localhost.
       harden_pat_lan_journal_addr "$(_pat_cfg)" "$port" || return 1

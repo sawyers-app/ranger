@@ -1,10 +1,10 @@
 # shellcheck shell=bash
 # summary: Show or change your callsign, grid and name
-# Sourced by bin/dispatch (rngr user).
+# Sourced by bin/dispatch (ranger user).
 
 _user_usage() {
   cat <<U
-Usage: ${XX_PREFIX} user [--edit | --set-winlink-password | --set-amrronnet]
+Usage: ${XX_CMD} user [--edit | --set-winlink-password | --set-amrronnet]
   (no options)             show your callsign, grid and name
   --edit                   change them
   --set-winlink-password   store your Winlink password
@@ -33,7 +33,7 @@ cmd_main() {
       id_load
       local was="$XX_CALL"
       if ! id_prompt; then
-        printf 'Nothing was saved. Run %s user --edit again when you are ready.\n' "$XX_PREFIX" >&2
+        printf 'Nothing was saved. Run %s user --edit again when you are ready.\n' "$XX_CMD" >&2
         return 1
       fi
       id_save || return 1
@@ -47,7 +47,7 @@ cmd_main() {
       ui_ok "Saved your Winlink password."
       # Pat reads it from its own config.json (secure_login_password).
       if ! template_render_all; then
-        ui_fail "Your Winlink password is saved, but Pat's settings could not be updated with it (see the message above). Fix that, then run: $XX_PREFIX user --set-winlink-password"
+        ui_fail "Your Winlink password is saved, but Pat's settings could not be updated with it (see the message above). Fix that, then run: $XX_CMD user --set-winlink-password"
         return 1
       fi
       ;;

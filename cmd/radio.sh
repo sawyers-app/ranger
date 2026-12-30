@@ -6,7 +6,7 @@
 
 _radio_usage() {
   cat <<U
-Usage: $XX_PREFIX radio [options]
+Usage: $XX_CMD radio [options]
   (no options)                      pick your radio and interface from a menu
   --profile <radio> --iface <id>    set up without menus, e.g. --profile ft-891 --iface digirig
   --rig-model <n> --cat-port <name> with --profile other: any radio Hamlib knows ('rigctl -l'),
@@ -34,7 +34,7 @@ _radio_pick() {
 }
 
 _radio_cancelled() {
-  printf 'Nothing was changed. Run %s radio again when you are ready.\n' "$XX_PREFIX" >&2
+  printf 'Nothing was changed. Run %s radio again when you are ready.\n' "$XX_CMD" >&2
   return 1
 }
 
@@ -62,14 +62,14 @@ _radio_interactive() {
   if [ -n "$(gps_time_devices)" ] && ! gps_time_is_set \
     && ui_confirm "A GPS is plugged in. Use it to keep this computer's clock right? FT8 and JS8 need the clock within 1 second, and without internet nothing else sets it."; then
     # The radio is already set up: a GPS problem must not undo that or skip the radio check.
-    gps_time_apply || ui_note "The radio is set up; GPS time was not turned on (see above). Try again later with: $XX_PREFIX grid --gps-time"
+    gps_time_apply || ui_note "The radio is set up; GPS time was not turned on (see above). Try again later with: $XX_CMD grid --gps-time"
   fi
   if ! radio_session_ready; then
-    ui_note "$(radio_relogin_msg "$XX_PREFIX test")"
-  elif ui_confirm "Run a quick radio check now ($XX_PREFIX test)?"; then
+    ui_note "$(radio_relogin_msg "$XX_CMD test")"
+  elif ui_confirm "Run a quick radio check now ($XX_CMD test)?"; then
     "$XX_REPO_DIR/bin/dispatch" test || return 1
   else
-    ui_note "You can check the radio any time with: $XX_PREFIX test"
+    ui_note "You can check the radio any time with: $XX_CMD test"
   fi
 }
 
@@ -98,7 +98,7 @@ cmd_main() {
       log_mark_latest
       journal_undo radio || return 1
       ui_ok "The radio setup's system changes were taken back (udev rules, including SDR++'s receiver rules, RTL-SDR setting, groups)."
-      ui_note "Your choices in radio.conf were kept, so the apps' settings still point at the old device names (/dev/radio-cat, /dev/digirig), which no longer exist. Run '$XX_PREFIX radio' to set the radio up again (that also puts SDR++'s receiver rules back). Log out and back in for group changes to take effect."
+      ui_note "Your choices in radio.conf were kept, so the apps' settings still point at the old device names (/dev/radio-cat, /dev/digirig), which no longer exist. Run '$XX_CMD radio' to set the radio up again (that also puts SDR++'s receiver rules back). Log out and back in for group changes to take effect."
       return 0 ;;
     detect) radio_detect_devices; return 0 ;;
     list)
@@ -119,16 +119,16 @@ cmd_main() {
     fi
   fi
   if [ -n "$profile" ] || [ -n "$iface" ]; then
-    if [ -z "$profile" ] || [ -z "$iface" ]; then printf 'Give both --profile and --iface (see: %s radio --list).\n' "$XX_PREFIX" >&2; return 2; fi
+    if [ -z "$profile" ] || [ -z "$iface" ]; then printf 'Give both --profile and --iface (see: %s radio --list).\n' "$XX_CMD" >&2; return 2; fi
     if [ -n "$model" ]; then radio_set_other "$model" "$port" || return 1; fi
     radio_notes "$profile" "$iface"
     log_mark_latest
     radio_apply "$profile" "$iface" || return 1
     if [ "$rtlsdr" = 1 ]; then radio_sdr_apply rtlsdr || return 1; fi
     if radio_session_ready; then
-      ui_note "Check the radio with: $XX_PREFIX test"
+      ui_note "Check the radio with: $XX_CMD test"
     else
-      ui_note "$(radio_relogin_msg "$XX_PREFIX test")"
+      ui_note "$(radio_relogin_msg "$XX_CMD test")"
     fi
     return 0
   fi

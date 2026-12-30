@@ -34,13 +34,13 @@ body:
     id: worked
     attributes:
       label: What worked and what did not
-      description: "For example: `rngr radio` found it, `rngr test` read the frequency, keying worked, WSJT-X decoded, Pat connected."
+      description: "For example: `ranger radio` found it, `ranger test` read the frequency, keying worked, WSJT-X decoded, Pat connected."
     validations:
       required: true
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `rngr doctor`
+      label: Output of `ranger doctor`
       render: text
     validations:
       required: false

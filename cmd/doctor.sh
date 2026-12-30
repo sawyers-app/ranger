@@ -4,7 +4,7 @@
 
 _doctor_usage() {
   cat <<U
-Usage: ${XX_PREFIX} doctor [--journal]
+Usage: ${XX_CMD} doctor [--journal]
   (no options)   check your system, apps, radio and background services
   --journal      list every system change the installer has made (what it can undo)
 U
@@ -117,12 +117,12 @@ _doctor_time() {
           "put the GPS near a window or outside and wait a few minutes; 'chronyc sources' then shows NMEA with a * in front"
       elif [ "$leap" = "Not synchronised" ] || ! [[ "$off" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
         _doctor_warn "The clock is not set from any time source (no internet time and no GPS time). FT8 and JS8 need it within 1 second." \
-          "connect to the internet, or plug in a GPS and run: $XX_PREFIX grid --gps-time"
+          "connect to the internet, or plug in a GPS and run: $XX_CMD grid --gps-time"
       else
         case "$ref" in *"(NMEA)"*|*"(GPS)"*|*"(PPS)"*) src="the GPS" ;; *) src="internet time" ;; esac
         if awk -v o="$off" 'BEGIN { exit !(o > 0.5) }'; then
           _doctor_warn "The clock is $(LC_ALL=C printf '%.1f' "$off") seconds $dir (set from $src). FT8 and JS8 need it within 1 second; chrony is correcting it." \
-            "wait a few minutes and run $XX_PREFIX doctor again; if it stays off, run: sudo chronyc makestep"
+            "wait a few minutes and run $XX_CMD doctor again; if it stays off, run: sudo chronyc makestep"
         else
           _doctor_ok "Clock is on time (set from $src, off by $(LC_ALL=C printf '%.3f' "$off") s)"
         fi
@@ -133,11 +133,11 @@ _doctor_time() {
     case "$s" in
       yes) _doctor_ok "Clock is on time (internet time)" ;;
       no) _doctor_warn "The clock is not synced to internet time. FT8 and JS8 need it within 1 second." \
-            "connect to the internet; for use without internet run '$XX_PREFIX setup --only gps', plug in a GPS and run: $XX_PREFIX grid --gps-time" ;;
+            "connect to the internet; for use without internet run '$XX_CMD setup --only gps', plug in a GPS and run: $XX_CMD grid --gps-time" ;;
     esac
   fi
   if [ -n "$(gps_time_devices)" ] && ! gps_time_is_set; then
-    _doctor_info "A GPS is plugged in. To keep the clock right without internet, run: $XX_PREFIX grid --gps-time"
+    _doctor_info "A GPS is plugged in. To keep the clock right without internet, run: $XX_CMD grid --gps-time"
   fi
 }
 
@@ -149,7 +149,7 @@ _doctor_updates() {
   case "$n" in ''|*[!0-9]*|0) return 0 ;; esac
   [ "$n" != 1 ] || s=""
   # shellcheck disable=SC2016  # the backticks are shown to the user, not run
-  _doctor_info "$(printf '%s system update%s waiting — run `%s setup --upgrade` or use Update Manager' "$n" "$s" "$XX_PREFIX")"
+  _doctor_info "$(printf '%s system update%s waiting — run `%s setup --upgrade` or use Update Manager' "$n" "$s" "$XX_CMD")"
 }
 
 # A restart Linux Mint still needs (after updates): information only.
@@ -164,16 +164,16 @@ _doctor_update_notice() {
   local tag timer
   timer="$(user_unit_dir)/$_UC_TIMER"
   if uc_enabled && [ -e "$timer" ] && { ! user_session_ok || systemctl --user is-enabled "$_UC_TIMER" >/dev/null 2>&1; }; then
-    _doctor_info "The weekly update check is on (turn it off with: $XX_PREFIX update --notify off)"
+    _doctor_info "The weekly update check is on (turn it off with: $XX_CMD update --notify off)"
   else
-    _doctor_info "The weekly update check is off — turn it on with: $XX_PREFIX update --notify on"
+    _doctor_info "The weekly update check is off — turn it on with: $XX_CMD update --notify on"
   fi
   if tag="$(uc_pending 2>/dev/null)"; then
-    _doctor_info "$XX_PREFIX $tag is available — run: $XX_PREFIX update (your settings are kept)"
+    _doctor_info "$XX_CMD $tag is available — run: $XX_CMD update (your settings are kept)"
   fi
 }
 
-# _doctor_vara <hf|fm> <status>: VARA rows come from `rngr vara`, not the catalog.
+# _doctor_vara <hf|fm> <status>: VARA rows come from `ranger vara`, not the catalog.
 # Set up means its launcher (which starts VARA under Wine) is in place.
 _doctor_vara() {
   local f="$1" status="$2" label=HF launcher
@@ -184,12 +184,12 @@ _doctor_vara() {
       if [ -x "$launcher" ]; then
         _doctor_ok "VARA $label"
       else
-        _doctor_bad "VARA $label is recorded as set up, but its launcher $launcher is missing." "$XX_PREFIX vara --$f"
+        _doctor_bad "VARA $label is recorded as set up, but its launcher $launcher is missing." "$XX_CMD vara --$f"
       fi ;;
     failed:user_skipped|skipped)
-      _doctor_info "VARA $label is not set up. When you have the VARA zip, run: $XX_PREFIX vara --$f" ;;
+      _doctor_info "VARA $label is not set up. When you have the VARA zip, run: $XX_CMD vara --$f" ;;
     failed:*)
-      _doctor_bad "VARA $label setup did not finish (${status#failed:})." "$XX_PREFIX vara --$f" ;;
+      _doctor_bad "VARA $label setup did not finish (${status#failed:})." "$XX_CMD vara --$f" ;;
   esac
 }
 
@@ -201,17 +201,17 @@ _doctor_vara_unq() {
 }
 
 # _doctor_vara_tool <name>: VarAC, Winlink Express and kept VARA versions have no state rows
-# (`rngr vara` writes only a launcher and a menu entry), so check the launcher and the
+# (`ranger vara` writes only a launcher and a menu entry), so check the launcher and the
 # Windows program it starts.
 _doctor_vara_tool() {
   local n="$1" label fix l d dir exe
   case "$n" in
-    varac) label=VarAC; fix="$XX_PREFIX vara --varac" ;;
-    winlink-express) label="Winlink Express"; fix="$XX_PREFIX vara --winlink-express" ;;
+    varac) label=VarAC; fix="$XX_CMD vara --varac" ;;
+    winlink-express) label="Winlink Express"; fix="$XX_CMD vara --winlink-express" ;;
     vara-hf-*|vara-fm-*)
       d="${n#vara-}"; d="${d%%-*}"
       label="VARA $(printf '%s' "$d" | tr '[:lower:]' '[:upper:]') ${n#vara-"$d"-}"
-      fix="$XX_PREFIX vara --$d --keep-version --zip <the $label zip>"
+      fix="$XX_CMD vara --$d --keep-version --zip <the $label zip>"
       label="$label (kept beside your main VARA)" ;;
     *) return 0 ;;
   esac
@@ -267,7 +267,7 @@ _doctor_apps() {
   local id status name skipped=0
   printf '\n%s\n' "Apps"
   if [ ! -f "$XX_STATE_DIR/state.tsv" ]; then
-    _doctor_info "No apps installed yet — run: $XX_PREFIX setup"
+    _doctor_info "No apps installed yet — run: $XX_CMD setup"
     return 0
   fi
   while IFS=$'\t' read -r id _ _ status _; do
@@ -282,10 +282,10 @@ _doctor_apps() {
           _doctor_ok "$name"
           _doctor_app_extra "$id"
         else
-          _doctor_bad "$name is installed but not working." "$XX_PREFIX setup --only $id"
+          _doctor_bad "$name is installed but not working." "$XX_CMD setup --only $id"
         fi ;;
       failed:*)
-        _doctor_bad "$name did not install (${status#failed:})." "$XX_PREFIX setup --only $id" ;;
+        _doctor_bad "$name did not install (${status#failed:})." "$XX_CMD setup --only $id" ;;
     esac
   done < "$XX_STATE_DIR/state.tsv"
   if [ "$skipped" -gt 0 ]; then
@@ -313,9 +313,9 @@ _doctor_groups() {
     case ",${line##*:}," in *",$me,"*) configured=yes ;; esac
     if [ "$configured" = no ] && _doctor_is_primary "$me" "$g"; then configured=yes; fi
     if [ "$configured" = no ]; then
-      _doctor_bad "You are not in the '$g' group, which the radio needs." "$XX_PREFIX radio"
+      _doctor_bad "You are not in the '$g' group, which the radio needs." "$XX_CMD radio"
     elif [[ "$session" != *" $g "* ]]; then
-      _doctor_bad "You were added to '$g' but this login session doesn't have it yet." "log out and back in (or restart), then run $XX_PREFIX doctor again"
+      _doctor_bad "You were added to '$g' but this login session doesn't have it yet." "log out and back in (or restart), then run $XX_CMD doctor again"
     else
       _doctor_ok "Group '$g'"
     fi
@@ -334,7 +334,7 @@ _doctor_radio() {
     if [ -e "$d" ]; then
       _doctor_ok "Radio device $d is present"
     else
-      _doctor_bad "Radio device $d is missing." "plug in and power on the radio or interface, check the cable, then run $XX_PREFIX radio if it stays missing"
+      _doctor_bad "Radio device $d is missing." "plug in and power on the radio or interface, check the cable, then run $XX_CMD radio if it stays missing"
     fi
   done < <(_doctor_radio_devices)
 }
@@ -357,7 +357,7 @@ _doctor_mode() {
     if systemctl --user is-active "$u" >/dev/null 2>&1; then
       _doctor_ok "Mode $mode: $u is running"
     else
-      _doctor_bad "Mode $mode: $u is not running." "$XX_PREFIX mode $mode   (details: systemctl --user status $u)"
+      _doctor_bad "Mode $mode: $u is not running." "$XX_CMD mode $mode   (details: systemctl --user status $u)"
     fi
   done < <(_doctor_mode_units "$mode")
   # ARDOP's web screen is shared with every network: a problem when the firewall no longer
@@ -375,7 +375,7 @@ _doctor_keys() {
     if systemctl is-active keyd >/dev/null 2>&1; then
       _doctor_ok "Caps Lock Hyper key (keyd is running)"
     else
-      _doctor_bad "Caps Lock is set up as your Hyper key, but keyd is not running." "sudo systemctl restart keyd   (or put Caps Lock back: $XX_PREFIX keys --hyper off)"
+      _doctor_bad "Caps Lock is set up as your Hyper key, but keyd is not running." "sudo systemctl restart keyd   (or put Caps Lock back: $XX_CMD keys --hyper off)"
     fi
   fi
   name="Vicinae ($XX_PREFIX)"
@@ -385,7 +385,7 @@ _doctor_keys() {
   elif bash "$(_keys_helper)" has "$name" 2>/dev/null; then
     _doctor_ok "Alt+Space opens Vicinae"
   else
-    _doctor_bad "Vicinae's Alt+Space shortcut is missing from Keyboard settings." "$XX_PREFIX setup --reinstall --only vicinae"
+    _doctor_bad "Vicinae's Alt+Space shortcut is missing from Keyboard settings." "$XX_CMD setup --reinstall --only vicinae"
   fi
 }
 
@@ -407,7 +407,7 @@ _doctor_journal() {
     printf 'The installer has not made any system changes yet.\n'
     return 0
   fi
-  printf 'System changes the installer has made (undo with the matching %s command):\n' "$XX_PREFIX"
+  printf 'System changes the installer has made (undo with the matching %s command):\n' "$XX_CMD"
   printf '%s\n' "$lines" | tr '\t' ' '
 }
 

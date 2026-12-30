@@ -79,7 +79,7 @@ mc_rows() {
   local f b r fam file url sha extra n=0
   f="$(mc_manifest)"
   if [ ! -r "$f" ]; then
-    mc_fail "The MeshCore firmware list ($f) is missing." "Run '$XX_PREFIX update' to restore it."
+    mc_fail "The MeshCore firmware list ($f) is missing." "Run '$XX_CMD update' to restore it."
     return 1
   fi
   while IFS=$'\t' read -r b r fam file url sha extra || [ -n "$b" ]; do
@@ -87,7 +87,7 @@ mc_rows() {
     case "$b" in ''|'#'*) continue ;; esac
     case "${r,,} ${file,,}" in *room*) continue ;; esac
     if ! _mc_valid_row "$b" "$r" "$fam" "$file" "$url" "$sha" "$extra"; then
-      mc_fail "Line $n of the MeshCore firmware list ($f) is damaged, so it is not trusted." "Run '$XX_PREFIX update' to restore the list (it is made by dev/bump-meshcore, never edited by hand)."
+      mc_fail "Line $n of the MeshCore firmware list ($f) is damaged, so it is not trusted." "Run '$XX_CMD update' to restore the list (it is made by dev/bump-meshcore, never edited by hand)."
       return 1
     fi
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$b" "$r" "$fam" "$file" "$url" "$sha"
@@ -203,11 +203,11 @@ mc_fetch() {
   if [ "$rc" -ne 0 ]; then
     cls="$(dl_class_for_rc "$rc")" || cls=""
     case "$cls" in
-      checksum) mc_fail "$file from MeshCore did not match the checksum this version of $XX_NAME expects, so it was deleted." "Try again later. If it keeps happening, run '$XX_PREFIX update' (MeshCore may have replaced the file) and report it." ;;
+      checksum) mc_fail "$file from MeshCore did not match the checksum this version of $XX_DISPLAY_NAME expects, so it was deleted." "Try again later. If it keeps happening, run '$XX_CMD update' (MeshCore may have replaced the file) and report it." ;;
       disk_full) mc_fail "There is not enough free disk space to save $file." "Free some space (empty the Trash, remove old downloads), then try again." ;;
-      network) mc_fail "Could not get $file: no connection to the internet." "Connect to the internet and try again. To flash without internet later, run '$XX_PREFIX meshcore download --all' while you are online." ;;
-      download) mc_fail "The server would not send $file (an HTTP error, or a web page instead of the file)." "Try again later. If it keeps failing, run '$XX_PREFIX update': MeshCore may have moved the file." ;;
-      *) mc_fail "Could not save $file on this computer (error $rc)." "Check free disk space and that $XX_STATE_DIR and $XX_CACHE_DIR can be written, then try again. The details are in the log ($XX_PREFIX log)." ;;
+      network) mc_fail "Could not get $file: no connection to the internet." "Connect to the internet and try again. To flash without internet later, run '$XX_CMD meshcore download --all' while you are online." ;;
+      download) mc_fail "The server would not send $file (an HTTP error, or a web page instead of the file)." "Try again later. If it keeps failing, run '$XX_CMD update': MeshCore may have moved the file." ;;
+      *) mc_fail "Could not save $file on this computer (error $rc)." "Check free disk space and that $XX_STATE_DIR and $XX_CACHE_DIR can be written, then try again. The details are in the log ($XX_CMD log)." ;;
     esac
     return 1
   fi
@@ -411,7 +411,7 @@ mc_dialout_ok() {
   radio_session_ready && return 0
   db=" $(id -nG "${USER:-$(id -un)}" | tr '\n' ' ') "
   if [[ "$db" == *" dialout "* ]] && [[ "$db" == *" audio "* ]]; then
-    mc_fail "This login session cannot open USB serial ports yet: you were added to the radio groups, but that only takes effect at the next login." "$(radio_relogin_msg "$XX_PREFIX meshcore flash")"
+    mc_fail "This login session cannot open USB serial ports yet: you were added to the radio groups, but that only takes effect at the next login." "$(radio_relogin_msg "$XX_CMD meshcore flash")"
     return 1
   fi
   mc_fail "Your account is not in the 'dialout' group, so it cannot open USB serial ports." "Run: sudo usermod -aG dialout,audio \$USER   then log out and back in, and try again."
@@ -443,7 +443,7 @@ mc_esptool_find() {
 
 mc_esptool() {
   mc_esptool_find && return 0
-  mc_fail "A working esptool (the ESP32 flashing tool) is not installed (Linux Mint's own copy cannot flash every ESP32 board)." "Run: $XX_PREFIX setup --only meshcore-tools"
+  mc_fail "A working esptool (the ESP32 flashing tool) is not installed (Linux Mint's own copy cannot flash every ESP32 board)." "Run: $XX_CMD setup --only meshcore-tools"
 }
 
 # _mc_esptool_crashed <exit code> <output>: rc 0 when esptool itself broke (it did not start,
@@ -496,7 +496,7 @@ mc_esp_detect() {
     line="$(printf '%s\n' "$out" | tr -d '\r' | grep -v '^[[:space:]]*$' | tail -n 1)" || line=""
     [ -z "$line" ] || ui_note "esptool said: $line" >&2
     if _mc_esptool_crashed "$rc" "$out"; then
-      mc_fail "esptool (the flashing tool) stopped working. This is a problem with the tool, not with your board, cable or buttons." "Run: $XX_PREFIX setup --only meshcore-tools --reinstall   then try again. If it repeats, report it with the log ($XX_PREFIX log)."
+      mc_fail "esptool (the flashing tool) stopped working. This is a problem with the tool, not with your board, cable or buttons." "Run: $XX_CMD setup --only meshcore-tools --reinstall   then try again. If it repeats, report it with the log ($XX_CMD log)."
       return 1
     fi
     mc_fail "Could not talk to the board on $1 (esptool exit $rc)." "Use a USB data cable (some cables only charge). If it still fails: hold the board's BOOT button, press and let go of RESET, let go of BOOT, and run this again."
@@ -508,7 +508,7 @@ mc_esp_detect() {
     [[ "$line" =~ ^ESP32-[A-Z][0-9]$ ]] || { [ -z "$line" ] || line=ESP32; }
   fi
   if [ -z "$line" ]; then
-    mc_fail "esptool did not say which chip is on $1." "Check that the board is plugged in and try again. The details are in the log ($XX_PREFIX log)."
+    mc_fail "esptool did not say which chip is on $1." "Check that the board is plugged in and try again. The details are in the log ($XX_CMD log)."
     return 1
   fi
   line="${line,,}"
@@ -597,13 +597,13 @@ mc_flash_esp32() {
   local port="$1" file="$2" sha="$3" erase="$4" tool want got before own
   tool="$(mc_esptool)" || return 1
   if ! want="$(mc_esp_image_chip "$file")"; then
-    mc_fail "${file##*/} is not a full ESP32 image, so it was not written." "Run '$XX_PREFIX update'; if it repeats, report it."
+    mc_fail "${file##*/} is not a full ESP32 image, so it was not written." "Run '$XX_CMD update'; if it repeats, report it."
     return 1
   fi
   ui_note "Checking which chip is on $port (this only reads from the board)."
   got="$(mc_esp_detect "$port")" || return 1
   if [ "$got" != "$want" ]; then
-    mc_fail "The board on $port has an $(mc_chip_label "$got") chip, but this firmware is for $(mc_chip_label "$want"). Nothing was written." "Pick the board that matches yours ('$XX_PREFIX meshcore list'), or check that the right board is plugged in."
+    mc_fail "The board on $port has an $(mc_chip_label "$got") chip, but this firmware is for $(mc_chip_label "$want"). Nothing was written." "Pick the board that matches yours ('$XX_CMD meshcore list'), or check that the right board is plugged in."
     return 1
   fi
   if [ "$erase" = 1 ]; then
@@ -614,7 +614,7 @@ mc_flash_esp32() {
     fi
     before="$(_mc_all_ports "$port")"
     ui_spin "Erasing the whole board (about 30 seconds)" run_logged "$tool" --chip "$want" --port "$port" erase_flash || {
-      mc_fail "Erasing the board failed." "Unplug the board, plug it back in, and run this again. The details are in the log ($XX_PREFIX log)."
+      mc_fail "Erasing the board failed." "Unplug the board, plug it back in, and run this again. The details are in the log ($XX_CMD log)."
       return 1
     }
     port="$(_mc_port_after_erase "$port" "$before" "$own")" || return 1
@@ -631,7 +631,7 @@ mc_flash_esp32() {
   mc_verify "$file" "$sha" || return 1
   ui_spin "Writing MeshCore to the board (about a minute; do not unplug it)" \
     run_logged "$tool" --chip "$want" --port "$port" write_flash 0x0 "$file" || {
-    mc_fail "Writing the firmware failed." "Unplug the board, plug it back in, and run this again. If it keeps failing: hold BOOT, press and let go of RESET, let go of BOOT, then run it again. The details are in the log ($XX_PREFIX log)."
+    mc_fail "Writing the firmware failed." "Unplug the board, plug it back in, and run this again. If it keeps failing: hold BOOT, press and let go of RESET, let go of BOOT, then run it again. The details are in the log ($XX_CMD log)."
     return 1
   }
 }
@@ -723,7 +723,7 @@ mc_uf2_check() {
     rp2040) case "${id^^}" in RPI-RP2*|RP2350*) ok=1 ;; esac ;;
   esac
   if [ "$ok" = 0 ]; then
-    mc_fail "The drive $1 is the bootloader of a different kind of board (Board-ID: $id), not $(mc_family_label "$2"). Nothing was copied." "Check that you picked the right board ('$XX_PREFIX meshcore list'), and unplug other boards."
+    mc_fail "The drive $1 is the bootloader of a different kind of board (Board-ID: $id), not $(mc_family_label "$2"). Nothing was copied." "Check that you picked the right board ('$XX_CMD meshcore list'), and unplug other boards."
     return 1
   fi
   ui_note "Found the bootloader drive $1 (Board-ID: $id${model:+, Model: $model})."
@@ -791,7 +791,7 @@ mc_stm32_tip() {
 # mc_flash_stm32 <file> <sha256> <erase 0|1>
 mc_flash_stm32() {
   local file="$1" sha="$2" erase="$3"
-  command -v st-flash >/dev/null 2>&1 || { mc_fail "st-flash (the ST-Link tool) is not installed." "Run: $XX_PREFIX setup --only meshcore-tools"; return 1; }
+  command -v st-flash >/dev/null 2>&1 || { mc_fail "st-flash (the ST-Link tool) is not installed." "Run: $XX_CMD setup --only meshcore-tools"; return 1; }
   if [ "$erase" = 1 ]; then
     mc_verify "$file" "$sha" || return 1
     ui_spin "Erasing the board through the ST-Link" run_logged st-flash erase || {
@@ -801,12 +801,12 @@ mc_flash_stm32() {
   fi
   mc_verify "$file" "$sha" || return 1
   ui_spin "Writing MeshCore through the ST-Link" run_logged st-flash --reset --format ihex write "$file" || {
-    mc_fail "The ST-Link could not write the firmware." "Check the four wires (SWDIO, SWCLK, GND, 3.3V) and that the ST-Link is plugged in, then try again. The details are in the log ($XX_PREFIX log)."
+    mc_fail "The ST-Link could not write the firmware." "Check the four wires (SWDIO, SWCLK, GND, 3.3V) and that the ST-Link is plugged in, then try again. The details are in the log ($XX_CMD log)."
     return 1
   }
 }
 
-# ---- rngr doctor ----
+# ---- ranger doctor ----
 
 # mc_doctor_row: one "ok|info|bad<TAB>message<TAB>fix" row: the tools are there, and the
 # firmware saved for offline use is the version the list is for.
@@ -815,10 +815,10 @@ mc_doctor_row() {
   mc_esptool_find >/dev/null || missing+="a working esptool, "
   command -v st-flash >/dev/null 2>&1 || missing+="st-flash, "
   if [ -n "$missing" ]; then
-    printf "bad\tThe MeshCore flashing tools are incomplete (missing: %s).\t%s setup --only meshcore-tools\n" "${missing%, }" "$XX_PREFIX"
+    printf "bad\tThe MeshCore flashing tools are incomplete (missing: %s).\t%s setup --only meshcore-tools\n" "${missing%, }" "$XX_CMD"
     return 0
   fi
-  ver="$(mc_version)" || { printf "bad\tThe MeshCore firmware list is missing or damaged.\t%s update\n" "$XX_PREFIX"; return 0; }
+  ver="$(mc_version)" || { printf "bad\tThe MeshCore firmware list is missing or damaged.\t%s update\n" "$XX_CMD"; return 0; }
   dir="$XX_STATE_DIR/meshcore"
   for d in "$dir"/*/; do
     [ -d "$d" ] || continue
@@ -827,10 +827,10 @@ mc_doctor_row() {
     if [ "$d" = "$ver" ]; then have=1; else old+="$d "; fi
   done
   if [ -n "$old" ]; then
-    printf "info\tMeshCore firmware saved for offline use is for an older version (%s); the list is now %s. Run '%s meshcore download --all' for the new files, then delete the old folder(s) in %s.\t\n" "${old% }" "$ver" "$XX_PREFIX" "$dir"
+    printf "info\tMeshCore firmware saved for offline use is for an older version (%s); the list is now %s. Run '%s meshcore download --all' for the new files, then delete the old folder(s) in %s.\t\n" "${old% }" "$ver" "$XX_CMD" "$dir"
   elif [ "$have" = 1 ]; then
     printf "ok\tMeshCore flashing tools are ready; saved firmware is %s, matching the list\t\n" "$ver"
   else
-    printf "info\tMeshCore flashing tools are ready (firmware %s). To flash without internet, save it first: %s meshcore download --all\t\n" "$ver" "$XX_PREFIX"
+    printf "info\tMeshCore flashing tools are ready (firmware %s). To flash without internet, save it first: %s meshcore download --all\t\n" "$ver" "$XX_CMD"
   fi
 }
