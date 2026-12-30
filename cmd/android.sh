@@ -800,10 +800,41 @@ _android_plugins() {
   return "$rc"
 }
 
-# rc 3: the ATAK APK is missing (the guided run carries on; --step atak fails).
+# _android_get_atak: put ATAK-CIV on the phone: the APK in the files folder, else (after a
+# yes) the pinned download. rc 0 installed; 1 an APK was refused or did not install; 3 there
+# is no APK (declined, or the download failed or was not the pinned file).
+_android_get_atak() {
+  local apk
+  # Prefer a name with "civ" in it (the ATAK-CIV build); else any APK named ATAK.
+  apk="$(find "$AND_FILES" -maxdepth 1 -type f -iname '*atak*civ*.apk' 2>/dev/null | sort -V | tail -n 1)" || apk=""
+  [ -n "$apk" ] || apk="$(find "$AND_FILES" -maxdepth 1 -type f -iname '*atak*.apk' 2>/dev/null | sort -V | tail -n 1)" || apk=""
+  if [ -z "$apk" ]; then
+    ui_note "There is no ATAK APK in $AND_FILES. It can be downloaded: ATAK-CIV $AND_ATAK_VER from the address AmRRON's ATAK installer uses ($AND_ATAK_URL). It is checked before it goes on the phone."
+    if ui_confirm "Download ATAK-CIV now (about 365 MB)?" --default-yes; then
+      apk="$(dl_fetch "$AND_ATAK_URL" "$AND_ATAK_SHA256" "ATAK-CIV-$AND_ATAK_VER.apk")" || {
+        apk=""
+        log_error "ATAK-CIV could not be downloaded, or the file there is no longer the one we checked, so it was not installed."
+      }
+    fi
+    if [ -z "$apk" ]; then
+      printf '%s\n' "Fix: run: ${XX_PREFIX} android --step atak   to try the download again, or supply ATAK-CIV yourself (free):" \
+        "     the APK AmRRON distributes, or the one from Google Play through Aurora Store on the phone. Save the APK" \
+        "     (its name contains 'ATAK') in $AND_FILES   then run: ${XX_PREFIX} android --step atak --files \"$AND_FILES\"" >&2
+      return 3
+    fi
+  fi
+  _android_atak_signature "$apk" || return 1
+  if ! _android_install_apk "$apk" "ATAK-CIV (${apk##*/})" || ! and_has_pkg "$AND_ATAK_PKG"; then
+    and_fail "ATAK-CIV did not install on the phone." "Check that ${apk##*/} is the ATAK-CIV APK, then run: ${XX_PREFIX} android --step atak"
+    return 1
+  fi
+}
+
+# KML, maps and forms are copied even when ATAK is not there yet, ready for later.
+# rc 3: there is no ATAK APK (the guided run carries on; --step atak fails).
 _step_atak() {
   ui_header "Step 9 of 11: ATAK, plugins, maps and KML layers"
-  local apk f rc=0 dest n
+  local f rc=0 dest n no_atak=0
   local overlays=/sdcard/atak/overlays maps=/sdcard/atak/imagery/mobile/mapsources other=/sdcard/Download/rngr-atak
   local forms=/sdcard/atak/tools/reports/templates
   local st=0
@@ -815,26 +846,16 @@ _step_atak() {
   if [ "$st" -eq 0 ]; then
     ui_ok "ATAK-CIV is already on the phone."
   else
-    # Prefer a name with "civ" in it (the ATAK-CIV build); else any APK named ATAK.
-    apk="$(find "$AND_FILES" -maxdepth 1 -type f -iname '*atak*civ*.apk' 2>/dev/null | sort -V | tail -n 1)" || apk=""
-    [ -n "$apk" ] || apk="$(find "$AND_FILES" -maxdepth 1 -type f -iname '*atak*.apk' 2>/dev/null | sort -V | tail -n 1)" || apk=""
-    if [ -z "$apk" ]; then
-      log_error "No ATAK-CIV APK was found in $AND_FILES, so ATAK was not installed."
-      printf '%s\n' "Fix: ATAK-CIV is free, but you get it yourself: the APK AmRRON distributes (the Google Play build) on this computer," \
-        "     or from Google Play through Aurora Store on the phone. Save the APK (its name contains 'ATAK') in" \
-        "     $AND_FILES   then run: ${XX_PREFIX} android --step atak --files \"$AND_FILES\"" >&2
-      return 3
-    fi
-    _android_atak_signature "$apk" || return 1
-    if ! _android_install_apk "$apk" "ATAK-CIV (${apk##*/})" || ! and_has_pkg "$AND_ATAK_PKG"; then
-      and_fail "ATAK-CIV did not install on the phone." "Check that ${apk##*/} is the ATAK-CIV APK, then run: ${XX_PREFIX} android --step atak"
-      return 1
-    fi
+    _android_get_atak || no_atak=$?
   fi
-  # ATAK keeps its files in /sdcard/atak and needs "All files access" on Android 11 and newer.
-  and_sh "appops set --uid $AND_ATAK_PKG MANAGE_EXTERNAL_STORAGE allow" >/dev/null \
-    || ui_note "Open ATAK once and allow 'All files access' when it asks; it needs it to read its maps and layers."
-  _android_plugins || rc=1
+  if [ "$no_atak" -eq 0 ]; then
+    # ATAK keeps its files in /sdcard/atak and needs "All files access" on Android 11 and newer.
+    and_sh "appops set --uid $AND_ATAK_PKG MANAGE_EXTERNAL_STORAGE allow" >/dev/null \
+      || ui_note "Open ATAK once and allow 'All files access' when it asks; it needs it to read its maps and layers."
+    _android_plugins || rc=1
+  else
+    ui_note "ATAK is not on the phone yet, so its plugins wait too. Any KML layers, maps and forms you have are copied now, ready for it."
+  fi
   and_sh "mkdir -p $overlays $maps $other $forms" >/dev/null || {
     and_fail "Could not create ATAK's folders on the phone." "Unlock the phone and run: ${XX_PREFIX} android --step atak"
     return 1
@@ -858,8 +879,9 @@ _step_atak() {
     [ -f "$f" ] || continue
     _android_push "$f" "$forms" || rc=1
   done
-  ui_note "Open ATAK and allow what it asks for (location, files, notifications). KML layers show under Overlay Manager; map sources under Maps."
+  [ "$no_atak" -ne 0 ] || ui_note "Open ATAK and allow what it asks for (location, files, notifications). KML layers show under Overlay Manager; map sources under Maps."
   [ "$n" -eq 0 ] || ui_note "Files ATAK does not load by itself (like .zip shapefiles) are in Download/rngr-atak: in ATAK, Import > Local SD, then pick them."
+  [ "$no_atak" -eq 0 ] || return "$no_atak"
   if [ "$rc" -ne 0 ]; then
     and_fail "Some ATAK files did not install or copy (see above)." "Unlock the phone and run: ${XX_PREFIX} android --step atak"
     return 1
@@ -1047,7 +1069,7 @@ _android_guided() {
     _android_run_step "$s" || rc=$?
     case "$rc" in
       0) ;;
-      3) ui_skip "Skipped $s for now; run '${XX_PREFIX} android --step $s' when you have the files." ;;
+      3) ui_skip "Skipped $s for now; run '${XX_PREFIX} android --step $s' to finish it." ;;
       *) printf 'Stopped at step "%s". Fix the problem above, then run "%s android" again to carry on.\n' "$s" "$XX_PREFIX" >&2
          return 1 ;;
     esac

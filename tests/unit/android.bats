@@ -561,12 +561,56 @@ gstock() {
 
 # --- ATAK -----------------------------------------------------------------------
 
-@test "atak: no ATAK APK in the folder -> refused with where to get it" {
-  moto_phone
-  run -1 android --step atak --files "$FILES" < /dev/null
-  [[ "$output" == *"ATAK"* ]]
-  [[ "$output" == *"$FILES"* ]]
-  run -1 grep -q ' install ' "$STUB_LOG"
+# atak_web: the ATAK download serves a small file with this checksum.
+atak_web() {
+  printf 'atak apk\n' > "$BATS_TEST_TMPDIR/atak.apk"
+  mkdir -p "$BATS_TEST_TMPDIR/webbin"
+  printf '#!/bin/bash\nprintf "curl %%s\\n" "$*" >> "$STUB_LOG"\n[ -z "${ATAK_WEB_DOWN:-}" ] || exit 22\nwhile [ $# -gt 0 ]; do [ "$1" != -o ] || out="$2"; shift; done\ncp "%s" "$out"\n' \
+    "$BATS_TEST_TMPDIR/atak.apk" > "$BATS_TEST_TMPDIR/webbin/curl"
+  chmod 755 "$BATS_TEST_TMPDIR/webbin/curl"
+  export PATH="$BATS_TEST_TMPDIR/webbin:$PATH" XX_ANDROID_ATAK_URL=https://example.test/atak-release.apk
+  XX_ANDROID_ATAK_SHA256="$(sha256sum "$BATS_TEST_TMPDIR/atak.apk" | cut -d' ' -f1)"; export XX_ANDROID_ATAK_SHA256
+  printf 'ATAK-CIV-5.6.0.18.apk\tcom.atakmap.app.civ\n' > "$P/apkmap"
+  mkdir -p "$FILES/KML"; printf '<kml/>' > "$FILES/KML/Mine.kml"
+}
+
+@test "atak: no APK in the folder -> offers the pinned download, checks its signature and installs it" {
+  moto_phone; atak_web
+  run -0 android --step atak --files "$FILES" < <(printf 'y\n')
+  grep -q 'curl .*https://example.test/atak-release.apk' "$STUB_LOG"
+  grep -q 'apksigner verify --print-certs .*ATAK-CIV-5.6.0.18.apk' "$STUB_LOG"
+  grep -qx com.atakmap.app.civ "$P/packages"
+  grep -qx '/sdcard/atak/overlays/Mine.kml' "$P/pushed"
+  grep -qx atak "$ST/steps"
+}
+
+@test "atak: download declined -> KML is still copied, the step stays open, with where to get ATAK" {
+  moto_phone; atak_web
+  run -1 android --step atak --files "$FILES" < <(printf 'n\n')
+  [[ "$output" == *"Fix:"*"Aurora Store"* ]]
+  run -1 grep -q '^curl' "$STUB_LOG"
+  run -1 grep -q 'install -r' "$STUB_LOG"
+  grep -qx '/sdcard/atak/overlays/Mine.kml' "$P/pushed"
+  [ ! -f "$ST/steps" ] || run -1 grep -qx atak "$ST/steps"
+}
+
+@test "atak: a changed file at the address, or no answer -> not installed, KML still copied" {
+  moto_phone; atak_web
+  printf 'another build\n' > "$BATS_TEST_TMPDIR/atak.apk"
+  run -1 android --step atak --files "$FILES" < <(printf 'y\n')
+  [[ "$output" == *"no longer the one we checked"* ]]
+  export ATAK_WEB_DOWN=1
+  run -1 android --step atak --files "$FILES" < <(printf 'y\n')
+  [[ "$output" == *"could not be downloaded"* ]]
+  run -1 grep -q 'install -r' "$STUB_LOG"
+  grep -qx '/sdcard/atak/overlays/Mine.kml' "$P/pushed"
+}
+
+@test "atak: your own APK in the folder is used, without a download" {
+  moto_phone; atak_web
+  printf 'x' > "$FILES/ATAK-CIV-5.6.0.18.apk"
+  run -0 android --step atak --files "$FILES" < /dev/null
+  run -1 grep -q '^curl' "$STUB_LOG"
 }
 
 @test "atak: installs ATAK and plugins, pushes KML and map sources to ATAK's folders" {

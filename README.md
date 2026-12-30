@@ -275,8 +275,11 @@ with plugins, maps, KML and forms, and a copy of your station details. The Moto 
 2026, Moto G Play 2024, Moto G 2025 and Samsung A16 5G (Straight Talk) are the models the
 steps were written for; other phones get a general plan, a "not a known model" notice and
 one extra question. The phone app,
-texting and emergency calling are never touched. Put the ATAK-CIV APK, plugins, KML, map
-sources and forms in the `Android/` folder, or pass `--files`.
+texting and emergency calling are never touched. Ranger offers to download ATAK-CIV
+from the address AmRRON's ATAK installer uses, and gets the plugins from their GitHub
+releases; each file must match its pinned checksum and signature. Put your own KML, map
+sources and forms (and an ATAK-CIV APK, if you prefer yours) in the `Android/`
+folder, or pass `--files`.
 With the phone plugged in by USB, the steps that need to know the phone's brand find it themselves and skip the question.
 Once HeliBoard is installed, `rngr android` switches it on and makes it the keyboard itself. The debloat step also switches off the phone's own browser and file manager, so install the ones you want first (such as Fennec and Material Files); a keyboard you type with always stays. The AmRRON public PGP keys are always copied to the phone, and opened in OpenKeychain when it is installed. MeshCore and NXP TagWriter are only on Google Play: if Aurora Store is on the phone, the Obtainium step opens each one there for you to tap Install.
 

@@ -45,6 +45,12 @@ AND_ATAK_PKG=com.atakmap.app.civ
 # (reports.exodus-privacy.eu.org/en/reports/488748/ and /420554/): the same key as Play,
 # which is also why Aurora Store can update it. A different certificate is refused.
 AND_ATAK_CERT=${XX_ANDROID_ATAK_CERT:-94cf4bac08acfd8a90ddfce88f5772215ae0639833d5dd8bfe3fd6819c8961da}
+# The same APK, from the address AmRRON's own ATAK installer uses (atakmaps/atak-imagery on
+# GitHub, its manifest's atak_apk_url). Linked, never re-hosted. The address has no version,
+# so the file behind it can change: the checksum (checked 2026-12-29) refuses any other file.
+AND_ATAK_URL=${XX_ANDROID_ATAK_URL:-https://atakmaps.com/atak/atak-release.apk}
+AND_ATAK_SHA256=${XX_ANDROID_ATAK_SHA256:-8c15ad7d5072486fbe22cefb403a7b1744026398444fa2401effef1ada90ddf4}
+AND_ATAK_VER=5.6.0.18
 # ATAK plugins: config/android/atak-plugins.tsv pins each one (release URL, sha256, package,
 # the ATAK version it is built for). Every one is signed with TAK's shared third-party key,
 # "CN=TAK Product Center ATAK Untrusted Plugin Release, O=TAK": certificate SHA-256 below.
