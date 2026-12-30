@@ -25,7 +25,7 @@ Usage: ${XX_PREFIX} android [options]
   --serial <serial>        which phone, when more than one is plugged in
   --model <key>            which walkthrough to show (reset and USB debugging steps) for a
                            phone the steps were written for: $(and_model_rows | cut -f1 | tr '\n' ' ')
-                           (a phone plugged in by USB is found by itself and the question is skipped;
+                           (a phone plugged in by USB is found by itself;
                            debloat detects the phone itself; any Android phone works)
   --files <folder>         folder with the ATAK-CIV APK, "ATAK Plugins", KML, "Map Sources",
                            "ATAK Forms" and obtainium-presets.json (default: $(_android_default_files))
@@ -54,7 +54,7 @@ _android_brand() {
   if [ -n "${AND_MODEL:-}" ]; then and_model_field "$AND_MODEL" brand; else printf '%s\n' "${AND_BRAND:-unknown}"; fi
 }
 
-# _android_phone_brand: the brand from --model or the picker, else from the connected phone's
+# _android_phone_brand: the brand from --model or found over USB, else from the connected phone's
 # maker (ro.product.manufacturer), else unknown.
 _android_phone_brand() {
   local b m
@@ -114,35 +114,26 @@ _android_detect_adb_phone() {
   ui_ok "Found your phone: ${model:-$(_android_brand_name "$b")} ($(_android_brand_name "$b"))"
 }
 
-# _android_pick_model: find out which phone (for the walkthrough text) from the connected
-# phone or its USB maker ID, else ask; sets AND_MODEL or AND_BRAND.
-_android_pick_model() {
+# _android_find_phone: find out which phone this is (for the walkthrough text) from the
+# connected phone or its USB maker ID; no questions. When nothing is found it asks once for
+# the cable, looks again, then leaves the brand unknown. Sets AND_MODEL or AND_BRAND.
+_android_find_phone() {
+  local try b
   [ -z "${AND_MODEL:-}" ] || return 0
-  [ -z "${AND_BRAND:-}" ] || return 0
-  _android_detect_adb_phone && return 0
-  local ub
-  if ub="$(and_usb_brand)"; then
-    if ui_confirm "Found a $(_android_brand_name "$ub") phone on USB. Is that the phone you are setting up?" --default-yes; then
-      AND_BRAND="$ub"
+  case "${AND_BRAND:-unknown}" in unknown) ;; *) return 0 ;; esac
+  for try in 1 2; do
+    _android_detect_adb_phone && return 0
+    if b="$(and_usb_brand)"; then
+      AND_BRAND="$b"
+      ui_ok "Found your phone: $(_android_brand_name "$b")"
       return 0
     fi
-  else
-    ui_note "Tip: plug the phone in by USB first and this question is skipped."
-  fi
-  local -a keys=() names=()
-  local key name pick i
-  while IFS=$'\t' read -r key _ _ _ name; do keys+=("$key"); names+=("$name"); done < <(and_model_rows)
-  pick="$(ui_choose "Which phone are you setting up? (the first ones are the models the steps were written for; any Android phone works)" \
-    "${names[@]}" "Another Samsung" "Another Motorola" "A Google Pixel" "Another phone")" || return 0
-  case "$pick" in
-    "Another Samsung") AND_BRAND=samsung ;;
-    "Another Motorola") AND_BRAND=moto ;;
-    "A Google Pixel") AND_BRAND=pixel ;;
-    "Another phone") AND_BRAND=unknown ;;
-  esac
-  for i in "${!names[@]}"; do
-    [ "${names[$i]}" != "$pick" ] || AND_MODEL="${keys[$i]}"
+    if [ "$try" -eq 2 ] || [ -n "${_AND_CABLE_ASKED:-}" ]; then break; fi
+    _AND_CABLE_ASKED=1
+    _android_pause "Turn the phone on, plug it into this computer with a USB data cable, then press Enter."
   done
+  AND_BRAND=unknown
+  ui_note "The phone was not recognised, so the steps for every brand are shown. If it is plugged in, try another cable: some only charge."
 }
 
 # --- Steps before the phone is connected -------------------------------------------------
@@ -169,7 +160,7 @@ _step_prep() {
 
 _step_reset() {
   ui_header "Factory reset" ""
-  _android_pick_model
+  _android_find_phone
   ui_note "A brand-new phone at its Welcome screen needs no reset. Go on to the next part."
   ui_note "A reset ERASES EVERYTHING on the phone. Back up photos and files first."
   ui_note "If a Google account is on the phone, remove it first (Settings > Passwords & accounts), or the phone will ask for its password after the reset."
@@ -178,7 +169,8 @@ _step_reset() {
     samsung) _android_reset_samsung ;;
     moto) _android_reset_moto ;;
     pixel) _android_reset_pixel ;;
-    *) printf '%s\n' "Other phones:" \
+    *) _android_reset_samsung; _android_reset_moto; _android_reset_pixel
+       printf '%s\n' "Other phones:" \
          "  Easiest: Settings > System > Reset options > Erase all data (factory reset)." \
          "  Or search for your phone maker's recovery steps (its model name plus 'factory reset recovery mode')." ;;
   esac
@@ -246,7 +238,7 @@ _step_qr() {
 
 _step_usb() {
   ui_header "Turn on USB debugging" ""
-  _android_pick_model
+  _android_find_phone
   if [ "$(_android_brand)" = samsung ]; then
     printf '%s\n' \
       "  1. Open Settings > About phone > Software information." \
@@ -258,6 +250,9 @@ _step_usb() {
       "  2. Tap 'Build number' 7 times, until it says 'You are now a developer'." \
       "  3. Go back to Settings > System > Developer options and turn on 'USB debugging'." \
       "     (OEM unlocking is NOT needed. Leave it off.)"
+    [ "$(_android_brand)" != unknown ] || printf '%s\n' \
+      "  Samsung: Build number is in About phone > Software information, and Developer options is at the" \
+      "  very bottom of Settings."
   fi
   printf '%s\n' \
     "  4. Plug the phone into this computer with the USB data cable and unlock it." \

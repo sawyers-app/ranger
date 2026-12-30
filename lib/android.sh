@@ -50,6 +50,7 @@ AND_ATAK_CERT=${XX_ANDROID_ATAK_CERT:-94cf4bac08acfd8a90ddfce88f5772215ae0639833
 # so the file behind it can change: the checksum (checked 2026-12-29) refuses any other file.
 AND_ATAK_URL=${XX_ANDROID_ATAK_URL:-https://atakmaps.com/atak/atak-release.apk}
 AND_ATAK_SHA256=${XX_ANDROID_ATAK_SHA256:-8c15ad7d5072486fbe22cefb403a7b1744026398444fa2401effef1ada90ddf4}
+AND_ATAK_BYTES=${XX_ANDROID_ATAK_BYTES:-364642093}   # for dev/check-links
 AND_ATAK_VER=5.6.0.18
 # Background maps: the release zip of joshuafuller/ATAK-Maps (MIT), pinned (checked 2026-12-29).
 AND_MAPS_VER=2.3.2

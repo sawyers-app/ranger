@@ -1396,11 +1396,15 @@ local_plugin() {
 }
 
 @test "reset: untested phones get brand steps (Pixel) or the maker's recovery steps" {
-  run -0 android --step reset < <(printf '7\n')
+  usb_setup
+  : > "$P/devices"
+  usb_dev 1-1 18d1 06
+  run -0 android --step reset < /dev/null
   [[ "$output" == *"Fastboot"* ]]
-  run -0 android --step reset < <(printf '8\n')
-  [[ "$output" == *"recovery steps"* ]]
   [[ "$output" != *"Samsung only opens recovery"* ]]
+  rm -r "$XX_SYSFS_DIR/bus/usb/devices"/*
+  run -0 android --step reset < /dev/null
+  [[ "$output" == *"recovery steps"* ]]
 }
 
 @test "google: the default SMS app (texts to 911) stays even when it is Google Messages" {
@@ -1911,27 +1915,19 @@ usb_setup() {
   run -1 and_usb_brand
 }
 
-@test "pick phone: a USB Samsung and yes sets the brand and skips the picker" {
+@test "find phone: a Samsung on USB is named and nothing is asked" {
   usb_setup
   : > "$P/devices"
   usb_dev 1-1 04e8 06
-  run -0 android --step reset < <(printf 'y\n')
-  [[ "$output" == *"Found a Samsung phone on USB. Is that the phone you are setting up?"* ]]
-  [[ "$output" != *"Which phone are you setting up?"* ]]
+  run -0 android --step reset < /dev/null
+  [[ "$output" == *"Found your phone: Samsung"* ]]
+  [[ "$output" != *"?"*"Samsung:"* ]]
+  [[ "$output" != *"press Enter"* ]]
   [[ "$output" == *"Volume Up"* ]]
+  [[ "$output" != *"Motorola:"* ]]
 }
 
-@test "pick phone: a USB Samsung and no shows the picker" {
-  usb_setup
-  : > "$P/devices"
-  usb_dev 1-1 04e8 06
-  run -0 android --step reset < <(printf 'n\n7\n')
-  [[ "$output" == *"Found a Samsung phone on USB"* ]]
-  [[ "$output" == *"Which phone are you setting up?"* ]]
-  [[ "$output" == *"Fastboot"* ]]
-}
-
-@test "pick phone: an authorized tested phone is found without any question" {
+@test "find phone: an authorized tested phone is found without any question" {
   usb_setup
   moto_phone
   usb_dev 1-1 22b8 06
@@ -1942,7 +1938,7 @@ usb_setup() {
   [[ "$output" == *"Motorola:"* ]]
 }
 
-@test "pick phone: an authorized phone that is not a tested model is named with its brand" {
+@test "find phone: an authorized phone that is not a tested model is named with its brand" {
   usb_setup
   printf '%s\n' 'ro.product.model=Pixel 9' 'ro.product.manufacturer=Google' > "$P/props"
   run -0 android --step reset < /dev/null
@@ -1951,38 +1947,56 @@ usb_setup() {
   [[ "$output" == *"Fastboot"* ]]
 }
 
-@test "pick phone: --model skips every kind of detection" {
+@test "find phone: --model skips every kind of detection" {
   usb_setup
   usb_dev 1-1 04e8 06
   : > "$STUB_LOG"
   run -0 android --step reset --model moto-g-power-2026 < /dev/null
   [[ "$output" != *"Found"* ]]
-  [[ "$output" != *"Tip:"* ]]
+  [[ "$output" != *"press Enter"* ]]
   run -1 grep -q 'adb' "$STUB_LOG"
 }
 
-@test "pick phone: nothing found shows the tip and the picker" {
+@test "find phone: nothing plugged in asks for the cable once, then shows every brand's steps" {
   usb_setup
   : > "$P/devices"
-  run -0 android --step reset < <(printf '8\n')
-  [[ "$output" == *"Tip: plug the phone in by USB first and this question is skipped."* ]]
-  [[ "$output" == *"Which phone are you setting up?"* ]]
-  [[ "$output" == *"recovery steps"* ]]
+  run -0 android --step reset < <(printf '\n')
+  [ "$(grep -o 'then press Enter' <<< "$output" | wc -l)" -eq 1 ]
+  [[ "$output" == *"not recognised"*"Samsung:"*"Motorola:"*"Google Pixel:"*"Other phones:"* ]]
+  [[ "$output" != *"Which phone"* ]]
 }
 
-@test "pick phone: --serial naming another phone is not identified over adb, and nothing stays selected" {
+@test "find phone: plugged in when asked -> found on the second look, and not asked again later" {
+  usb_setup
+  : > "$P/devices"
+  offer_env
+  AND_SERIAL=""; AND_DIR=""; AND_MODEL=""; AND_BRAND=""; AND_WANT_SERIAL=""
+  _android_pause() { asked=$((asked + 1)); [ -n "${NO_CABLE:-}" ] || usb_dev 1-1 22b8 06; }
+  asked=0
+  NO_CABLE=1 _android_find_phone
+  [ "$AND_BRAND" = unknown ]
+  [ "$asked" -eq 1 ]
+  _android_find_phone
+  [ "$asked" -eq 1 ]
+  _AND_CABLE_ASKED=""
+  _android_find_phone
+  [ "$AND_BRAND" = moto ]
+  [ "$asked" -eq 2 ]
+}
+
+@test "find phone: --serial naming another phone is not identified over adb, and nothing stays selected" {
   usb_setup
   moto_phone
-  run -0 android --step reset --serial OTHER12345 < <(printf '8\n')
+  run -0 android --step reset --serial OTHER12345 < /dev/null
   [[ "$output" != *"Found your phone: "* ]]
 }
 
-@test "pick phone: detection over adb leaves no phone selected (later steps still connect)" {
+@test "find phone: detection over adb leaves no phone selected (later steps still connect)" {
   usb_setup
   moto_phone
   offer_env
   AND_SERIAL=""; AND_DIR=""; AND_MODEL=""; AND_BRAND=""; AND_WANT_SERIAL=""
-  _android_pick_model < /dev/null
+  _android_find_phone < /dev/null
   [ -n "$AND_MODEL" ]
   [ -z "$AND_SERIAL" ]
   [ -z "$AND_DIR" ]

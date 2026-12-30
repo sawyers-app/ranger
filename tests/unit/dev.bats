@@ -366,6 +366,31 @@ new_app_input() { # id name cat platform easy method desc source ver url pkg bin
   [[ "$output" == *"broken"* ]]
 }
 
+@test "check-links: phone checks every download; a replaced ATAK says where the pin is" {
+  export XX_ANDROID_ATAK_URL=https://example.test/atak.apk
+  export XX_ANDROID_ATAK_BYTES=8
+  web_put "$XX_ANDROID_ATAK_URL" 'atak-old'
+  run -1 "$REPO_ROOT/dev/check-links" phone
+  [[ "$output" == *"ok   phone:atak "*"(size matches: 8 bytes)"* ]]
+  [[ "$output" == *"FAIL phone:obtainium"* ]]
+  [[ "$output" == *"FAIL phone:testdpc"* ]]
+  [ "$(grep -c '^FAIL phone:.*-' <<< "$output")" -ge 7 ]
+  web_put "$XX_ANDROID_ATAK_URL" 'atak-newer'
+  run -1 "$REPO_ROOT/dev/check-links" phone
+  [[ "$output" == *"FAIL phone:atak"*"is now 10 bytes, not 8"*"lib/android.sh (AND_ATAK_*)"* ]]
+}
+
+@test "check-links: meshcore checks that every firmware address answers" {
+  export XX_MC_MANIFEST="$BATS_TEST_TMPDIR/fw.tsv"
+  printf '# c\nB\trepeater\tesp32\ta.bin\thttps://example.test/a.bin\tx\nB\terase\tesp32\tb.bin\thttps://example.test/b.bin\tx\n' > "$XX_MC_MANIFEST"
+  web_put https://example.test/a.bin a
+  run -1 "$REPO_ROOT/dev/check-links" meshcore
+  [[ "$output" == *"FAIL meshcore"*"b.bin does not answer"* ]]
+  web_put https://example.test/b.bin b
+  run -0 "$REPO_ROOT/dev/check-links" meshcore
+  [[ "$output" == *"2 firmware addresses answer"* ]]
+}
+
 @test "check-links: on the real catalog the Easy Install list in README.md is current" {
   run -0 env -u XX_CATALOG -u XX_README "$REPO_ROOT/dev/gen-readme-easy" --check
 }

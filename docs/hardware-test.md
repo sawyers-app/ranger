@@ -545,7 +545,8 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
   android.intent.action.MAIN -c android.intent.category.HOME` (and the same with
   `-a android.intent.action.SET_WALLPAPER`): one `package/class` line each, which is what
   the debloat step reads to keep the home screen and the wallpaper pickers.
-- [ ] Factory reset and USB debugging: with the phone plugged in by USB, the brand is found and the question is skipped.
+- [ ] Factory reset and USB debugging: with the phone plugged in by USB, the brand is found and nothing is asked. With nothing plugged in, it
+  asks for the cable once; press Enter without it: the steps for every brand are shown.
 - [ ] Debloat with HeliBoard installed but not the keyboard: it is switched on and set by itself
   (`ime list -a -s` shows its id). **Record:** the id, and whether a Samsung needs the manual steps.
 - [ ] Copy: the three PGP keys are always copied. With OpenKeychain installed, each key opens

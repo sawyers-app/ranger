@@ -166,6 +166,7 @@ Conky is `core`: always installed and autostarted.
 ```bash
 dev/check-links            # full: every address answers; pinned files are downloaded and re-hashed
 dev/check-links --quick    # addresses only
+dev/check-links phone meshcore   # only what `rngr android` / `rngr meshcore` download
 ```
 
 It also runs the catalog lint and checks that the generated parts of `README.md`

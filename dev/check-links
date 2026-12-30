@@ -3,7 +3,8 @@
 #
 #   dev/check-links            full check (downloads each pinned file and re-verifies its SHA-256)
 #   dev/check-links --quick    only check that each address answers (no downloads)
-#   dev/check-links <id>...    only those apps
+#   dev/check-links <id>...    only those apps; "phone" and "meshcore" are what the commands
+#                              rngr android and rngr meshcore download
 #
 # For every app with a url: pinned files (a 64-character sha256) are downloaded
 # and hashed again, so a file the author replaced is caught; other addresses
@@ -11,6 +12,8 @@
 # key addresses are checked too. It also runs the catalog lint (which includes
 # the every-platform-has-an-easy-app rule) and, on the real catalog, checks that
 # the Easy Install list in README.md is current. Files are only hashed, never run.
+# The phone's pinned files (lib/android.sh, config/android/atak-plugins.tsv) are hashed like
+# the apps', except ATAK (365 MB), where the size is compared. MeshCore has some 300 firmware files, so there only the addresses are checked.
 # Prints one line per app and a list of problems at the end; exits 1 if any.
 set -Eeuo pipefail
 # shellcheck source=dev/common.sh
@@ -35,9 +38,9 @@ checked=0
 fail() { problems+=("FAIL $1: $2"); printf 'FAIL %-16s %s\n' "$1" "$2"; }
 pass() { printf 'ok   %-16s %s\n' "$1" "$2"; }
 
-# check_url <id> <url> <sha256|"">
+# check_url <id> <url> <sha256|""> [what to do about a changed file]
 check_url() {
-  local id="$1" url="$2" sha="$3" rc=0 err probe name code
+  local id="$1" url="$2" sha="$3" fix="${4:-Run: dev/bump $1}" rc=0 err probe name code
   checked=$((checked + 1))
   case "$url" in
     https://*) ;;
@@ -49,7 +52,7 @@ check_url() {
     rm -f "$XX_CACHE_DIR/downloads/${name:-download.bin}"*
     case "$rc" in
       0) pass "$id" "$url (checksum verified)" ;;
-      12) fail "$id" "the file at $url no longer matches the pinned checksum (the author may have replaced it). Run: dev/bump $id" ;;
+      12) fail "$id" "the file at $url no longer matches the pinned checksum (the author may have replaced it). $fix" ;;
       11)
         # Say what the server answered, so a moved file (404) can be told from a site that
         # refuses this computer (403, or a challenge page) without guessing.
@@ -66,8 +69,60 @@ check_url() {
   if dev_url_ok "$probe"; then pass "$id" "$url"; else fail "$id" "$url does not answer (HTTP error or unreachable)"; fi
 }
 
+# check_size <id> <url> <bytes> <what to do>: for a file too big to download every day, compare
+# the size the server reports with the pinned one.
+check_size() {
+  local id="$1" url="$2" want_bytes="$3" got
+  checked=$((checked + 1))
+  got="$(curl --proto '=https' --proto-redir '=https' --fail --location --silent --head \
+    --connect-timeout 15 --max-time 60 "$url" 2>/dev/null \
+    | tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { print n }')" || got=""
+  if [ -z "$got" ]; then fail "$id" "$url does not answer, or does not say how big the file is"
+  elif [ "$got" = "$want_bytes" ]; then pass "$id" "$url (size matches: $got bytes)"
+  else fail "$id" "the file at $url is now $got bytes, not $want_bytes: it was replaced. $4"; fi
+}
+
+# check_phone: everything rngr android downloads. Ids start with "phone:", so dev/fix-links
+# (which only knows the app catalog) leaves them for a person.
+check_phone() {
+  local tsv="$DEV_ROOT/config/android/atak-plugins.tsv" name url sha
+  local fix="Check the new file, then update its pin in lib/android.sh"
+  # shellcheck source=lib/android.sh
+  source "$DEV_ROOT/lib/android.sh"
+  # 365 MB from a small server: its size is enough to notice a new version.
+  check_size phone:atak "$AND_ATAK_URL" "$AND_ATAK_BYTES" "$fix (AND_ATAK_*). A new ATAK also needs new plugin builds"
+  check_url phone:obtainium "$AND_OBTAINIUM_URL" "$AND_OBTAINIUM_SHA256" "$fix"
+  check_url phone:uad-list "$AND_UAD_URL" "$AND_UAD_SHA256" "$fix"
+  check_url phone:atak-maps "$AND_MAPS_URL" "$AND_MAPS_SHA256" "$fix"
+  # Test DPC: the phone itself downloads it, from the address in the setup QR code.
+  url="$(grep -o 'https://[^"]*' <<< "$AND_TESTDPC_QR" | sed -n 1p)"
+  check_url phone:testdpc "$url" ""
+  while IFS=$'\t' read -r name _ url sha _; do
+    check_url "phone:$name" "$url" "$sha" "Check the new file, then update its row in config/android/atak-plugins.tsv"
+  done < <(awk '!/^#/ && NF' "$tsv")
+}
+
+# check_meshcore: every firmware address answers. A few at a time; one that fails is tried again.
+check_meshcore() {
+  local tsv="${XX_MC_MANIFEST:-$DEV_ROOT/config/meshcore/firmware.tsv}" url bad=0
+  local -a urls=() failed=()
+  mapfile -t urls < <(awk -F'\t' '!/^#/ && $5 { print $5 }' "$tsv" | sort -u)
+  if [ "${#urls[@]}" -eq 0 ]; then fail meshcore "no addresses found in $tsv"; return 0; fi
+  export -f dev_url_ok
+  # shellcheck disable=SC2016  # expanded by the inner bash
+  mapfile -t failed < <(printf '%s\0' "${urls[@]}" | xargs -0 -P 6 -n 1 bash -c 'dev_url_ok "$1" || printf "%s\n" "$1"' _)
+  checked=$((checked + ${#urls[@]}))
+  for url in "${failed[@]}"; do
+    dev_url_ok "$url" && continue
+    bad=$((bad + 1))
+    fail meshcore "$url does not answer (HTTP error or unreachable). Run: dev/bump-meshcore"
+  done
+  [ "$bad" -ne 0 ] || pass meshcore "${#urls[@]} firmware addresses answer"
+}
+
 if [ "${#want[@]}" -gt 0 ]; then ids=("${want[@]}"); else mapfile -t ids < <(cat_ids); fi
 for id in "${ids[@]}"; do
+  case "$id" in phone) check_phone; continue ;; meshcore) check_meshcore; continue ;; esac
   if ! _cat_exists "$id"; then fail "$id" "no such app in the catalog"; continue; fi
   url="$(cat_get "$id" url)"
   [ -z "$url" ] || check_url "$id" "$url" "$(cat_get "$id" sha256)"
@@ -76,6 +131,7 @@ for id in "${ids[@]}"; do
 done
 
 if [ "${#want[@]}" -eq 0 ]; then
+  if [ -z "${XX_CATALOG:-}" ]; then check_phone; check_meshcore; fi
   lint_out="$(cat_lint)" || {
     while IFS= read -r l; do fail catalog "$l"; done <<< "$lint_out"
   }
