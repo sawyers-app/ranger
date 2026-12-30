@@ -52,8 +52,8 @@ moto_phone() {
   printf 'com.google.android.dialer\n' > "$P/dialer"
 }
 
-# ready: the starting state is saved and the replacement apps were checked (defaults step).
-ready() { snapshot; printf 'defaults\n' >> "$ST/steps"; }
+# ready: the starting state is saved, so the debloat step can run.
+ready() { snapshot; }
 
 samsung_phone() {
   moto_phone
@@ -332,126 +332,7 @@ samsung_policy() {
   [[ "$output" == *"Fix:"* ]]
 }
 
-# --- replacements set as defaults -----------------------------------------------
-
-@test "defaults: stock keyboard still active -> says what to do; HeliBoard + browser -> ok" {
-  moto_phone
-  snapshot
-  run android --step defaults < /dev/null
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"HeliBoard"* ]]
-  printf '%s\n' helium314.keyboard me.zhanghai.android.files org.mozilla.fennec_fdroid >> "$P/packages"
-  sed -i 's|^secure default_input_method=.*|secure default_input_method=helium314.keyboard/.latin.LatinIME|' "$P/settings"
-  printf 'org.mozilla.fennec_fdroid\n' > "$P/browser"
-  run -0 android --step defaults < /dev/null
-  grep -qx defaults "$ST/steps"
-}
-
-# repl_phone <what>...: the phone already has a replacement for each thing named (keyboard,
-# browser, files), installed by the user (not a system app), before the starting state is saved.
-repl_phone() {
-  moto_phone
-  local w
-  for w in "$@"; do
-    case "$w" in
-      keyboard) printf 'helium314.keyboard\n' >> "$P/packages"
-        sed -i 's|^secure default_input_method=.*|secure default_input_method=helium314.keyboard/.latin.LatinIME|' "$P/settings" ;;
-      browser) printf 'org.mozilla.fennec_fdroid\n' >> "$P/packages"; printf 'org.mozilla.fennec_fdroid\n' > "$P/browser" ;;
-      files) printf 'me.zhanghai.android.files\n' >> "$P/packages" ;;
-    esac
-  done
-}
-
-@test "defaults: a browser and keyboard the user installed before the starting state still pass" {
-  repl_phone keyboard browser files
-  snapshot
-  grep -qx org.mozilla.fennec_fdroid "$ST/packages-before.txt"
-  run -0 android --step defaults < /dev/null
-  [[ "$output" == *"Browser: org.mozilla.fennec_fdroid"* ]]
-  [[ "$output" == *"Keyboard: helium314.keyboard"* ]]
-  grep -qx defaults "$ST/steps"
-}
-
-@test "defaults: a stock browser that was there at the start (not user-installed) still fails" {
-  repl_phone keyboard files
-  printf 'com.android.chrome\n' > "$P/browser"
-  snapshot
-  run -1 android --step defaults < <(printf '3\n')
-  [[ "$output" == *"Browser: no new default browser yet"* ]]
-  [[ "$output" == *"not set up yet"* ]]
-  run -1 grep -qx defaults "$ST/steps"
-}
-
-@test "defaults: a stock keyboard that was there at the start (not user-installed) still fails" {
-  repl_phone browser files
-  snapshot
-  run -1 android --step defaults < <(printf '3\n')
-  [[ "$output" == *"Keyboard: the phone still types with com.google.android.inputmethod.latin"* ]]
-  run -1 grep -qx defaults "$ST/steps"
-}
-
-@test "defaults: an unreadable user-installed list gives no credit for apps from before the starting state" {
-  repl_phone keyboard browser files
-  snapshot
-  export ADB_STUB_FAIL_CMD='pm list packages -3*'
-  run -1 android --step defaults < <(printf '3\n')
-  [[ "$output" == *"Browser: no new default browser yet"* ]]
-  [[ "$output" == *"Keyboard: the phone still types with"* ]]
-}
-
-@test "defaults: skip keyboard -> defaults-skipped lists it, step done, rc 0" {
-  repl_phone browser files
-  snapshot
-  run -0 android --step defaults < <(printf '2\n')
-  [ "$(cat "$ST/defaults-skipped")" = keyboard ]
-  [[ "$output" == *"original keyboard will be kept switched on"* ]]
-  grep -qx defaults "$ST/steps"
-}
-
-@test "defaults: skip browser -> defaults-skipped lists it, step done, rc 0" {
-  repl_phone keyboard files
-  snapshot
-  run -0 android --step defaults < <(printf '2\n')
-  [ "$(cat "$ST/defaults-skipped")" = browser ]
-  [[ "$output" == *"original browser will be kept switched on"* ]]
-  grep -qx defaults "$ST/steps"
-}
-
-@test "defaults: skip files -> defaults-skipped lists it, step done, rc 0" {
-  repl_phone keyboard browser
-  snapshot
-  run -0 android --step defaults < <(printf '2\n')
-  [ "$(cat "$ST/defaults-skipped")" = files ]
-  [[ "$output" == *"original files app will be kept switched on"* ]]
-  grep -qx defaults "$ST/steps"
-}
-
-@test "defaults: skip with several missing lists each, one per line" {
-  moto_phone
-  snapshot
-  run -0 android --step defaults < <(printf '2\n')
-  [ "$(cat "$ST/defaults-skipped")" = $'keyboard\nbrowser\nfiles' ]
-}
-
-@test "defaults: stop -> rc 1 with the old message, nothing saved" {
-  moto_phone
-  snapshot
-  run -1 android --step defaults < <(printf '3\n')
-  [[ "$output" == *"switching off the original apps would leave you without them"* ]]
-  [ ! -e "$ST/defaults-skipped" ]
-  run -1 grep -qx defaults "$ST/steps"
-}
-
-@test "defaults: a clean re-check removes defaults-skipped" {
-  repl_phone browser files
-  snapshot
-  run -0 android --step defaults < <(printf '2\n')
-  [ -f "$ST/defaults-skipped" ]
-  printf 'helium314.keyboard\n' >> "$P/packages"
-  sed -i 's|^secure default_input_method=.*|secure default_input_method=helium314.keyboard/.latin.LatinIME|' "$P/settings"
-  run -0 android --step defaults < /dev/null
-  [ ! -e "$ST/defaults-skipped" ]
-}
+# --- the phone's own browser, files app and keyboard ------------------------------
 
 # gstock: stock Google browsers and file manager that the debloat would normally switch off.
 gstock() {
@@ -461,59 +342,31 @@ gstock() {
   printf '%s\n' com.google.android.stock.browser com.google.android.other.browser > "$P/browsers"
 }
 
-@test "debloat: without a skip the stock browsers and files app are switched off" {
+@test "debloat: the stock browsers and files apps go without a question, replacements or not; the keyboard in use stays" {
   moto_phone; gstock
   ready
+  # Left by an older version whose step 8 could be skipped: no longer counts.
+  printf 'keyboard\nbrowser\nfiles\n' > "$ST/defaults-skipped"
   run -0 android --step debloat --dry-run
+  [[ "$output" == *"own browser and file manager go too"* ]]
+  [[ "$output" != *"skipped it"* ]]
   inplan com.google.android.stock.browser
   inplan com.google.android.other.browser
   inplan com.google.android.apps.nbu.files
-  [[ "$output" != *"you skipped it"* ]]
-}
-
-@test "debloat: browser skipped -> the default browser and every app that opens web links stay" {
-  moto_phone; gstock
-  ready
-  printf 'browser\n' > "$ST/defaults-skipped"
-  run -0 android --step debloat --dry-run
-  local out="$output"
-  run -1 inplan com.google.android.stock.browser
-  run -1 inplan com.google.android.other.browser
-  inplan com.google.android.apps.nbu.files
-  [[ "$out" == *"Kept because you skipped it in step 8: browser (com.google.android.stock.browser)"* ]]
-}
-
-@test "debloat: files skipped -> the stock file managers stay" {
-  moto_phone; gstock
-  ready
-  printf 'files\n' > "$ST/defaults-skipped"
-  run -0 android --step debloat --dry-run
-  local out="$output"
-  run -1 inplan com.google.android.apps.nbu.files
-  run -1 inplan com.sec.android.app.myfiles
-  inplan com.google.android.stock.browser
-  [[ "$out" == *"Kept because you skipped it in step 8: files"* ]]
-}
-
-@test "debloat: keyboard skipped -> the current keyboard stays (already protected)" {
-  moto_phone; gstock
-  ready
-  printf 'keyboard\n' > "$ST/defaults-skipped"
-  run -0 android --step debloat --dry-run
-  local out="$output"
   run -1 inplan com.google.android.inputmethod.latin
-  [[ "$out" == *"Kept because you skipped it in step 8: keyboard (com.google.android.inputmethod.latin)"* ]]
 }
 
-@test "debloat: browser skipped and the browser query unreadable -> rc 1, no plan" {
-  moto_phone; gstock
-  ready
-  printf 'browser\n' > "$ST/defaults-skipped"
-  export ADB_STUB_FAIL_CMD='*VIEW*'
-  run -1 android --step debloat --dry-run
-  [[ "$output" == *"which browser"* ]]
-  [ ! -e "$ST/plan.tsv" ]
-  run -1 grep -q 'pm disable-user' "$STUB_LOG"
+@test "the old replacement step is gone: 11 steps, and progress saved by an older version still counts" {
+  run -0 android --help
+  [[ "$output" != *"defaults"* ]]
+  run -1 grep -q 'of 12' "$REPO_ROOT/cmd/android.sh"
+  [ "$(grep -o 'Step [0-9]* of 11' "$REPO_ROOT/cmd/android.sh" | sort -u | grep -c .)" -eq 11 ]
+  moto_phone
+  mkdir -p "$ST"
+  printf '%s\n' dpc snapshot obtainium defaults > "$ST/steps"
+  printf 'com.motorola.bloat.rec\n' > "$ST/packages-before.txt"
+  run android < <(printf 'n\n')
+  [[ "$output" == *"carrying on at: debloat"* ]]
 }
 
 # --- debloat ----------------------------------------------------------------------
@@ -797,7 +650,7 @@ gstock() {
 @test "guided run resumes at the first unfinished step for a phone with progress" {
   moto_phone
   mkdir -p "$ST"
-  printf '%s\n' dpc snapshot obtainium defaults debloat atak copy > "$ST/steps"
+  printf '%s\n' dpc snapshot obtainium debloat atak copy > "$ST/steps"
   printf 'com.motorola.bloat.rec\n' > "$ST/packages-before.txt"
   run -0 android < <(printf 'n\n')
   [[ "$output" == *"finish"* || "$output" == *"Finish"* ]]
@@ -973,15 +826,6 @@ atak_apk() {
   run -0 android --step debloat --dry-run
   run -1 inplan com.gboard.second
   run -1 inplan com.other.home
-}
-
-@test "I1: --step debloat needs the defaults step first (a dry run is still allowed)" {
-  moto_phone
-  snapshot
-  run -1 android --step debloat < <(printf 'y\n')
-  [[ "$output" == *"--step defaults"* ]]
-  run -1 grep -q 'pm disable-user' "$STUB_LOG"
-  run -0 android --step debloat --dry-run
 }
 
 @test "I2: the phone drops mid-batch -> what was removed is recorded, restore brings it back, step not done" {
@@ -1534,26 +1378,6 @@ local_plugin() {
   [[ "$output" == *"debloat detects the phone itself"* ]]
 }
 
-@test "final M6: the keyboard and browser fixes use Samsung's menus on a Samsung" {
-  samsung_phone
-  snapshot
-  # HeliBoard is there but cannot be switched on from here: the phone's own menus are shown.
-  printf 'helium314.keyboard\n' >> "$P/packages"
-  printf '%s\n' 'helium314.keyboard/helium314.keyboard.latin.LatinIME' > "$P/allimes"
-  export ADB_STUB_FAIL_CMD='ime set*'
-  run android --step defaults --model samsung-a16-5g < /dev/null
-  [[ "$output" == *"General management > Keyboard list and default"* ]]
-  [[ "$output" == *"Choose default apps"* ]]
-  printf 'ro.product.manufacturer=samsung\n' >> "$P/props"
-  run android --step defaults < /dev/null
-  [[ "$output" == *"General management > Keyboard list and default"* ]]
-  moto_phone
-  printf 'helium314.keyboard\n' >> "$P/packages"
-  run android --step defaults < /dev/null
-  [[ "$output" == *"System > Keyboard"* ]]
-  [[ "$output" != *"General management"* ]]
-}
-
 @test "final M7: the QR step keeps the steps on screen, says to maximise first, and repeats the next steps under the code" {
   run -0 android --step qr < /dev/null
   [[ "$output" != *$'\033[2J'* ]]
@@ -1699,17 +1523,6 @@ pad_phone() {
   [ "$(wc -c < "$P/packages")" -gt 131072 ]
 }
 
-@test "big phone: installed apps are found in a package list over 128 KB (defaults)" {
-  moto_phone
-  snapshot
-  printf '%s\n' helium314.keyboard me.zhanghai.android.files org.mozilla.fennec_fdroid >> "$P/packages"
-  sed -i 's|^secure default_input_method=.*|secure default_input_method=helium314.keyboard/.latin.LatinIME|' "$P/settings"
-  printf 'org.mozilla.fennec_fdroid\n' > "$P/browser"
-  pad_phone zz.pad.filler.app
-  run -0 android --step defaults < /dev/null
-  grep -qx defaults "$ST/steps"
-}
-
 @test "big phone: system modules, the Google plan and the Play services note over 128 KB" {
   moto_phone
   printf 'com.google.android.foo.mod\n' >> "$P/packages"
@@ -1739,17 +1552,6 @@ pad_phone() {
 # write fails with EFBIG). A here-string over the pipe size then cannot get its temp file.
 # (An unwritable TMPDIR alone does not do it: bash falls back to /tmp.)
 no_bigfiles() { bash -c 'trap "" XFSZ; ulimit -f 100; exec "$@"' no_bigfiles "$@"; }
-
-@test "big phone, no room for temp files: installed apps are still found (defaults)" {
-  moto_phone
-  snapshot
-  printf '%s\n' helium314.keyboard me.zhanghai.android.files org.mozilla.fennec_fdroid >> "$P/packages"
-  sed -i 's|^secure default_input_method=.*|secure default_input_method=helium314.keyboard/.latin.LatinIME|' "$P/settings"
-  printf 'org.mozilla.fennec_fdroid\n' > "$P/browser"
-  pad_phone zz.pad.filler.app
-  run -0 no_bigfiles "$REPO_ROOT/bin/dispatch" android --step defaults < /dev/null
-  grep -qx defaults "$ST/steps"
-}
 
 @test "big phone, no room for temp files: restore by name finds the app in the list" {
   moto_phone
@@ -1965,41 +1767,49 @@ heli_phone() {
     'helium314.keyboard/helium314.keyboard.latin.LatinIME' > "$P/allimes"
 }
 
-@test "heliboard: installed and not the default -> ime enable and set use the id from ime list, step passes" {
+@test "heliboard: the debloat step switches it on first (id from ime list), so Gboard can go" {
   heli_phone
-  run -0 android --step defaults < /dev/null
+  run -0 android --step debloat < <(printf 'y\n')
   [[ "$output" == *"HeliBoard switched on and set as the keyboard"* ]]
   grep -qx 'adb -s STUB0001 shell ime list -a -s' "$STUB_LOG"
   grep -qx 'adb -s STUB0001 shell ime enable helium314.keyboard/helium314.keyboard.latin.LatinIME' "$STUB_LOG"
   grep -qx 'adb -s STUB0001 shell ime set helium314.keyboard/helium314.keyboard.latin.LatinIME' "$STUB_LOG"
-  grep -qx 'secure default_input_method=helium314.keyboard/helium314.keyboard.latin.LatinIME' "$P/settings"
-  grep -qx defaults "$ST/steps"
+  inplan com.google.android.inputmethod.latin
+  run -1 inplan helium314.keyboard
 }
 
-@test "heliboard: ime set failing -> the manual instructions are shown" {
+@test "heliboard: a dry run does not touch the keyboard" {
+  heli_phone
+  run -0 android --step debloat --dry-run
+  run -1 grep -q 'shell ime \(enable\|set\)' "$STUB_LOG"
+}
+
+@test "heliboard: ime set failing -> the manual steps for that brand, and the keyboard in use stays" {
   heli_phone
   export ADB_STUB_FAIL_CMD='ime set*'
-  run -1 android --step defaults < <(printf '3\n')
-  [[ "$output" == *"could not be switched on from this computer"* ]]
-  [[ "$output" == *"turn HeliBoard on"* ]]
-  run -1 grep -qx defaults "$ST/steps"
+  run -0 android --step debloat < <(printf 'n\n')
+  [[ "$output" == *"could not be switched on from this computer"*"System > Keyboard"* ]]
+  run -1 inplan com.google.android.inputmethod.latin
+  printf 'ro.product.manufacturer=samsung\n' >> "$P/props"
+  run -0 android --step debloat < <(printf 'n\n')
+  [[ "$output" == *"General management > Keyboard list and default"* ]]
 }
 
-@test "heliboard: not installed -> no ime commands, and the user is only told to install it" {
+@test "heliboard: not installed, or already the keyboard -> no ime changes" {
   moto_phone
   snapshot
-  run -1 android --step defaults < <(printf '3\n')
-  [[ "$output" == *"Install HeliBoard with Obtainium"* ]]
-  [[ "$output" != *"Settings > System > Keyboard"* ]]
+  run -0 android --step debloat < <(printf 'n\n')
+  heli_phone
+  sed -i 's|^secure default_input_method=.*|secure default_input_method=helium314.keyboard/helium314.keyboard.latin.LatinIME|' "$P/settings"
+  run -0 android --step debloat < <(printf 'n\n')
   run -1 grep -q 'shell ime \(enable\|set\)' "$STUB_LOG"
-  run -1 grep -q 'ime list -a' "$STUB_LOG"
 }
 
-@test "heliboard: already the default -> no ime commands" {
-  repl_phone keyboard browser files
-  snapshot
-  run -0 android --step defaults < /dev/null
-  run -1 grep -q 'shell ime \(enable\|set\)' "$STUB_LOG"
+@test "big phone: HeliBoard is found in a package list over 128 KB" {
+  heli_phone
+  pad_phone zz.pad.filler.app
+  run -0 android --step debloat < <(printf 'n\n')
+  [[ "$output" == *"HeliBoard switched on"* ]]
 }
 
 @test "fennec only: no user-facing text names Privacy Browser" {

@@ -14,8 +14,8 @@
 # shellcheck source=lib/android.sh
 source "$XX_REPO_DIR/lib/android.sh"
 
-AND_STEPS="prep reset qr usb dpc snapshot obtainium defaults debloat atak copy finish"
-AND_PHONE_STEPS="dpc snapshot obtainium defaults debloat atak copy finish"
+AND_STEPS="prep reset qr usb dpc snapshot obtainium debloat atak copy finish"
+AND_PHONE_STEPS="dpc snapshot obtainium debloat atak copy finish"
 
 _android_usage() {
   cat <<U
@@ -148,7 +148,7 @@ _android_pick_model() {
 # --- Steps before the phone is connected -------------------------------------------------
 
 _step_prep() {
-  ui_header "Step 1 of 12: Get ready"
+  ui_header "Step 1 of 11: Get ready"
   local missing=""
   command -v adb >/dev/null 2>&1 || missing+="adb "
   pkg_installed android-sdk-platform-tools-common || missing+="android-sdk-platform-tools-common "
@@ -169,7 +169,7 @@ _step_prep() {
 }
 
 _step_reset() {
-  ui_header "Step 2 of 12: Factory reset (or start a new phone)"
+  ui_header "Step 2 of 11: Factory reset (or start a new phone)"
   _android_pick_model
   ui_note "A brand-new phone at its Welcome screen needs no reset: power it off, take the SIM out, and go to the next step."
   ui_note "A reset ERASES EVERYTHING on the phone. Back up photos and files first."
@@ -217,7 +217,7 @@ _android_reset_samsung() {
 }
 
 _step_qr() {
-  ui_header "Step 3 of 12: Skip carrier activation with Google's Test DPC"
+  ui_header "Step 3 of 11: Skip carrier activation with Google's Test DPC"
   ui_note "On the phone's first Welcome screen (SIM out):"
   printf '%s\n' \
     "  1. Tap the same blank spot on the Welcome screen 6 times. A QR code scanner opens." \
@@ -247,7 +247,7 @@ _step_qr() {
 }
 
 _step_usb() {
-  ui_header "Step 4 of 12: Turn on USB debugging"
+  ui_header "Step 4 of 11: Turn on USB debugging"
   _android_pick_model
   if [ "$(_android_brand)" = samsung ]; then
     printf '%s\n' \
@@ -314,7 +314,7 @@ _android_owner_wait() {
 }
 
 _step_dpc() {
-  ui_header "Step 5 of 12: Remove Test DPC"
+  ui_header "Step 5 of 11: Remove Test DPC"
   local out st=0
   and_has_pkg "$AND_TESTDPC_PKG" || st=$?
   if [ "$st" -eq 2 ]; then
@@ -361,7 +361,7 @@ _step_dpc() {
 }
 
 _step_snapshot() {
-  ui_header "Step 6 of 12: Save the starting state"
+  ui_header "Step 6 of 11: Save the starting state"
   local tmp id old
   id="$(and_setting secure android_id)" || id=""
   [[ "$id" =~ ^[0-9a-fA-F]+$ ]] || id=""
@@ -465,7 +465,7 @@ _android_open_aurora() {
 }
 
 _step_obtainium() {
-  ui_header "Step 7 of 12: Obtainium and your app list"
+  ui_header "Step 7 of 11: Obtainium and your app list"
   local abi apk rc=0 presets="${AND_PRESETS:-$AND_FILES/obtainium-presets.json}"
   abi="$(and_getprop ro.product.cpu.abi)" || abi=""
   if [ -n "$abi" ] && [ "$abi" != arm64-v8a ]; then
@@ -498,7 +498,7 @@ _step_obtainium() {
     }
     ui_ok "Copied your app list to the phone: Download/obtainium-presets.json"
     if ! jq -e '[.apps[]?.id] | any(. == "helium314.keyboard" or . == "org.fossify.keyboard" or . == "org.futo.inputmethod.latin" or . == "rkr.simplekeyboard.inputmethod")' "$presets" >/dev/null 2>&1; then
-      ui_note "Your app list has no keyboard app. In Obtainium, Add app: https://github.com/Helium314/HeliBoard (HeliBoard), before the next step."
+      ui_note "Your app list has no keyboard app. In Obtainium, Add app: https://github.com/Helium314/HeliBoard (HeliBoard), if you want it. The phone's own keyboard stays on."
     fi
     printf '%s\n' \
       "On the phone:" \
@@ -512,7 +512,7 @@ _step_obtainium() {
     ui_note "Without a list, add HeliBoard, Material Files and Fennec in Obtainium by hand (Add app)."
   fi
   _android_recommended
-  ui_note "Before the next step, install and set up: HeliBoard (keyboard), Material Files (files), and Fennec (browser)."
+  ui_note "The next step switches off the phone's own browser and file manager. Install the ones you want first, such as Fennec (browser) and Material Files (files). HeliBoard (keyboard), if installed, is switched on for you."
   and_mark_done obtainium
 }
 
@@ -535,90 +535,13 @@ _android_set_heliboard() {
   ui_ok "Keyboard: HeliBoard switched on and set as the keyboard."
 }
 
-_step_defaults() {
-  ui_header "Step 8 of 12: Replacement keyboard, files and browser"
-  local ime browser before="$AND_DIR/packages-before.txt" bad
-  local kbd="Settings > System > Keyboard > On-screen keyboard: turn HeliBoard on, make it the default"
-  local web="Settings > Apps > Default apps > Browser app: pick it"
-  [ -s "$before" ] || { and_fail "The starting state has not been saved yet." "Run: ${XX_PREFIX} android --step snapshot"; return 1; }
-  if [ "$(_android_phone_brand)" = samsung ]; then
-    kbd="Settings > General management > Keyboard list and default: turn HeliBoard on and pick it as the default keyboard"
-    web="Settings > Apps > Choose default apps > Browser app: pick it"
-  fi
-  local third missing pick kbd_auto
-  while :; do
-    missing=()
-    kbd_auto=0
-    _android_set_heliboard || kbd_auto=$?   # 0 nothing to do or done; 1 could not switch it
-    ime="$(and_ime_pkg)" || ime=""; browser="$(and_browser_pkg)" || browser=""
-    # Apps the user installed themselves count too, even if they were there before step 5.
-    # An unreadable list gives no such credit (fail closed).
-    third="$(and_pkgs -3)" || third=""
-    if [ -z "$ime" ] || { grep -qxF -- "$ime" "$before" && ! has_line "$ime" "$third"; }; then
-      if [ "$kbd_auto" -ne 0 ]; then
-        ui_fail "Keyboard: HeliBoard could not be switched on from this computer. On the phone: $kbd. Then type a few words to test."
-      else
-        ui_fail "Keyboard: the phone still types with ${ime:-its original keyboard}. Install HeliBoard with Obtainium. This step then switches it on for you."
-      fi
-      missing+=(keyboard)
-    else
-      ui_ok "Keyboard: $ime"
-    fi
-    if [ -z "$browser" ] || { grep -qxF -- "$browser" "$before" && ! has_line "$browser" "$third"; }; then
-      ui_fail "Browser: no new default browser yet. Install Fennec, then $web. Open a web page to test."
-      missing+=(browser)
-    else
-      ui_ok "Browser: $browser"
-    fi
-    if and_has_pkg me.zhanghai.android.files; then  # 1 or 2 (unreadable): ask again
-      ui_ok "Files: Material Files"
-    else
-      ui_fail "Files: install Material Files with Obtainium and open a folder in it to test."
-      missing+=(files)
-    fi
-    if [ "${#missing[@]}" -eq 0 ]; then
-      rm -f "$AND_DIR/defaults-skipped" || { log_error "Could not remove $AND_DIR/defaults-skipped."; return 1; }
-      ui_ok "Your replacements are in place. The originals can now be switched off safely."
-      and_mark_done defaults
-      return 0
-    fi
-    pick="$(ui_choose "Something is still missing. What now?" \
-      "Check again (after fixing it on the phone)" \
-      "Skip what is missing and keep the phone's original" \
-      "Stop here")" || pick=""
-    case "$pick" in
-      Check\ again*) ;;
-      Skip*)
-        write_atomic "$AND_DIR/defaults-skipped" printf '%s\n' "${missing[@]}" || { and_fail "Could not save your choice in $AND_DIR. Check free disk space." "Run: ${XX_PREFIX} android --step defaults"; return 1; }
-        for bad in "${missing[@]}"; do
-          case "$bad" in
-            keyboard) ui_note "Skipped the keyboard: the phone's original keyboard will be kept switched on." ;;
-            browser) ui_note "Skipped the browser: the phone's original browser will be kept switched on." ;;
-            files) ui_note "Skipped the files app: the phone's original files app will be kept switched on." ;;
-          esac
-        done
-        and_mark_done defaults
-        return 0 ;;
-      *)
-        and_fail "The replacement apps are not set up yet, so switching off the original apps would leave you without them." \
-          "Set them up as shown above, then run: ${XX_PREFIX} android --step defaults"
-        return 1 ;;
-    esac
-  done
-}
-
 _step_debloat() {
-  ui_header "Step 9 of 12: Switch off the bloat"
+  ui_header "Step 8 of 11: Switch off the bloat"
   local model="" name prov setup users n reason pkg last="" st=0 untested=0
   [ -s "$AND_DIR/packages-before.txt" ] || {
     and_fail "The starting state has not been saved yet, so there would be no record to undo from." "Run: ${XX_PREFIX} android --step snapshot"
     return 1
   }
-  if [ "${AND_DRY_RUN:-0}" != 1 ] && ! and_step_done defaults; then
-    and_fail "The replacement keyboard, browser and files app have not been checked yet; switching off the originals first could leave the phone with no keyboard or browser." \
-      "Run: ${XX_PREFIX} android --step defaults   then: ${XX_PREFIX} android --step debloat   (--dry-run shows the list at any time)"
-    return 1
-  fi
   # Tested models add their own lists; any other phone gets the generic profile (UAD-NG
   # Recommended + Advanced and everything Google), with the same protections.
   local mrc=0 sdk
@@ -665,6 +588,13 @@ _step_debloat() {
     1) and_fail "Test DPC (or another app) still manages this phone." "Run: ${XX_PREFIX} android --step dpc"; return 1 ;;
     *) and_fail "Could not confirm that nothing manages this phone, so nothing was switched off." "Unlock the phone, keep it plugged in, then run: ${XX_PREFIX} android --step dpc"; return 1 ;;
   esac
+  # HeliBoard first (a dry run changes nothing). If it cannot be switched on, the keyboard in
+  # use stays: the plan never touches the default keyboard or any enabled one but Gboard.
+  if [ "${AND_DRY_RUN:-0}" != 1 ] && ! _android_set_heliboard; then
+    local kbd="Settings > System > Keyboard > On-screen keyboard: turn HeliBoard on, make it the default"
+    [ "$(_android_phone_brand)" != samsung ] || kbd="Settings > General management > Keyboard list and default: turn HeliBoard on and pick it as the default keyboard"
+    ui_note "HeliBoard could not be switched on from this computer. On the phone: $kbd. The keyboard in use now stays on."
+  fi
   ui_note "Getting UAD-NG's package list (pinned to commit ${AND_UAD_COMMIT:0:12})…"
   and_build_plan "$model" || return 1
   n="$(grep -c . "$AND_DIR/plan.tsv" || [ $? -eq 1 ])"
@@ -673,13 +603,13 @@ _step_debloat() {
     and_mark_done debloat
     return 0
   fi
+  ui_note "The phone's own browser and file manager go too. If you have no others yet, install them with Obtainium (such as Fennec and Material Files)."
   printf '\nThese %s apps will be DISABLED (switched off, not uninstalled: they stay on the phone and --restore turns them back on):\n' "$n"
   while IFS=$'\t' read -r pkg reason _; do
     if [ "$reason" != "$last" ]; then printf '  %s:\n' "$reason"; last="$reason"; fi
     printf '    %s\n' "$pkg"
   done < "$AND_DIR/plan.tsv"
   printf 'Kept on purpose (needed to keep the phone working, emergency calling, your keyboards, home screen, phone and text apps, wallpaper pickers, and apps you added): %s\n' "${AND_PLAN_KEPT:-0}"
-  [ -z "${AND_SKIP_KEPT:-}" ] || printf 'Kept because you skipped it in step 8: %s\n' "$AND_SKIP_KEPT"
   [ "${AND_PLAN_OFF:-0}" -eq 0 ] || printf 'Already switched off on the phone (left as they are): %s\n' "$AND_PLAN_OFF"
   if awk -F'\t' '$1 == "com.google.android.gms" { f = 1 } END { exit !f }' "$AND_DIR/plan.tsv"; then
     ui_note "Disabling Google Play services: no Google account, no Play Store, no push notifications for apps that rely on Google; 911 still connects but won't send your GPS location (Emergency Location Service). Aurora Store, F-Droid and ATAK keep working."
@@ -872,7 +802,7 @@ _android_plugins() {
 
 # rc 3: the ATAK APK is missing (the guided run carries on; --step atak fails).
 _step_atak() {
-  ui_header "Step 10 of 12: ATAK, plugins, maps and KML layers"
+  ui_header "Step 9 of 11: ATAK, plugins, maps and KML layers"
   local apk f rc=0 dest n
   local overlays=/sdcard/atak/overlays maps=/sdcard/atak/imagery/mobile/mapsources other=/sdcard/Download/rngr-atak
   local forms=/sdcard/atak/tools/reports/templates
@@ -972,7 +902,7 @@ _android_import_keys() {
 }
 
 _step_copy() {
-  ui_header "Step 11 of 12: Copy your station info to the phone"
+  ui_header "Step 10 of 11: Copy your station info to the phone"
   local -a opts=() keys=()
   local picks card pw="" rc=0 k cancelled=0
   local o_card="Station card (callsign / grid / Winlink address)" o_bm="Bookmarks"
@@ -1034,7 +964,7 @@ _step_copy() {
 }
 
 _step_finish() {
-  ui_header "Step 12 of 12: Finish"
+  ui_header "Step 11 of 11: Finish"
   printf '%s\n' \
     "  [ ] Set a screen-lock PIN (Settings > Security). Write recovery details down somewhere safe." \
     "  [ ] Download offline maps in CoMaps while you still have internet." \
