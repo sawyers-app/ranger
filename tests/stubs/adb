@@ -33,6 +33,9 @@
 #        `pm uninstall -k` / `pm disable-user` took effect, before printing its answer.
 #      ADB_STUB_GO_OFFLINE=1: with BATCH_DIE_AFTER, every later `adb shell` fails too.
 #      ADB_STUB_DPC_STUCK=1: clear-device-owner leaves the policy file as it is.
+#      ADB_STUB_DPC_LATE=n: with that, from the (n+1)th list-owners on the policy file is $P/policy.later.
+#      ADB_STUB_OWNERS_EMPTY=1: list-owners prints nothing (not "no owners") when there is none,
+#      as Samsung's Android 16 does.
 #      ADB_STUB_INSTALL_FAIL=1: adb install prints a failure and exits 1.
 #      ADB_STUB_USERS: text for `pm list users` (default: one user 0).
 #      ADB_STUB_FAIL_AFTER_DISABLE=<glob>: like ADB_STUB_FAIL_CMD, but only once a
@@ -178,9 +181,10 @@ one() {  # one shell command, as a word list
     "dumpsys device_policy")
       if [ -f "$P/policy" ]; then cat "$P/policy"; else printf 'Current Device Policy Manager state:\n\n'; fi ;;
     "cmd device_policy list-owners")
-      if [ -f "$P/policy" ] && grep -q 'Device Owner' "$P/policy"; then
+      if [ -n "${ADB_STUB_DPC_LATE:-}" ] && [ "$(grep -c 'list-owners' "$STUB_LOG")" -gt "$ADB_STUB_DPC_LATE" ]; then cp "$P/policy.later" "$P/policy"; fi
+      if [ -f "$P/policy" ] && grep -q 'Device Owner:' "$P/policy"; then
         printf '1 owner:\nUser  0: admin=ComponentInfo{com.afwsamples.testdpc/com.afwsamples.testdpc.DeviceAdminReceiver},DeviceOwner\n'
-      else echo "no owners"; fi ;;
+      elif [ "${ADB_STUB_OWNERS_EMPTY:-}" != 1 ]; then echo "no owners"; fi ;;
     "dumpsys activity service com.afwsamples.testdpc/.DeviceAdminService clear-device-owner")
       [ "${ADB_STUB_DPC_STUCK:-}" = 1 ] || printf 'Current Device Policy Manager state:\n  Enabled Device Admins (User 0, provisioningState: 3):\n\n' > "$P/policy" ;;
     "mkdir -p "*|"appops set "*|"am get-current-user") [ "$a" != "am get-current-user" ] || echo 0 ;;

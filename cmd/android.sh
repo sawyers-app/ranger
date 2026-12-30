@@ -285,15 +285,32 @@ _android_owner_left() {
 
 # _android_owner_state: 0 the phone positively reports no device or profile owner (and no
 # enabled Test DPC admin), 1 an owner or Test DPC admin is still there, 2 it could not be
-# read. Only a positive "no owners" answer counts as clean.
+# read. Clean needs a positive answer: "no owners", or (Samsung, seen on Android 16) an empty
+# list-owners reply without an error, together with a full status report that lists the
+# enabled admins and no owner. Both replies go to the log.
 _android_owner_state() {
   local owners policy
-  owners="$(and_sh "cmd device_policy list-owners")" || return 2
-  policy="$(and_sh "dumpsys device_policy")" || return 2
+  owners="$(and_sh "cmd device_policy list-owners")" || { _log_write INFO "list-owners failed: ${owners:-(empty)}"; return 2; }
+  _log_write INFO "list-owners said: ${owners:-(empty)}"
+  policy="$(and_sh "dumpsys device_policy")" || { _log_write INFO "dumpsys device_policy failed: $(tail -n 3 <<< "$policy")"; return 2; }
+  _log_write INFO "dumpsys device_policy, $(wc -l <<< "$policy") lines, about owners and admins:"$'\n'"$(awk '/[Oo]wner|Enabled Device Admins|DUMP TIMEOUT/ { n = 3 } n > 0 { print; n-- }' <<< "$policy" | sed -n 1,60p)"
   _android_owner_left "$policy" && return 1
   if grep -qix 'no owners' <<< "$owners"; then return 0; fi
   if grep -Eqi 'DeviceOwner|ProfileOwner|owner:' <<< "$owners"; then return 1; fi
+  if [ -z "${owners//[[:space:]]/}" ] && [[ "$policy" != *"DUMP TIMEOUT"* ]] \
+    && grep -Eq '^[[:space:]]*Enabled Device Admins \(User 0' <<< "$policy"; then return 0; fi
   return 2
+}
+
+# _android_owner_wait: _android_owner_state, asked again for up to 20 seconds while the
+# answer is not "none": the phone needs a moment after Test DPC gives up control.
+_android_owner_wait() {
+  local st end=$((SECONDS + ${XX_AND_OWNER_WAIT:-20}))
+  while :; do
+    st=0; _android_owner_state || st=$?
+    if [ "$st" -eq 0 ] || [ "$SECONDS" -ge "$end" ]; then return "$st"; fi
+    sleep "${XX_AND_OWNER_POLL:-2}"
+  done
 }
 
 _step_dpc() {
@@ -317,14 +334,19 @@ _step_dpc() {
   fi
   and_sh "dumpsys activity service $AND_TESTDPC_PKG/.DeviceAdminService clear-device-owner" >/dev/null \
     || log_info "clear-device-owner returned an error; checking the result."
-  st=0; _android_owner_state || st=$?
+  ui_note "Waiting for the phone to confirm that Test DPC let go (up to 20 seconds)."
+  st=0; _android_owner_wait || st=$?
   if [ "$st" -eq 2 ]; then
-    and_fail "Could not read the phone's device management status, so Test DPC was NOT uninstalled." "Unlock the phone, then run: ${XX_PREFIX} android --step dpc"
+    and_fail "Could not read the phone's device management status, so Test DPC was NOT uninstalled." "Unlock the phone, then run: ${XX_PREFIX} android --step dpc   If it repeats, report it with the newest file in $XX_STATE_DIR/logs/ (it holds the phone's replies)."
     return 1
   fi
   if [ "$st" -eq 1 ]; then
-    and_fail "Test DPC still manages this phone, so it was NOT uninstalled." \
-      "Unlock the phone and run '${XX_PREFIX} android --step dpc' again. If it still fails, stop here: factory reset the phone (${XX_PREFIX} android --step reset) and start over."
+    and_fail "Test DPC still manages this phone, so it was NOT uninstalled." "Release it on the phone, then run this step again:"
+    printf '%s\n' "  1. Unlock the phone and open the Test DPC app." \
+      "  2. Tap 'Remove this device owner', then OK." \
+      "  3. Wait for 'This app is no longer a device owner.'" \
+      "  4. Run: ${XX_PREFIX} android --step dpc" \
+      "Only if that does not work either: factory reset the phone (${XX_PREFIX} android --step reset) and start over." >&2
     return 1
   fi
   ui_ok "Test DPC no longer manages the phone."

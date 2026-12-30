@@ -206,11 +206,62 @@ snapshot() { run -0 android --step snapshot; }
   moto_phone
   printf 'com.afwsamples.testdpc\n' >> "$P/packages"
   printf 'Device Owner:\n  admin=ComponentInfo{com.afwsamples.testdpc/com.afwsamples.testdpc.DeviceAdminReceiver}\n' > "$P/policy"
-  export ADB_STUB_DPC_STUCK=1
+  export ADB_STUB_DPC_STUCK=1 XX_AND_OWNER_WAIT=0
   run -1 android --step dpc
-  [[ "$output" == *"Fix:"* ]]
+  [[ "$output" == *"Fix:"*"Remove this device owner"*"Only if that does not work either: factory reset"* ]]
   run -1 grep -q 'pm uninstall com.afwsamples.testdpc' "$STUB_LOG"
   grep -qx com.afwsamples.testdpc "$P/packages"
+}
+
+# What a Samsung SM-S166V on Android 16 printed once Test DPC had let go.
+samsung_policy() {
+  printf '%s\n' "Current Device Policy Manager state:" "" \
+    "  Enabled Device Admins (User 0, provisioningState: 0):" \
+    "    com.samsung.android.kgclient/.agent.KGDeviceAdminReceiver:" "      uid=10087" "      testOnlyAdmin=false" "" \
+    "        mSupportsTransferOwnership: false" "        mHeadlessDeviceOwnerMode: 0" "    mPasswordOwner=-1" \
+    "  Device Owner Type: -1" "  Has PO:" "" "    0: com.afwsamples.testdpc"
+}
+
+@test "dpc: Samsung's empty owner list with a full status report counts as released" {
+  moto_phone
+  printf 'com.afwsamples.testdpc\n' >> "$P/packages"
+  samsung_policy > "$P/policy"
+  export ADB_STUB_OWNERS_EMPTY=1 ADB_STUB_DPC_STUCK=1 XX_AND_OWNER_WAIT=0
+  run -0 android --step dpc
+  run -1 grep -qx com.afwsamples.testdpc "$P/packages"
+  grep -qx dpc "$ST/steps"
+  cat "$XDG_STATE_HOME"/rngr/logs/[0-9]*.log | grep -q 'list-owners said: (empty)'
+  cat "$XDG_STATE_HOME"/rngr/logs/[0-9]*.log | grep -q 'Enabled Device Admins (User 0'
+}
+
+@test "dpc: an empty owner list without a full status report still stops" {
+  local text
+  moto_phone
+  printf 'com.afwsamples.testdpc\n' >> "$P/packages"
+  export ADB_STUB_OWNERS_EMPTY=1 ADB_STUB_DPC_STUCK=1 XX_AND_OWNER_WAIT=0
+  for text in "" "$(samsung_policy; echo "*** SERVICE 'device_policy' DUMP TIMEOUT (10000ms) EXPIRED ***")"; do
+    printf '%s\n' "$text" > "$P/policy"
+    run -1 android --step dpc
+    [[ "$output" == *"Could not read"* ]]
+  done
+  # An owner, a profile owner or a Test DPC admin in the report is never "none".
+  for text in "  Profile Owner (User 0): " "    com.afwsamples.testdpc/.DeviceAdminReceiver:"; do
+    samsung_policy | awk -v t="$text" '{ print } /Enabled Device Admins/ { print t }' > "$P/policy"
+    run -1 android --step dpc
+    [[ "$output" == *"still manages this phone"* ]]
+  done
+  run -1 grep -q 'pm uninstall com.afwsamples.testdpc' "$STUB_LOG"
+}
+
+@test "dpc: the phone lets go a moment later -> asked again, then uninstalled" {
+  moto_phone
+  printf 'com.afwsamples.testdpc\n' >> "$P/packages"
+  printf 'Device Owner:\n  admin=ComponentInfo{com.afwsamples.testdpc/com.afwsamples.testdpc.DeviceAdminReceiver}\n' > "$P/policy"
+  export ADB_STUB_OWNERS_EMPTY=1 ADB_STUB_DPC_STUCK=1 ADB_STUB_DPC_LATE=2 XX_AND_OWNER_POLL=0.05
+  samsung_policy > "$P/policy.later"
+  run -0 android --step dpc
+  [ "$(grep -c 'list-owners' "$STUB_LOG")" -ge 3 ]
+  run -1 grep -qx com.afwsamples.testdpc "$P/packages"
 }
 
 @test "dpc: Test DPC already gone -> ok without touching anything" {
@@ -975,7 +1026,7 @@ atak_apk() {
 @test "I5: device owner status unreadable -> dpc and debloat both refuse" {
   moto_phone
   printf 'com.afwsamples.testdpc\n' >> "$P/packages"
-  export ADB_STUB_FAIL_CMD='*device_policy*'
+  export ADB_STUB_FAIL_CMD='*device_policy*' XX_AND_OWNER_WAIT=0
   run -1 android --step dpc
   run -1 grep -q 'pm uninstall com.afwsamples.testdpc' "$STUB_LOG"
   unset ADB_STUB_FAIL_CMD
