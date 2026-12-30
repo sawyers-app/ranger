@@ -832,13 +832,62 @@ _android_get_atak() {
   fi
 }
 
+# _android_pick_layers <name> <layer file>...: set _AND_PICK to the layers the user wants.
+# When every one is named after a US state (ID_x.kmz) it asks which states; else all or none.
+_android_pick_layers() {
+  local name="$1" f c w ans bad st=" "
+  local -a words=()
+  shift
+  _AND_PICK=()
+  for f in "$@"; do
+    c="${f##*/}"
+    if [[ ! "$c" =~ ^[A-Z][A-Z]_ ]]; then st=""; break; fi
+    [[ "$st" == *" ${c:0:2} "* ]] || st+="${c:0:2} "
+  done
+  if [ -z "$st" ]; then
+    if ui_confirm "Load the $# map layers from $name into ATAK?" --default-yes; then _AND_PICK=("$@"); fi
+    return 0
+  fi
+  ui_note "$name has $# map layers, by state:$st"
+  while :; do
+    ans="$(ui_input "Which states do you want in ATAK? (such as ID MT WA, or all; Enter for none)")" || ans=""
+    ans="${ans^^}"; ans="${ans//,/ }"
+    [ -n "${ans//[[:space:]]/}" ] || return 0
+    if [[ "$ans" =~ ^[[:space:]]*ALL[[:space:]]*$ ]]; then _AND_PICK=("$@"); return 0; fi
+    bad=""
+    read -ra words <<< "$ans"
+    for w in "${words[@]}"; do
+      if [[ ! "$w" =~ ^[A-Z][A-Z]$ ]] || [[ "$st" != *" $w "* ]]; then bad+="$w "; fi
+    done
+    if [ -n "$bad" ]; then ui_note "Not in $name: ${bad% }. Use the two-letter codes above."; continue; fi
+    for f in "$@"; do
+      c="${f##*/}"
+      [[ " ${words[*]} " != *" ${c:0:2} "* ]] || _AND_PICK+=("$f")
+    done
+    return 0
+  done
+}
+
+# _android_camera_layers <folder on the phone>: offer the license plate camera layers that
+# come with Ranger (config/android/layers, credit in its CREDITS.md). rc 1 when one did not copy.
+_android_camera_layers() {
+  local dir="${XX_ANDROID_LAYERS_DIR:-$(and_conf_dir)/layers}" f rc=0
+  local -a layers=()
+  for f in "$dir"/*.kmz; do [ ! -f "$f" ] || layers+=("$f"); done
+  [ "${#layers[@]}" -gt 0 ] || return 0
+  ui_note "Ranger comes with maps of Flock license plate cameras. Credit: Joshua Michael, CC BY 4.0. They are a snapshot and can be out of date."
+  _android_pick_layers "The license plate camera set" "${layers[@]}"
+  for f in "${_AND_PICK[@]}"; do _android_push "$f" "$1" || rc=1; done
+  return "$rc"
+}
+
 # _android_kml_zip <zip> <folder on the phone>: unpack a zip of KML/KMZ layers and copy them
 # to where ATAK loads them by itself. When every layer is named after a US state (ID_x.kmz)
 # it asks which states; else whether to load them all.
 # rc 0 done; 1 a layer did not copy; 2 left alone (no layers in it, unreadable, or declined).
 _android_kml_zip() {
-  local zip="$1" dest="$2" name="${1##*/}" tmp f ans="" c st rc=0
-  local -a layers=() pick=()
+  local zip="$1" dest="$2" name="${1##*/}" tmp f rc=0
+  local -a layers=()
   command -v unzip >/dev/null 2>&1 || return 2
   tmp="$(mktemp -d "$XX_CACHE_DIR/kml.XXXXXX")" || { log_error "Could not make a temporary folder. Free some disk space."; return 2; }
   # -j drops the folders inside the zip, so nothing can land outside the temporary folder.
@@ -848,38 +897,9 @@ _android_kml_zip() {
     case "${f,,}" in *.kml|*.kmz) layers+=("$f") ;; esac
   done
   if [ "${#layers[@]}" -eq 0 ]; then rm -rf "$tmp"; return 2; fi
-  st=" "
-  for f in "${layers[@]}"; do
-    c="${f##*/}"
-    if [[ ! "$c" =~ ^[A-Z][A-Z]_ ]]; then st=""; break; fi
-    [[ "$st" == *" ${c:0:2} "* ]] || st+="${c:0:2} "
-  done
-  if [ -n "$st" ]; then
-    ui_note "$name has ${#layers[@]} map layers, by state:$st"
-    while :; do
-      ans="$(ui_input "Which states do you want in ATAK? (such as ID MT WA, or all; Enter for none)")" || ans=""
-      ans="${ans^^}"; ans="${ans//,/ }"
-      pick=()
-      [ -n "${ans//[[:space:]]/}" ] || break
-      if [[ "$ans" =~ ^[[:space:]]*ALL[[:space:]]*$ ]]; then pick=("${layers[@]}"); break; fi
-      local bad="" w
-      local -a words=()
-      read -ra words <<< "$ans"
-      for w in "${words[@]}"; do
-        if [[ ! "$w" =~ ^[A-Z][A-Z]$ ]] || [[ "$st" != *" $w "* ]]; then bad+="$w "; fi
-      done
-      if [ -n "$bad" ]; then ui_note "Not in $name: ${bad% }. Use the two-letter codes above."; continue; fi
-      for f in "${layers[@]}"; do
-        c="${f##*/}"
-        [[ " ${words[*]} " != *" ${c:0:2} "* ]] || pick+=("$f")
-      done
-      break
-    done
-  elif ui_confirm "Load the ${#layers[@]} map layers from $name into ATAK?" --default-yes; then
-    pick=("${layers[@]}")
-  fi
-  if [ "${#pick[@]}" -eq 0 ]; then rm -rf "$tmp"; return 2; fi
-  for f in "${pick[@]}"; do _android_push "$f" "$dest" || rc=1; done
+  _android_pick_layers "$name" "${layers[@]}"
+  if [ "${#_AND_PICK[@]}" -eq 0 ]; then rm -rf "$tmp"; return 2; fi
+  for f in "${_AND_PICK[@]}"; do _android_push "$f" "$dest" || rc=1; done
   rm -rf "$tmp"
   return "$rc"
 }
@@ -940,13 +960,13 @@ _android_find_kml() {
       if ui_confirm "Use the $n map layer file(s) in $d?" --default-yes; then _AND_KML_DIR="$d"; return 0; fi
     done
   done
-  ui_note "No map layers (KML) were copied. Ranger looks in $AND_FILES/KML, on USB sticks and in Downloads. To add some, put them in a folder named KML on a USB stick, plug it in, and run: ${XX_PREFIX} android --step atak"
+  ui_note "No KML files of your own were found. Ranger looks in $AND_FILES/KML, on USB sticks and in Downloads. To add some, put them in a folder named KML on a USB stick, plug it in, and run: ${XX_PREFIX} android --step atak"
 }
 
 # _android_kml_count <folder>: print how many files are in it; rc 1 when there are none.
 _android_kml_count() {
   local f n=0
-  for f in "$1"/*; do [ ! -f "$f" ] || n=$((n + 1)); done
+  for f in "$1"/*; do if [ -f "$f" ] && [ ! -L "$f" ]; then n=$((n + 1)); fi; done
   printf '%s\n' "$n"
   [ "$n" -gt 0 ]
 }
@@ -1001,9 +1021,12 @@ _step_atak() {
     return 1
   }
   n=0
+  _android_camera_layers "$overlays" || rc=1
   _android_find_kml
   for f in "$_AND_KML_DIR"/*; do
     [ -f "$f" ] || continue
+    # The folder can come from anyone's USB stick: a link in it could point at a private file.
+    if [ -L "$f" ]; then ui_note "Skipped ${f##*/}: it is a link to another file, not a map layer."; continue; fi
     case "$(printf '%s' "${f##*/}" | tr '[:upper:]' '[:lower:]')" in
       *.kml|*.kmz) dest="$overlays" ;;
       *.zip)

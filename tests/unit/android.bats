@@ -23,6 +23,8 @@ setup() {
   # An empty plugin list unless a test writes one (the real list would download seven APKs).
   export XX_ANDROID_PLUGINS="$BATS_TEST_TMPDIR/plugins.tsv"
   : > "$XX_ANDROID_PLUGINS"
+  # No camera layers unless a test asks for them (the step would ask which states).
+  export XX_ANDROID_LAYERS_DIR="$BATS_TEST_TMPDIR/no-layers"
   # UAD-NG is on this computer unless a test removes it (prep offers to install it).
   mkdir -p "$HOME/.local/bin"
   : > "$HOME/.local/bin/uad-ng"
@@ -676,7 +678,7 @@ kml_zip() {
   rm -rf "$FILES/KML"; : > "$P/pushed"
   export XX_ANDROID_KML_ROOTS="$BATS_TEST_TMPDIR/media:$BATS_TEST_TMPDIR/dl"
   run -0 android --step atak --files "$FILES" < /dev/null
-  [[ "$output" == *"No map layers (KML) were copied"* ]]
+  [[ "$output" == *"No KML files of your own were found"* ]]
   mkdir -p "$BATS_TEST_TMPDIR/media/MY STICK/KML"
   printf 'x' > "$BATS_TEST_TMPDIR/media/MY STICK/KML/Trails.kml"
   run -0 android --step atak --files "$FILES" < <(printf 'n\n')
@@ -684,6 +686,41 @@ kml_zip() {
   run -0 android --step atak --files "$FILES" < <(printf 'y\n')
   [[ "$output" == *"MY STICK/KML"* ]]
   grep -qx '/sdcard/atak/overlays/Trails.kml' "$P/pushed"
+}
+
+@test "atak: the camera layers that come with Ranger are offered by state, with their credit" {
+  atak_on_phone 5.6.0.18
+  unset XX_ANDROID_LAYERS_DIR
+  run -0 android --step atak --files "$FILES" < <(printf 'id wa\n')
+  [[ "$output" == *"Credit: Joshua Michael, CC BY 4.0"* ]]
+  [ "$(cat "$P/pushed")" = "$(printf '/sdcard/atak/overlays/%s\n' ID_Flock_ALPR.kmz WA_Flock_ALPR_1.kmz WA_Flock_ALPR_2.kmz)" ]
+  : > "$P/pushed"
+  run -0 android --step atak --files "$FILES" < /dev/null
+  [ ! -s "$P/pushed" ]
+}
+
+@test "atak: every shipped camera layer is named by state, and the credit is there" {
+  local d="$REPO_ROOT/config/android/layers" f n=0
+  for f in "$d"/*; do
+    [ "${f##*/}" != CREDITS.md ] || continue
+    [[ "${f##*/}" =~ ^[A-Z][A-Z]_Flock_ALPR(_[0-9]+)?\.kmz$ ]]
+    n=$((n + 1))
+  done
+  [ "$n" -eq 112 ]
+  grep -q 'Joshua Michael' "$d/CREDITS.md"
+  grep -q 'creativecommons.org/licenses/by/4.0' "$d/CREDITS.md"
+}
+
+@test "atak: a link in the KML folder is never followed to the phone" {
+  atak_on_phone 5.6.0.18
+  mkdir -p "$FILES/KML"
+  printf 'private\n' > "$BATS_TEST_TMPDIR/secret"
+  ln -s "$BATS_TEST_TMPDIR/secret" "$FILES/KML/Trails.kml"
+  printf 'x' > "$FILES/KML/Real.kml"
+  run -0 android --step atak --files "$FILES" < /dev/null
+  [[ "$output" == *"Skipped Trails.kml"* ]]
+  grep -qx '/sdcard/atak/overlays/Real.kml' "$P/pushed"
+  run -1 grep -q 'Trails.kml' "$P/pushed"
 }
 
 @test "atak: at the end ATAK is opened on the phone, with the taps that are left" {
