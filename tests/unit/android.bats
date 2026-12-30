@@ -25,6 +25,8 @@ setup() {
   : > "$XX_ANDROID_PLUGINS"
   # No camera layers unless a test asks for them (the step would ask which states).
   export XX_ANDROID_LAYERS_DIR="$BATS_TEST_TMPDIR/no-layers"
+  # No background maps unless a test asks for them (they are a download).
+  export XX_ANDROID_MAPS_URL="" XX_ANDROID_KML_WAIT=0
   # UAD-NG is on this computer unless a test removes it (prep offers to install it).
   mkdir -p "$HOME/.local/bin"
   : > "$HOME/.local/bin/uad-ng"
@@ -618,7 +620,7 @@ kml_zip() {
   kml_zip kml-states.zip
   run -0 android --step atak --files "$FILES" < <(printf 'mt, zz\nmt, id\n')
   [[ "$output" == *"4 map layers, by state: ID MT WA"* ]]
-  [[ "$output" == *"Not in Layers.zip: ZZ"* ]]
+  [[ "$output" == *"Not in the list: ZZ"* ]]
   [ "$(grep -c '^/sdcard/atak/overlays/' "$P/pushed")" -eq 3 ]
   grep -qx '/sdcard/atak/overlays/ID_Test.kmz' "$P/pushed"
   grep -qx '/sdcard/atak/overlays/MT_Test_2.kmz' "$P/pushed"
@@ -721,6 +723,63 @@ kml_zip() {
   [[ "$output" == *"Skipped Trails.kml"* ]]
   grep -qx '/sdcard/atak/overlays/Real.kml' "$P/pushed"
   run -1 grep -q 'Trails.kml' "$P/pushed"
+}
+
+# maps_web <file>: a pretend curl that hands out that file as the ATAK-Maps zip.
+maps_web() {
+  mkdir -p "$BATS_TEST_TMPDIR/webbin"
+  printf '#!/bin/bash\nwhile [ $# -gt 0 ]; do [ "$1" != -o ] || out="$2"; shift; done\ncp "%s" "$out"\n' "$1" > "$BATS_TEST_TMPDIR/webbin/curl"
+  chmod 755 "$BATS_TEST_TMPDIR/webbin/curl"
+  export PATH="$BATS_TEST_TMPDIR/webbin:$PATH" XX_ANDROID_MAPS_URL=https://example.test/atak-maps.zip
+}
+
+@test "atak: background maps go to the map folder, overlays to grg, UK maps that need a key are left out" {
+  atak_on_phone 5.6.0.18
+  maps_web "$REPO_ROOT/tests/fixtures/atak-maps.zip"
+  XX_ANDROID_MAPS_SHA256="$(sha256sum "$REPO_ROOT/tests/fixtures/atak-maps.zip" | cut -d' ' -f1)"; export XX_ANDROID_MAPS_SHA256
+  run -0 android --step atak --files "$FILES" < /dev/null
+  [ "$(cat "$P/pushed")" = "$(printf '%s\n' /sdcard/atak/imagery/mobile/mapsources/usgs_topo.xml /sdcard/atak/grg/grg_usgs_hydro.xml)" ]
+  [[ "$output" == *"Copied 2 background maps"* ]]
+}
+
+@test "atak: a changed ATAK-Maps file is refused, and the rest of the step goes on" {
+  atak_on_phone 5.6.0.18
+  maps_web "$REPO_ROOT/tests/fixtures/atak-maps.zip"
+  run -0 android --step atak --files "$FILES" < /dev/null
+  [[ "$output" == *"could not be downloaded and checked"*"ATAK is opening"* ]]
+  [ ! -s "$P/pushed" ]
+}
+
+# roundabout_browser: a pretend browser that saves the state's KML in Downloads.
+roundabout_browser() {
+  mkdir -p "$HOME/Downloads" "$BATS_TEST_TMPDIR/xbin"
+  cat > "$BATS_TEST_TMPDIR/xbin/xdg-open" <<'X'
+#!/bin/bash
+printf '%s\n' "$1" >> "$HOME/opened"
+st="${1#*&State=}"; st="${st%%&*}"
+[ "$st" != WY ] || exit 0
+printf '<kml><address>Town, %s (United States)</address>https://roundabouts.kittelson.com/x</kml>' "${st:-CO}" > "$HOME/Downloads/Roundabouts$RANDOM.kml"
+X
+  chmod 755 "$BATS_TEST_TMPDIR/xbin/xdg-open"
+  export PATH="$BATS_TEST_TMPDIR/xbin:$PATH" XX_ANDROID_KML_WAIT=3
+}
+
+@test "atak: roundabouts are downloaded by the user's browser, one state at a time, and copied" {
+  atak_on_phone 5.6.0.18; roundabout_browser
+  run -0 android --step atak --files "$FILES" < <(printf 'id mt wy\n\n')
+  [ "$(wc -l < "$HOME/opened")" -eq 3 ]
+  [ "$(cat "$P/pushed")" = "$(printf '/sdcard/atak/overlays/Roundabouts (%s).kml\n' ID MT)" ]
+  grep -q ', MT (United States)' "$P/fs/sdcard/atak/overlays/Roundabouts (MT).kml"
+  [[ "$output" == *"No WY roundabouts file was found"* ]]
+}
+
+@test "atak: 'all' roundabouts is one download; Enter opens nothing" {
+  atak_on_phone 5.6.0.18; roundabout_browser
+  run -0 android --step atak --files "$FILES" < <(printf '\n')
+  [ ! -e "$HOME/opened" ]
+  run -0 android --step atak --files "$FILES" < <(printf 'all\n')
+  [ "$(wc -l < "$HOME/opened")" -eq 1 ]
+  grep -qx '/sdcard/atak/overlays/Roundabouts (USA).kml' "$P/pushed"
 }
 
 @test "atak: at the end ATAK is opened on the phone, with the taps that are left" {

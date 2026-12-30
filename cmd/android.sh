@@ -832,11 +832,31 @@ _android_get_atak() {
   fi
 }
 
+# _android_ask_states <question> <" ID MT ... ">: ask for two-letter state codes out of that
+# list. Sets _AND_STATES to "ID MT", "all", or nothing (Enter or end of input).
+_android_ask_states() {
+  local ans w bad
+  local -a words=()
+  while :; do
+    _AND_STATES=""
+    ans="$(ui_input "$1 (such as ID MT WA, or all; Enter for none)")" || ans=""
+    ans="${ans^^}"; ans="${ans//,/ }"
+    read -ra words <<< "$ans"
+    [ "${#words[@]}" -gt 0 ] || return 0
+    if [ "${words[*]}" = ALL ]; then _AND_STATES=all; return 0; fi
+    bad=""
+    for w in "${words[@]}"; do
+      if [[ ! "$w" =~ ^[A-Z][A-Z]$ ]] || [[ "$2" != *" $w "* ]]; then bad+="$w "; fi
+    done
+    if [ -z "$bad" ]; then _AND_STATES="${words[*]}"; return 0; fi
+    ui_note "Not in the list: ${bad% }. Use two-letter state codes."
+  done
+}
+
 # _android_pick_layers <name> <layer file>...: set _AND_PICK to the layers the user wants.
 # When every one is named after a US state (ID_x.kmz) it asks which states; else all or none.
 _android_pick_layers() {
-  local name="$1" f c w ans bad st=" "
-  local -a words=()
+  local name="$1" f c st=" "
   shift
   _AND_PICK=()
   for f in "$@"; do
@@ -849,22 +869,11 @@ _android_pick_layers() {
     return 0
   fi
   ui_note "$name has $# map layers, by state:$st"
-  while :; do
-    ans="$(ui_input "Which states do you want in ATAK? (such as ID MT WA, or all; Enter for none)")" || ans=""
-    ans="${ans^^}"; ans="${ans//,/ }"
-    [ -n "${ans//[[:space:]]/}" ] || return 0
-    if [[ "$ans" =~ ^[[:space:]]*ALL[[:space:]]*$ ]]; then _AND_PICK=("$@"); return 0; fi
-    bad=""
-    read -ra words <<< "$ans"
-    for w in "${words[@]}"; do
-      if [[ ! "$w" =~ ^[A-Z][A-Z]$ ]] || [[ "$st" != *" $w "* ]]; then bad+="$w "; fi
-    done
-    if [ -n "$bad" ]; then ui_note "Not in $name: ${bad% }. Use the two-letter codes above."; continue; fi
-    for f in "$@"; do
-      c="${f##*/}"
-      [[ " ${words[*]} " != *" ${c:0:2} "* ]] || _AND_PICK+=("$f")
-    done
-    return 0
+  _android_ask_states "Which states do you want in ATAK?" "$st"
+  if [ "$_AND_STATES" = all ]; then _AND_PICK=("$@"); return 0; fi
+  for f in "$@"; do
+    c="${f##*/}"
+    [[ " $_AND_STATES " != *" ${c:0:2} "* ]] || _AND_PICK+=("$f")
   done
 }
 
@@ -900,6 +909,90 @@ _android_kml_zip() {
   _android_pick_layers "$name" "${layers[@]}"
   if [ "${#_AND_PICK[@]}" -eq 0 ]; then rm -rf "$tmp"; return 2; fi
   for f in "${_AND_PICK[@]}"; do _android_push "$f" "$dest" || rc=1; done
+  rm -rf "$tmp"
+  return "$rc"
+}
+
+# _android_base_maps <base map folder> <overlay folder>: put joshuafuller/ATAK-Maps (MIT;
+# pinned release zip) on the phone: small files that tell ATAK where to stream maps from.
+# Overlays go in atak/grg: in the base map folder they would replace the map. The UK
+# Ordnance Survey maps need the user's own key, so they are left out. rc 1 when one did not
+# copy; a failed download is only a note.
+_android_base_maps() {
+  local zip tmp f dest ok=0 bad=0
+  [ -n "$AND_MAPS_URL" ] || return 0
+  if ! command -v unzip >/dev/null 2>&1; then ui_note "The background maps need the program unzip: sudo apt install unzip"; return 0; fi
+  zip="$(dl_fetch "$AND_MAPS_URL" "$AND_MAPS_SHA256" "atak-maps-$AND_MAPS_VER.zip")" || {
+    ui_note "The background maps (ATAK-Maps) could not be downloaded and checked, so they were skipped. To try again: ${XX_PREFIX} android --step atak"
+    return 0
+  }
+  tmp="$(mktemp -d "$XX_CACHE_DIR/maps.XXXXXX")" || { log_error "Could not make a temporary folder. Free some disk space."; return 1; }
+  run_logged unzip -q -o "$zip" -d "$tmp" || log_info "unzip had a problem with $zip; using what it unpacked."
+  while IFS= read -r f; do
+    case "$f" in
+      */base/uk-os/*) continue ;;
+      */overlays/*) dest="$2" ;;
+      *) dest="$1" ;;
+    esac
+    if adb -s "$AND_SERIAL" push "$f" "$dest/${f##*/}" < /dev/null >> "$XX_LOG_FILE" 2>&1; then ok=$((ok + 1)); else bad=$((bad + 1)); fi
+  done < <(find "$tmp" -type f -name '*.xml' | LC_ALL=C sort)
+  rm -rf "$tmp"
+  if [ "$bad" -ne 0 ] || [ "$ok" -eq 0 ]; then ui_fail "$bad background map(s) did not copy to the phone."; return 1; fi
+  ui_ok "Copied $ok background maps and overlays (ATAK-Maps by Joshua Fuller). They stream, so they need internet unless you save an area in ATAK first."
+}
+
+# _android_find_roundabouts <Downloads> <marker file> <state, or nothing for all>: print a
+# finished Kittelson KML newer than the marker; rc 1 when there is none.
+_android_find_roundabouts() {
+  local f
+  while IFS= read -r f; do
+    grep -q 'roundabouts\.kittelson\.com' "$f" || continue
+    grep -q '</kml>' "$f" || continue
+    [ -z "$3" ] || grep -q ", $3 (United States)" "$f" || continue
+    printf '%s\n' "$f"; return 0
+  done < <(find "$1" -maxdepth 1 -type f -name '*.kml' -newer "$2" 2>/dev/null)
+  return 1
+}
+
+# _android_roundabouts <folder on the phone>: roundabout layers from Kittelson's website. The
+# files carry no license to share them and the site asks automated tools to keep out, so
+# Ranger neither ships nor fetches them: it opens the download in the user's own browser and
+# copies the file from Downloads. rc 1 when one did not copy.
+_android_roundabouts() {
+  local us=" AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY "
+  local dl="" tmp st label url f left rc=0
+  local -a states=()
+  ui_note "Kittelson has maps of roundabouts. Your web browser downloads them from their website, then Ranger copies them to the phone."
+  _android_ask_states "Which states' roundabouts do you want?" "$us"
+  [ -n "$_AND_STATES" ] || return 0
+  if [ "$_AND_STATES" = all ]; then states=(""); else read -ra states <<< "$_AND_STATES"; fi
+  if command -v xdg-user-dir >/dev/null 2>&1; then dl="$(xdg-user-dir DOWNLOAD 2>/dev/null)" || dl=""; fi
+  if [ -z "$dl" ] || [ "$dl" = "$HOME" ]; then dl="$HOME/Downloads"; fi
+  tmp="$(mktemp -d "$XX_CACHE_DIR/roundabouts.XXXXXX")" || { log_error "Could not make a temporary folder. Free some disk space."; return 1; }
+  for st in "${states[@]}"; do
+    label="${st:-USA}"
+    url="https://roundabouts.kittelson.com/Roundabouts/Search?SearchString=&Approaches=&Driveways=&YearCompleted=&State=$st&Country=United+States&ICDMin=&ICDMax=&format=kml"
+    : > "$tmp/mark"
+    # In the background: xdg-open can stay until the browser is closed.
+    if command -v xdg-open >/dev/null 2>&1; then ( xdg-open "$url" < /dev/null >/dev/null 2>&1 & ); fi
+    ui_note "Downloading $label in your web browser. If it asks, save the file in $dl. If nothing opens, use this link: $url"
+    f=""; left="${XX_ANDROID_KML_WAIT:-60}"
+    while :; do
+      f="$(_android_find_roundabouts "$dl" "$tmp/mark" "$st")" && break
+      [ "$left" -gt 0 ] || break
+      left=$((left - 1)); sleep 1
+    done
+    if [ -z "$f" ]; then
+      _android_pause "The $label file is not in $dl yet. Press Enter once it is there, or to skip it."
+      f="$(_android_find_roundabouts "$dl" "$tmp/mark" "$st")" || f=""
+    fi
+    if [ -z "$f" ]; then ui_note "No $label roundabouts file was found in $dl, so it was skipped."; continue; fi
+    if cp -- "$f" "$tmp/Roundabouts ($label).kml"; then
+      _android_push "$tmp/Roundabouts ($label).kml" "$1" || rc=1
+    else
+      ui_fail "Could not read $f."; rc=1
+    fi
+  done
   rm -rf "$tmp"
   return "$rc"
 }
@@ -996,7 +1089,7 @@ _step_atak() {
   ui_header "Step 9 of 11: ATAK, plugins, maps and KML layers"
   local f rc=0 dest n no_atak=0
   local overlays=/sdcard/atak/overlays maps=/sdcard/atak/imagery/mobile/mapsources other=/sdcard/Download/rngr-atak
-  local forms=/sdcard/atak/tools/reports/templates
+  local forms=/sdcard/atak/tools/reports/templates grg=/sdcard/atak/grg
   local st=0
   and_has_pkg "$AND_ATAK_PKG" || st=$?
   if [ "$st" -eq 2 ]; then
@@ -1016,7 +1109,7 @@ _step_atak() {
   else
     ui_note "ATAK is not on the phone yet, so its plugins wait too. Any KML layers, maps and forms you have are copied now, ready for it."
   fi
-  and_sh "mkdir -p $overlays $maps $other $forms" >/dev/null || {
+  and_sh "mkdir -p $overlays $maps $other $forms $grg" >/dev/null || {
     and_fail "Could not create ATAK's folders on the phone." "Unlock the phone and run: ${XX_PREFIX} android --step atak"
     return 1
   }
@@ -1038,6 +1131,8 @@ _step_atak() {
     _android_push "$f" "$dest" || rc=1
     [ "$dest" != "$other" ] || n=$((n + 1))
   done
+  _android_roundabouts "$overlays" || rc=1
+  _android_base_maps "$maps" "$grg" || rc=1
   for f in "$AND_FILES/Map Sources"/*.xml; do
     [ -f "$f" ] || continue
     _android_push "$f" "$maps" || rc=1

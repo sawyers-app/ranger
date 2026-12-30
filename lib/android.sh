@@ -51,6 +51,10 @@ AND_ATAK_CERT=${XX_ANDROID_ATAK_CERT:-94cf4bac08acfd8a90ddfce88f5772215ae0639833
 AND_ATAK_URL=${XX_ANDROID_ATAK_URL:-https://atakmaps.com/atak/atak-release.apk}
 AND_ATAK_SHA256=${XX_ANDROID_ATAK_SHA256:-8c15ad7d5072486fbe22cefb403a7b1744026398444fa2401effef1ada90ddf4}
 AND_ATAK_VER=5.6.0.18
+# Background maps: the release zip of joshuafuller/ATAK-Maps (MIT), pinned (checked 2026-12-29).
+AND_MAPS_VER=2.3.2
+AND_MAPS_URL=${XX_ANDROID_MAPS_URL-https://github.com/joshuafuller/ATAK-Maps/releases/download/v2.3.2/atak-maps.zip}
+AND_MAPS_SHA256=${XX_ANDROID_MAPS_SHA256:-46814266223420f26c9b1b2b9e8cbbf064220369a5ca5d650e6f42c14a4cca53}
 # ATAK plugins: config/android/atak-plugins.tsv pins each one (release URL, sha256, package,
 # the ATAK version it is built for). Every one is signed with TAK's shared third-party key,
 # "CN=TAK Product Center ATAK Untrusted Plugin Release, O=TAK": certificate SHA-256 below.

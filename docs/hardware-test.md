@@ -566,6 +566,10 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
   with a live size, the signature check, ATAK and the seven plugins installed.
 - [ ] ATAK step with a zip of state layers in `KML`: pick two states. **Expect:** only those layers
   are copied and show in Overlay Manager. At the end ATAK opens by itself on the phone.
+- [ ] ATAK step, roundabouts: type two states. **Expect:** the browser downloads each file and the
+  step copies it without another tap. **Record:** the browser, and whether it asked where to save.
+- [ ] In ATAK's Maps list, USGS Topo and Google Hybrid draw; "+" overlays are in Overlay Manager
+  and draw on top of the map.
 - [ ] After the ATAK step, ATAK opens with all seven plugins loaded, without its plugin menu.
   **Record:** whether it asked "Load Plugins?", and any plugin that was missing.
 - [ ] ATAK-CIV 5.6.x starts, the UV-CORE plugin loads, KML files show, and
