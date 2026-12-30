@@ -103,6 +103,7 @@ demo_repo() {
 
 @test "a stock icon name is used as is and nothing is installed" {
   demo_repo
+  CAT_DATA["data2g|icon"]=network-wireless
   desktop_app_entry data2g "Data2G" "Modem" /bin/true
   grep -qx 'Icon=network-wireless' "$APPS_DIR/data2g.desktop"
   [ ! -d "$HI" ]
@@ -192,7 +193,15 @@ demo_repo() {
   [ ! -e "$HI/256x256/apps/rngr-qttermtcp.png" ]
 }
 
+@test "CommStat One, ADAMANT and Data2G each have their own icon" {
+  [ "$(cat_get commstat icon)" != "$(cat_get commstatone icon)" ]
+  [ "$(cat_get commstatone icon)" = commstatone-128.png ]
+  [ "$(cat_get adamant icon)" = adamant-256.png ]
+  [ "$(cat_get data2g icon)" = data2g-256.png ]
+}
+
 @test "a generic AppImage entry gets its stock icon" {
+  CAT_DATA["data2g|icon"]=network-wireless
   CAT_DATA["data2g|url"]="https://example.test/Demo-1.0.AppImage"
   patch_fixture data2g Demo-1.0.AppImage
   method_install data2g

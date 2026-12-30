@@ -27,6 +27,8 @@ setup() {
   export XX_ANDROID_LAYERS_DIR="$BATS_TEST_TMPDIR/no-layers"
   # No background maps unless a test asks for them (they are a download).
   export XX_ANDROID_MAPS_URL="" XX_ANDROID_KML_WAIT=0
+  # The guided setup does not start the ATAK download unless a test asks for it.
+  export XX_ANDROID_PREFETCH=0
   # UAD-NG is on this computer unless a test removes it (prep offers to install it).
   mkdir -p "$HOME/.local/bin"
   : > "$HOME/.local/bin/uad-ng"
@@ -791,6 +793,37 @@ X
   run -0 android --step atak --files "$FILES" < /dev/null
   [ ! -e "$P/am-started" ]
   [[ "$output" == *"Open ATAK on the phone."* ]]
+}
+
+@test "atak: a saved copy is used again without a question or a download" {
+  moto_phone; atak_web
+  run -0 android --step atak --files "$FILES" < <(printf 'y\n')
+  sed -i '/com.atakmap.app.civ/d' "$P/packages"
+  : > "$STUB_LOG"
+  run -0 android --step atak --files "$FILES" < /dev/null
+  [[ "$output" != *"Download ATAK-CIV now"* ]]
+  run -1 grep -q '^curl' "$STUB_LOG"
+  grep -q 'install -r' "$STUB_LOG"
+}
+
+@test "atak: the guided setup starts the download at once, not when it is saved, in the folder or on the phone" {
+  moto_phone; atak_web
+  source "$REPO_ROOT/lib/brand.sh"; source "$REPO_ROOT/lib/core.sh"; source "$REPO_ROOT/lib/ui.sh"
+  source "$REPO_ROOT/lib/download.sh"; xx_paths_init; log_init
+  source "$REPO_ROOT/cmd/android.sh"
+  AND_FILES="$FILES" AND_SERIAL="" XX_ANDROID_PREFETCH=1
+  dl_resume_start() { echo "start $3" >> "$BATS_TEST_TMPDIR/bg"; _DL_BG_PID=x; }
+  _android_run_step() { return 1; }
+  run _android_guided < <(printf '1\n')
+  [ "$(cat "$BATS_TEST_TMPDIR/bg")" = "start ATAK-CIV-5.6.0.18.apk" ]
+  [[ "$output" == *"in the background"* ]]
+  rm "$BATS_TEST_TMPDIR/bg"
+  and_has_pkg() { return 0; }
+  AND_SERIAL=STUB0001 _android_prefetch_atak
+  touch "$FILES/ATAK-CIV-mine.apk"; _android_prefetch_atak; rm "$FILES/ATAK-CIV-mine.apk"
+  mkdir -p "$XX_CACHE_DIR/downloads"; touch "$XX_CACHE_DIR/downloads/ATAK-CIV-5.6.0.18.apk"; _android_prefetch_atak
+  [ ! -e "$BATS_TEST_TMPDIR/bg" ]
+  trap - EXIT
 }
 
 @test "atak: your own APK in the folder is used, without a download" {

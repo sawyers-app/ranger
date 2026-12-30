@@ -1,7 +1,7 @@
 # Menu icons
 
-Menu icons for the apps whose menu entry this installer writes itself. They are
-images from AmRRON's setup scripts, used with AmRRON's permission:
+Menu icons for the apps whose menu entry this installer writes itself. Unless listed under
+"Files from the apps' own projects", they are images from AmRRON's setup scripts, used with AmRRON's permission:
 
 - Repository: https://gitlab.com/amrron/setup-scripts (folder `images/`)
 - Commit: `31c421c`
@@ -32,10 +32,18 @@ An icon theme needs a square PNG of a standard size, so four were converted
 
 | File | SHA-256 | Made from | How | Used for |
 |---|---|---|---|---|
-| `commstat-256.png` | `c4f27c0b27ffe986d2ba4d12b0d878a0b8f6488dfc01cd3e3f61b603a5096c06` | `commstat.jpg` (800x575) | PNG, scaled to 256 wide, padded to 256x256 | CommStat, CommStat One |
+| `commstat-256.png` | `c4f27c0b27ffe986d2ba4d12b0d878a0b8f6488dfc01cd3e3f61b603a5096c06` | `commstat.jpg` (800x575) | PNG, scaled to 256 wide, padded to 256x256 | CommStat |
 | `mercury-64.png` | `8c4a4145aba4d7e347b1cc5a8568c389e572a9245364804f64e864b6cc815881` | `mercury.jpeg` (60x60) | PNG, padded to 64x64 | Mercury Modem |
 | `yaaclogo-256.png` | `e7c16d8638600b6e8ea4241229aab2bedada6031fe998cd20f752211ce1608c2` | `yaaclogo.png` (256x128) | padded to 256x256 | YAAC |
 | `tnc_icon-128.png` | `021dacd7be2f2da3aa146402b283483d2e7dae031cf79cd5edf926dd2192bf13` | `tnc_icon.png` (175x175) | scaled to 128x128 | ARDOP screen (ardopcf) |
+
+## Files from the apps' own projects
+
+| File | SHA-256 | From | Licence | Used for |
+|---|---|---|---|---|
+| `data2g-256.png` | `bf80a5ded5702da309d58db894dcee9a2f9ed975531c3b40aec55518912c8f6a` | https://github.com/arodland/Data2G at `3cdd2fb`, `native/packaging/icons/data2g-256.png`, unchanged | Artistic-2.0 | Data2G |
+| `adamant-256.png` | `4268bbb0febe5ae5c11cc5d7e588e2db6c2a2aab69ccfe0a34119aab63754dc8` | https://github.com/adamant-im/adamant-im at `75206e0`, `build/linux/icon.png`, scaled to 256x256 | GPL-3.0 | ADAMANT Messenger |
+| `commstatone-128.png` | `d53aa40ae468bf40dbc09b64ac729c1f25a0bb5ae3adb1bfe35778336be6e1cf` | https://github.com/W5DMH/commstatone at `f068dbc`, `USA.ico`, its 128x128 picture as PNG | GPL-3.0 | CommStat One |
 
 Adding an icon: put the file here, add its row above (with `sha256sum`), and name it
 in the app's `icon` field. `tests/unit/icons.bats` checks every row and every field.

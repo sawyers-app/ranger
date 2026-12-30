@@ -213,3 +213,79 @@ setup() {
   # Only the live line's title (no terminal: printed once, lib/ui.sh ui_progress).
   [ "$stderr" = "… Downloading nulls.bin" ]
 }
+
+# --- dl_resume: big files carry on where they stopped --------------------------------
+
+# resume_web: a curl that serves $BATS_TEST_TMPDIR/big from where the partial file ends.
+# CUT=<bytes>: every call stops after that many bytes, as a dropped connection does (18).
+resume_web() {
+  mkdir -p "$BATS_TEST_TMPDIR/rbin"
+  printf '0123456789abcdefghij' > "$BATS_TEST_TMPDIR/big"
+  BIG_SHA="$(sha256sum "$BATS_TEST_TMPDIR/big" | cut -d' ' -f1)"
+  cat > "$BATS_TEST_TMPDIR/rbin/curl" <<'X'
+#!/bin/bash
+while [ $# -gt 0 ]; do [ "$1" != -o ] || out="$2"; shift; done
+big="$BATS_TEST_TMPDIR/big"; at=0
+[ ! -f "$out" ] || at="$(wc -c < "$out")"
+echo "from $at" >> "$BATS_TEST_TMPDIR/calls"
+[ "$at" -lt "$(wc -c < "$big")" ] || exit 22
+sleep "${SLOW:-0}"
+tail -c "+$((at + 1))" "$big" | head -c "${CUT:-1000}" >> "$out"
+[ "$(wc -c < "$out")" -ge "$(wc -c < "$big")" ] || exit 18
+X
+  chmod 755 "$BATS_TEST_TMPDIR/rbin/curl"
+  export BATS_TEST_TMPDIR PATH="$BATS_TEST_TMPDIR/rbin:$PATH" XX_DL_RETRY_WAIT=0
+}
+
+@test "dl_resume: a dropped connection carries on from the bytes that arrived" {
+  resume_web
+  CUT=8 run --separate-stderr dl_resume https://example.test/big "$BIG_SHA" big
+  assert_success
+  [ "$output" = "$DL/big" ]
+  cmp "$DL/big" "$BATS_TEST_TMPDIR/big"
+  [ "$(tr '\n' ' ' < "$BATS_TEST_TMPDIR/calls")" = "from 0 from 8 from 16 " ]
+  [ ! -e "$DL/big.partial" ]
+  # saved: the next call downloads nothing
+  run --separate-stderr dl_resume https://example.test/big "$BIG_SHA" big
+  assert_success
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/calls")" -eq 3 ]
+}
+
+@test "dl_resume: after giving up, the part is kept for the next run" {
+  resume_web
+  CUT=2 run --separate-stderr dl_resume https://example.test/big "$BIG_SHA" big
+  [ "$status" -eq 10 ]
+  [ "$(wc -c < "$DL/big.partial")" -eq 10 ]
+  run --separate-stderr dl_resume https://example.test/big "$BIG_SHA" big
+  assert_success
+  tail -n 1 "$BATS_TEST_TMPDIR/calls" | grep -qx 'from 10'
+}
+
+@test "dl_resume: a part of another file is dropped and it starts over; a replaced file is refused" {
+  resume_web
+  mkdir -p "$DL"; printf 'WRONG' > "$DL/big.partial"
+  run --separate-stderr dl_resume https://example.test/big "$BIG_SHA" big
+  assert_success
+  cmp "$DL/big" "$BATS_TEST_TMPDIR/big"
+  printf 'another build' > "$BATS_TEST_TMPDIR/big"; rm "$DL/big"
+  run --separate-stderr dl_resume https://example.test/big "$BIG_SHA" big
+  [ "$status" -eq 12 ]
+  [ ! -e "$DL/big" ]
+  [ ! -e "$DL/big.partial" ]
+}
+
+@test "dl_resume: one started in the background is waited for, not downloaded twice; stop ends it" {
+  resume_web
+  SLOW=2 dl_resume_start https://example.test/big "$BIG_SHA" big
+  sleep 0.5
+  run --separate-stderr dl_resume https://example.test/big "$BIG_SHA" big
+  assert_success
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/calls")" -eq 1 ]
+  rm "$DL/big"
+  SLOW=30 dl_resume_start https://example.test/big "$BIG_SHA" big
+  local pid="$_DL_BG_PID"
+  sleep 0.5
+  dl_resume_stop
+  run -1 kill -0 "$pid"
+  flock -w 3 "$DL/big.lock" true
+}

@@ -51,6 +51,25 @@ _dl_progress_state() {
   awk -v n="$n" 'BEGIN { if (n < 1024) s = sprintf("%d B", n); else if (n < 1048576) s = sprintf("%.0f kB", n / 1024); else if (n < 1073741824) s = sprintf("%.1f MB", n / 1048576); else s = sprintf("%.2f GB", n / 1073741824); printf "\t%s so far\n", s }'
 }
 
+# _dl_curl_error <name> <curl code>: say what went wrong; returns dl_fetch's code for it.
+_dl_curl_error() {
+  local name="$1" rc="$2"
+  case "$rc" in
+    6|7|18|28|35|52|56)
+      log_error "Could not download $name because of a network problem (curl code $rc). Check your internet connection and run the installer again."
+      return 10 ;;
+    23)
+      log_error "Could not save $name to disk (curl code 23). The disk may be full; free some space and run the installer again."
+      return 13 ;;
+    22)
+      log_error "The server refused or could not find $name (an HTTP error). Try again later; if it keeps failing the link may have moved."
+      return 11 ;;
+    *)
+      log_error "The download of $name failed (curl exit code $rc). Try again later; if it keeps failing, report this code."
+      return 11 ;;
+  esac
+}
+
 dl_fetch() {
   local url="${1:-}" want="${2:-}" name="${3:-}"
   local dir file part side rc=0 got recorded
@@ -115,20 +134,8 @@ dl_fetch() {
   [ "$rc" -ne 130 ] || { rm -f "$part"; return 130; }
   if [ "$rc" -ne 0 ]; then
     rm -f "$part"
-    case "$rc" in
-      6|7|18|28|35|52|56)
-        log_error "Could not download $name because of a network problem (curl code $rc). Check your internet connection and run the installer again."
-        return 10 ;;
-      23)
-        log_error "Could not save $name to disk (curl code 23). The disk may be full; free some space and run the installer again."
-        return 13 ;;
-      22)
-        log_error "The server refused or could not find $name (an HTTP error). Try again later; if it keeps failing the link may have moved."
-        return 11 ;;
-      *)
-        log_error "The download of $name failed (curl exit code $rc). Try again later; if it keeps failing, report this code."
-        return 11 ;;
-    esac
+    _dl_curl_error "$name" "$rc"
+    return $?
   fi
 
   case "$name" in
@@ -158,6 +165,90 @@ dl_fetch() {
     _dl_emit_float "$got"
   fi
   printf '%s\n' "$file"
+}
+
+# --- big files that carry on where they stopped ---------------------------------------
+# dl_resume <url> <sha256> <name>: like dl_fetch (same cache, same codes) for one big pinned
+# file. What has arrived is kept in <name>.partial and the next try goes on from there; only
+# a file that matches the checksum is ever used. dl_resume_start runs it in the background
+# (quietly), and a dl_resume called meanwhile waits for it, showing its progress.
+
+# _dl_resume_job <url> <sha256> <file>: one at a time (lock). Prints nothing. rc 0, a curl
+# code, or 99 when the checksum does not match.
+_dl_resume_job() (
+  url="$1" want="$2" file="$3" part="$3.partial" tries=0 fresh=0 rc=0 had=0
+  # curl inherits the lock, so it is held for as long as anything writes the file.
+  exec 8>"$file.lock" || exit 23
+  flock 8 || exit 23
+  if [ -f "$file" ]; then
+    [ "$(_dl_sha256 "$file")" != "$want" ] || exit 0
+    rm -f "$file"
+  fi
+  while :; do
+    had=0; rc=0
+    if [ -s "$part" ]; then
+      had=1
+      if [ "$(_dl_sha256 "$part")" = "$want" ]; then mv -f "$part" "$file" || exit 23; exit 0; fi
+    fi
+    curl --proto =https --proto-redir =https --fail --location --connect-timeout 15 \
+      --speed-limit 1024 --speed-time 60 --continue-at - \
+      --silent --show-error -o "$part" "$url" 2>>"${XX_LOG_FILE:-/dev/null}" || rc=$?
+    case "$rc" in
+      0)
+        if [ "$(_dl_sha256 "$part")" = "$want" ]; then mv -f "$part" "$file" || exit 23; exit 0; fi
+        rm -f "$part"; rc=99 ;;
+      6|7|18|28|35|52|55|56)
+        tries=$((tries + 1))
+        [ "$tries" -lt 5 ] || exit "$rc"
+        sleep "${XX_DL_RETRY_WAIT:-3}"
+        continue ;;
+      22|33|36) rm -f "$part" ;;
+      *) exit "$rc" ;;
+    esac
+    # The old part did not fit (the file changed, or the server cannot resume): once from zero.
+    if [ "$had" = 0 ] || [ "$fresh" = 1 ]; then exit "$rc"; fi
+    fresh=1
+  done
+)
+
+# _dl_resume_file <url> <name>: the cached file's path, its folder made.
+_dl_resume_file() {
+  case "$1" in https://*) ;; *) log_error "Refusing to download $1: only https:// links are allowed. Use an https link."; return 2 ;; esac
+  mkdir -p "$XX_CACHE_DIR/downloads" || { log_error "Could not create the download folder $XX_CACHE_DIR/downloads. Check free disk space and permissions."; return 3; }
+  printf '%s\n' "$XX_CACHE_DIR/downloads/$2"
+}
+
+dl_resume() {
+  local url="$1" want="$2" name="$3" file rc=0
+  file="$(_dl_resume_file "$url" "$name")" || return $?
+  if declare -F ui_progress >/dev/null; then
+    ui_progress --quiet --grace 0 "Downloading $name" _dl_progress_state "$file.partial" _dl_resume_job "$url" "$want" "$file" || rc=$?
+  else
+    _dl_resume_job "$url" "$want" "$file" || rc=$?
+  fi
+  case "$rc" in
+    0) printf '%s\n' "$file" ;;
+    130) return 130 ;;
+    99)
+      log_error "The checksum of $name did not match, so it was deleted: the file there was replaced, damaged or tampered with. Try again, and report this if it repeats."
+      return 12 ;;
+    *) _dl_curl_error "$name" "$rc"; return $? ;;
+  esac
+}
+
+# dl_resume_start <url> <sha256> <name>: start it in the background; its process id lands in
+# _DL_BG_PID. dl_resume_stop ends it (what arrived is kept).
+_DL_BG_PID=""
+dl_resume_start() {
+  local file
+  file="$(_dl_resume_file "$1" "$3")" || return $?
+  _dl_resume_job "$1" "$2" "$file" < /dev/null > /dev/null 2>&1 &
+  _DL_BG_PID=$!
+}
+dl_resume_stop() {
+  [ -n "${_DL_BG_PID:-}" ] || return 0
+  if kill -0 "$_DL_BG_PID" 2>/dev/null; then ui_kill_tree "$_DL_BG_PID"; fi
+  _DL_BG_PID=""
 }
 
 dl_class_for_rc() {

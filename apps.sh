@@ -220,7 +220,7 @@ app commstatone \
   name="CommStat One" cat=digital platform=hf-digital easy=no \
   method=config ver=20231015 bin=commstatone \
   url="https://github.com/W5DMH/commstatone.git" \
-  icon=commstat-256.png \
+  icon=commstatone-128.png \
   desc="The older CommStat for JS8Call net and STATREP traffic." \
   note="Not updated since 2023. Prefer CommStat unless your group still uses this one."
 
@@ -259,7 +259,7 @@ app data2g \
   method=appimage ver=0.6.2 \
   url="https://github.com/arodland/Data2G/releases/download/v{ver}/data2g-{ver}-linux-x86_64.AppImage" \
   sha256=5ed5d7e7ed22a04dbdad0daa4256e6518510b18fc80e2135e6da552c2994d5e6 \
-  icon=network-wireless \
+  icon=data2g-256.png \
   desc="HF data modem for sending files and messages between stations." \
   note="Very new and changing fast."
 
@@ -583,7 +583,7 @@ app adamant \
   method=appimage ver=4.12.1 \
   url="https://github.com/adamant-im/adamant-im/releases/download/v{ver}/ADAMANT-Messenger-{ver}.AppImage" \
   sha256=fa0ce6eff0f9c32ea708a1ccd2c48eebf142c80bed2d1fbb9094d5da3cb7e6bf \
-  icon=empathy \
+  icon=adamant-256.png \
   desc="Blockchain-based anonymous messenger with no phone number or email needed." \
   note="Large download (about 130 MB)."
 

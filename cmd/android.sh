@@ -804,9 +804,11 @@ _android_get_atak() {
   apk="$(find "$AND_FILES" -maxdepth 1 -type f -iname '*atak*civ*.apk' 2>/dev/null | sort -V | tail -n 1)" || apk=""
   [ -n "$apk" ] || apk="$(find "$AND_FILES" -maxdepth 1 -type f -iname '*atak*.apk' 2>/dev/null | sort -V | tail -n 1)" || apk=""
   if [ -z "$apk" ]; then
-    ui_note "There is no ATAK APK in $AND_FILES. It can be downloaded: ATAK-CIV $AND_ATAK_VER from the address AmRRON's ATAK installer uses ($AND_ATAK_URL). It is checked before it goes on the phone."
-    if ui_confirm "Download ATAK-CIV now (about 365 MB)?" --default-yes; then
-      apk="$(dl_fetch "$AND_ATAK_URL" "$AND_ATAK_SHA256" "ATAK-CIV-$AND_ATAK_VER.apk")" || {
+    # No question when it is saved from before, or the guided setup is already getting it.
+    if [ -f "$XX_CACHE_DIR/downloads/ATAK-CIV-$AND_ATAK_VER.apk" ] || [ -n "${_DL_BG_PID:-}" ] \
+      || { ui_note "There is no ATAK APK in $AND_FILES. It can be downloaded: ATAK-CIV $AND_ATAK_VER from the address AmRRON's ATAK installer uses ($AND_ATAK_URL). It is checked before it goes on the phone."
+           ui_confirm "Download ATAK-CIV now (about 365 MB)?" --default-yes; }; then
+      apk="$(dl_resume "$AND_ATAK_URL" "$AND_ATAK_SHA256" "ATAK-CIV-$AND_ATAK_VER.apk")" || {
         apk=""
         log_error "ATAK-CIV could not be downloaded, or the file there is no longer the one we checked, so it was not installed."
       }
@@ -823,6 +825,23 @@ _android_get_atak() {
     and_fail "ATAK-CIV did not install on the phone." "Check that ${apk##*/} is the ATAK-CIV APK, then run: ${XX_PREFIX} android --step atak"
     return 1
   fi
+}
+
+# _android_prefetch_atak: get ATAK in the background while the user does the first steps.
+# Not when an APK is in the files folder, it is saved already, or it is on the phone. The
+# download stops when this program ends; the next run carries on from there.
+_android_prefetch_atak() {
+  local st=0
+  [ "${XX_ANDROID_PREFETCH:-1}" != 0 ] && [ -z "${_DL_BG_PID:-}" ] || return 0
+  [ ! -f "$XX_CACHE_DIR/downloads/ATAK-CIV-$AND_ATAK_VER.apk" ] || return 0
+  [ -z "$(find "$AND_FILES" -maxdepth 1 -type f -iname '*atak*.apk' 2>/dev/null)" ] || return 0
+  if [ -n "$AND_SERIAL" ]; then
+    and_has_pkg "$AND_ATAK_PKG" || st=$?
+    [ "$st" -eq 1 ] || return 0
+  fi
+  trap dl_resume_stop EXIT
+  dl_resume_start "$AND_ATAK_URL" "$AND_ATAK_SHA256" "ATAK-CIV-$AND_ATAK_VER.apk" || return 0
+  ui_note "Downloading ATAK (365 MB) in the background, so it is ready when the phone is."
 }
 
 # _android_ask_states <question> <" ID MT ... ">: ask for two-letter state codes out of that
@@ -965,7 +984,8 @@ _android_roundabouts() {
   for st in "${states[@]}"; do
     label="${st:-USA}"
     url="https://roundabouts.kittelson.com/Roundabouts/Search?SearchString=&Approaches=&Driveways=&YearCompleted=&State=$st&Country=United+States&ICDMin=&ICDMax=&format=kml"
-    : > "$tmp/mark"
+    # A second early: file times are coarse, and a quick download could share the marker's.
+    touch -d '1 second ago' "$tmp/mark"
     # In the background: xdg-open can stay until the browser is closed.
     if command -v xdg-open >/dev/null 2>&1; then ( xdg-open "$url" < /dev/null >/dev/null 2>&1 & ); fi
     ui_note "Downloading $label in your web browser. If it asks, save the file in $dl. If nothing opens, use this link: $url"
@@ -1318,6 +1338,8 @@ _android_guided() {
     }
     case "$pick" in A\ new*) start=prep ;; *) start=usb ;; esac
   fi
+  # Starting at "usb" the phone may have ATAK already: look once it is connected.
+  case "$start" in usb|copy|finish) ;; *) _android_prefetch_atak ;; esac
   for s in $AND_STEPS; do
     [ "$s" = "$start" ] && running=1
     [ "$running" = 1 ] || continue
@@ -1329,6 +1351,7 @@ _android_guided() {
       *) printf 'Stopped at step "%s". Fix the problem above, then run "%s android" again to carry on.\n' "$s" "$XX_PREFIX" >&2
          return 1 ;;
     esac
+    if [ "$s" = usb ] && [ "$start" = usb ]; then _android_prefetch_atak; fi
     case "$s" in prep|reset) _android_pause "Press Enter to continue." ;; esac
   done
 }

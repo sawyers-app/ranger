@@ -277,7 +277,8 @@ have not been tried on a real phone yet. Other phones get a general plan, a "not
 one extra question. The phone app,
 texting and emergency calling are never touched. Ranger offers to download ATAK-CIV
 from the address AmRRON's ATAK installer uses, and gets the plugins from their GitHub
-releases; each file must match its pinned checksum and signature. Put your own KML, map
+releases; each file must match its pinned checksum and signature. ATAK (365 MB) downloads in the background
+from the start, carries on where it stopped if interrupted, and is kept for the next phone. Put your own KML, map
 sources and forms (and an ATAK-CIV APK, if you prefer yours) in the `Android/`
 folder, or pass `--files`. A zip
 of KML or KMZ layers is unpacked for you; if they are named by state, you pick the states. Ranger comes with maps of Flock license plate
@@ -397,7 +398,8 @@ See `CONTRIBUTING.md` for the full list of rules.
   AmRRON's blessing. Their forms and CommStat are downloaded from their own
   site, never re-hosted here.
   The menu icons in `assets/icons` (CommStat, Mercury, Ragtime, QtTermTCP, YAAC, ARDOP screen) are
-  AmRRON's images from that repository (GPL-3.0); see `assets/icons/SOURCE.md`.
+  AmRRON's images from that repository (GPL-3.0); see `assets/icons/SOURCE.md`, which also
+  lists the icons that come from the apps' own projects.
 - **Ranger and the `ranger` file manager.** Ranger is an independent project, inspired by
   AmRRON's setup scripts, that installs AmRRON's forms, keys and reference links. It is not
   the unrelated `ranger` terminal file manager; that is why the command here is `rngr`.
