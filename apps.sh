@@ -68,9 +68,8 @@
 #   note         Extra advice shown next to the app.
 #   key_url, key_fpr, sources   apt-repo only: signing key address, its
 #                full 40-character fingerprint, and the .sources text.
-#   menu         Section of the Ranger folder in the app menu (lib/menu.sh) when it
-#                should not follow `cat`: digital, winlink, packet, rig, sdr, mesh,
-#                programming, propagation, maps, comms, email, security, utilities.
+#   menu         Group in the app menu (lib/menu.sh) when it should not follow
+#                `cat`: radio, winlink, messaging, security, utilities.
 #   icon         Menu icon for an entry the installer writes itself (AppImages,
 #                Python/Java apps, Mercury, QtTermTCP...): a PNG file name in
 #                assets/icons (AmRRON's images, installed into your icon theme as
@@ -133,7 +132,6 @@ app flrig \
   build_deps="build-essential pkg-config libfltk1.3-dev libpng-dev libjpeg-dev libxft-dev libxinerama-dev libxcursor-dev libxfixes-dev libxrender-dev libx11-dev libfontconfig1-dev libudev-dev libusb-1.0-0-dev gettext" \
   build='export PKG_CONFIG_PATH=/opt/hamlib-4.7.2/lib/pkgconfig LDFLAGS=-Wl,-rpath,/opt/hamlib-4.7.2/lib && ./configure --prefix=$PREFIX && make -j$(nproc) && make install DESTDIR=$DESTDIR' \
   desc="Controls your radio's frequency, mode and power from the computer, and works with fldigi." \
-  menu=rig \
   note="Built from source (Linux Mint's version cannot talk to newer radios)."
 
 # source: https://packages.ubuntu.com/noble/flwrap
@@ -466,7 +464,6 @@ app gps \
   name="GPS tools" cat=utilities platform=none easy=yes deps="jq" \
   method=apt pkg="gpsd gpsd-clients gpsd-tools chrony" bin=gpsd \
   desc="GPS daemon, viewers, u-blox tools and accurate time-keeping from a GPS receiver." \
-  menu=maps \
   note="u-center (the u-blox Windows program) has no Linux version; ubxtool, in gpsd, replaces it."
 
 # source: https://packages.ubuntu.com/noble/jq
@@ -1223,7 +1220,7 @@ ardopcf::install() {
   _apps_install_bin ardopcf "$_M_FILE" ardopcf || return 1
 }
 
-# _ardopcf_menu_entry: "ARDOP screen" in the menu (Ranger · Winlink, as ardopcf's own entry):
+# _ardopcf_menu_entry: "ARDOP screen" in the menu (Winlink and Packet, as ardopcf's own entry):
 # runs '$XX_PREFIX mode gui' in a terminal (it keeps the firewall check) and waits for Enter
 # so the messages can be read.
 _ardopcf_menu_entry() {

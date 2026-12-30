@@ -387,7 +387,7 @@ installer will never fetch it). Install Wine first: `rngr setup --only wine` (`r
   control off (VOX) or through rigctld.
 - [ ] `rngr vara --hf --keep-version --zip <4.9.0 zip>`. **Expect:** a "VARA HF 4.9.0
   (Wine)" menu entry beside "VARA HF (Wine)"; both start (one at a time); both show under
-  Ranger · Winlink in the menu; `rngr doctor` lists VarAC, Winlink Express and the kept
+  Winlink and Packet in the menu; `rngr doctor` lists VarAC, Winlink Express and the kept
   VARA with ticks; `rngr vara --undo` removes them all, menu entries and desktop
   shortcuts included.
 
@@ -409,10 +409,10 @@ installer will never fetch it). Install Wine first: `rngr setup --only wine` (`r
 
 - [ ] Accept the desktop-shortcuts offer on Cinnamon. **Expect:** icons appear and open
   without an "untrusted" prompt.
-- [ ] After installing two apps in different sections, the menu shows each section as its
-  own left-column category named "Ranger · …", grouped together; each app still shows in
+- [ ] After installing two apps in different groups, the menu shows each group (Radio, Winlink and
+  Packet, Messaging, Security, Utilities) in the left column, and no old "Ranger · …" ones; each app still shows in
   its usual category; searching "fldigi" finds it. xgps and xgpsspeed both appear under
-  Ranger · Maps and GPS. After `apt upgrade` of an apt app its Ranger entry still opens
+  Utilities. After `apt upgrade` of an apt app its group entry still opens
   the new version.
 - [ ] Vicinae (Easy Install or `rngr setup --only vicinae`): Alt+Space opens and closes
   it, right away and after logging out and in; right-clicking a title bar still shows the
@@ -545,13 +545,13 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
   android.intent.action.MAIN -c android.intent.category.HOME` (and the same with
   `-a android.intent.action.SET_WALLPAPER`): one `package/class` line each, which is what
   the debloat step reads to keep the home screen and the wallpaper pickers.
-- [ ] Steps 2 and 4: with the phone plugged in by USB, the brand is found and the question is skipped.
-- [ ] Step 8 (debloat) with HeliBoard installed but not the keyboard: it is switched on and set by itself
+- [ ] Factory reset and USB debugging: with the phone plugged in by USB, the brand is found and the question is skipped.
+- [ ] Debloat with HeliBoard installed but not the keyboard: it is switched on and set by itself
   (`ime list -a -s` shows its id). **Record:** the id, and whether a Samsung needs the manual steps.
-- [ ] Step 10: the three PGP keys are always copied. With OpenKeychain installed, each key opens
+- [ ] Copy: the three PGP keys are always copied. With OpenKeychain installed, each key opens
   its import screen (a file:// link to /sdcard). **Record:** per Android version, whether
   OpenKeychain can read the file or shows an error (then the manual steps are the way).
-- [ ] Step 7 with Aurora Store installed: MeshCore and NXP TagWriter each open on their Aurora
+- [ ] App list with Aurora Store installed: MeshCore and NXP TagWriter each open on their Aurora
   Store page. The first time, Aurora asks for permissions and a sign-in (choose Anonymous); if
   the page does not open, **Open the page again** re-sends it. Install, then Check again says installed.
 - [ ] The QR step: maximise the terminal first; the whole code (67 columns, 33 lines) fits
@@ -583,13 +583,13 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
 - [ ] `findvara` lists VARA gateways after `getvaralist`; `systemctl --user list-timers`
   shows rngr-gatewaylist.
 - [ ] `rngr setup --only mercury`. **Expect:** the **Mercury Modem** window opens from the
-  menu (Ranger · Winlink) and `~/.config/mercury/mercury.ini` exists. With `[ptt] method =
+  menu (Winlink and Packet) and `~/.config/mercury/mercury.ini` exists. With `[ptt] method =
   hamlib`, `hamlib_model = 2`, `device = 127.0.0.1:4532` and a mode running, Mercury keys
   the radio and `fuser /dev/radio-cat` shows only rigctld. This is the only test
   of the window build (Go 1.26.9 toolchain download + private Hamlib link): it cannot run
   under emulation. If it fails, the install still says the modem is in place.
 - [ ] CHIRP (Flatpak) reads a radio over the programming cable (dialout group).
-- [ ] PFTE opens from the menu (Ranger · Security) and is offered as a desktop shortcut.
+- [ ] PFTE opens from the menu (Security) and is offered as a desktop shortcut.
 - [ ] CommStat One starts on a first install (welcome marquee, no old traffic).
 
 ## 18. AmRRON PGP keys and OpenTAK Server

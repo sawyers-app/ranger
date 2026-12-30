@@ -148,14 +148,14 @@ _android_pick_model() {
 # --- Steps before the phone is connected -------------------------------------------------
 
 _step_prep() {
-  ui_header "Step 1 of 11: Get ready"
+  ui_header "Get ready" ""
   local missing=""
   command -v adb >/dev/null 2>&1 || missing+="adb "
   pkg_installed android-sdk-platform-tools-common || missing+="android-sdk-platform-tools-common "
   command -v qrencode >/dev/null 2>&1 || missing+="qrencode "
   # jq reads the app lists (Obtainium presets, UAD-NG); stock Linux Mint does not have it.
   command -v jq >/dev/null 2>&1 || missing+="jq "
-  # UAD-NG (the app-removal tool step 8 points to) is a download, not an apt package.
+  # UAD-NG (the app-removal tool the debloat step points to) is a download, not an apt package.
   [ -e "$HOME/.local/bin/uad-ng" ] || command -v uad-ng >/dev/null 2>&1 || missing+="uad-ng "
   if [ -n "$missing" ]; then
     ui_note "Missing on this computer: $missing"
@@ -163,18 +163,17 @@ _step_prep() {
       "These are needed and missing: $missing" prep "adb android-sdk-platform-tools-common qrencode jq" adb qrencode jq uad-ng || return 1
   fi
   ui_ok "ADB, the USB rules for phones, and the QR code tool are installed."
-  ui_note "You need: the phone charged above half, a USB DATA cable (some cables only charge), and a Wi-Fi network name and password."
-  ui_note "Take the SIM card out of the phone. This setup works without phone service."
-  ui_note "Have this computer's screen where the phone can see it: you will scan a QR code from it."
+  ui_note "You need: the phone charged above half, a USB data cable (some only charge), and your Wi-Fi name and password."
+  ui_note "Take the SIM card out of the phone. No phone service is needed."
 }
 
 _step_reset() {
-  ui_header "Step 2 of 11: Factory reset (or start a new phone)"
+  ui_header "Factory reset" ""
   _android_pick_model
-  ui_note "A brand-new phone at its Welcome screen needs no reset: power it off, take the SIM out, and go to the next step."
+  ui_note "A brand-new phone at its Welcome screen needs no reset. Go on to the next part."
   ui_note "A reset ERASES EVERYTHING on the phone. Back up photos and files first."
-  ui_note "If a Google account is on the phone, remove it first (Settings > Passwords & accounts). Otherwise, after the reset, the phone asks for that Google account's password before it will start (factory reset protection)."
-  ui_note "Take the SIM card out before you start."
+  ui_note "If a Google account is on the phone, remove it first (Settings > Passwords & accounts), or the phone will ask for its password after the reset."
+  ui_note "The SIM card must be out."
   case "$(_android_brand)" in
     samsung) _android_reset_samsung ;;
     moto) _android_reset_moto ;;
@@ -183,7 +182,7 @@ _step_reset() {
          "  Easiest: Settings > System > Reset options > Erase all data (factory reset)." \
          "  Or search for your phone maker's recovery steps (its model name plus 'factory reset recovery mode')." ;;
   esac
-  ui_note "The phone restarts at the Welcome screen. Stop there; the next step shows the QR code."
+  ui_note "The phone restarts at the Welcome screen. Stop there: the QR code comes next."
 }
 
 _android_reset_moto() {
@@ -217,19 +216,18 @@ _android_reset_samsung() {
 }
 
 _step_qr() {
-  ui_header "Step 3 of 11: Skip carrier activation with Google's Test DPC"
-  ui_note "On the phone's first Welcome screen (SIM out):"
+  ui_header "Scan the setup code" ""
+  ui_note "This skips carrier activation with Google's Test DPC app. On the phone's Welcome screen:"
   printf '%s\n' \
     "  1. Tap the same blank spot on the Welcome screen 6 times. A QR code scanner opens." \
     "  2. Scan the QR code this computer shows next." \
     "  3. Connect to Wi-Fi when asked: the phone downloads Test DPC from Google." \
     "  4. Choose 'Use for work only', then tap Finish at 'Finish setup'." \
     "  5. Say no to the optional extras (Motorola/Samsung features, smart updates, app offers," \
-    "     diagnostics). Skip the Google sign-in." \
-    "  6. At the home screen, turn Wi-Fi off for now."
+    "     diagnostics). Skip the Google sign-in."
   ui_note "Only ever scan this QR code. A code from anywhere else can put your phone under a stranger's control."
   # The code is 67 columns wide and 33 lines tall (checked with Ubuntu 24.04's qrencode: Test DPC's 355-byte payload is a version-12 code).
-  ui_note "First maximise this window (double-click its title bar, or F11 for full screen): the code is 33 lines tall. Still cut off? Zoom out with Ctrl and minus."
+  ui_note "First maximise this window (double-click its title bar). Code still cut off? Zoom out with Ctrl and minus."
   local tall=""
   if [ -t 1 ]; then tall="$(tput lines 2>/dev/null)" || tall=""; fi
   if [[ "$tall" =~ ^[0-9]+$ ]] && [ "$tall" -lt 38 ]; then
@@ -242,12 +240,12 @@ _step_qr() {
   fi
   printf '%s\n' "Google's official Test DPC setup code (github.com/googlesamples/android-testdpc)." \
     "Next on the phone: 3. connect to Wi-Fi (it downloads Test DPC)  4. 'Use for work only', then Finish" \
-    "  5. say no to the extras and skip the Google sign-in  6. at the home screen, turn Wi-Fi off"
+    "  5. say no to the extras and skip the Google sign-in"
   _android_pause "Scan it with the phone. Press Enter when the phone shows its home screen."
 }
 
 _step_usb() {
-  ui_header "Step 4 of 11: Turn on USB debugging"
+  ui_header "Turn on USB debugging" ""
   _android_pick_model
   if [ "$(_android_brand)" = samsung ]; then
     printf '%s\n' \
@@ -314,7 +312,7 @@ _android_owner_wait() {
 }
 
 _step_dpc() {
-  ui_header "Step 5 of 11: Remove Test DPC"
+  ui_header "Remove Test DPC" ""
   local out st=0
   and_has_pkg "$AND_TESTDPC_PKG" || st=$?
   if [ "$st" -eq 2 ]; then
@@ -361,7 +359,7 @@ _step_dpc() {
 }
 
 _step_snapshot() {
-  ui_header "Step 6 of 11: Save the starting state"
+  ui_header "Save the starting state" ""
   local tmp id old
   id="$(and_setting secure android_id)" || id=""
   [[ "$id" =~ ^[0-9a-fA-F]+$ ]] || id=""
@@ -424,7 +422,7 @@ _android_recommended() {
     esac
   done
   [ "${#missing[@]}" -gt 0 ] || return 0
-  ui_header "Recommended apps that are only on Google Play"
+  ui_header "Apps that are only on Google Play" ""
   rc=0; and_has_pkg "$aurora" || rc=$?
   if [ "$rc" -ne 0 ]; then
     ui_note "Some recommended apps are only on Google Play. To get them, add Aurora Store in Obtainium (https://gitlab.com/AuroraOSS/AuroraStore), install it, then run: ${XX_PREFIX} android --step obtainium"
@@ -465,7 +463,7 @@ _android_open_aurora() {
 }
 
 _step_obtainium() {
-  ui_header "Step 7 of 11: Obtainium and your app list"
+  ui_header "Install your apps" ""
   local abi apk rc=0 presets="${AND_PRESETS:-$AND_FILES/obtainium-presets.json}"
   abi="$(and_getprop ro.product.cpu.abi)" || abi=""
   if [ -n "$abi" ] && [ "$abi" != arm64-v8a ]; then
@@ -504,7 +502,7 @@ _step_obtainium() {
       "On the phone:" \
       "  1. Open Obtainium, allow notifications, and read the welcome note." \
       "  2. Import/Export > Obtainium import > pick Download/obtainium-presets.json." \
-      "  3. Turn Wi-Fi on. Apps > tap the select-all square > the download button > install and update." \
+      "  3. Apps > tap the select-all square > the download button > install and update." \
       "  4. When asked, allow 'Install unknown apps' for Obtainium, then go back." \
       "  If it asks which file to use, pick the one with arm64-v8a in its name."
   else
@@ -512,7 +510,7 @@ _step_obtainium() {
     ui_note "Without a list, add HeliBoard, Material Files and Fennec in Obtainium by hand (Add app)."
   fi
   _android_recommended
-  ui_note "The next step switches off the phone's own browser and file manager. Install the ones you want first, such as Fennec (browser) and Material Files (files). HeliBoard (keyboard), if installed, is switched on for you."
+  ui_note "Next, the phone's own browser and file manager are switched off. Install yours first, such as Fennec and Material Files."
   and_mark_done obtainium
 }
 
@@ -536,7 +534,7 @@ _android_set_heliboard() {
 }
 
 _step_debloat() {
-  ui_header "Step 8 of 11: Switch off the bloat"
+  ui_header "Switch off unwanted apps" ""
   local model="" name prov setup users n reason pkg last="" st=0 untested=0
   [ -s "$AND_DIR/packages-before.txt" ] || {
     and_fail "The starting state has not been saved yet, so there would be no record to undo from." "Run: ${XX_PREFIX} android --step snapshot"
@@ -1086,7 +1084,7 @@ _android_open_atak() {
 # KML, maps and forms are copied even when ATAK is not there yet, ready for later.
 # rc 3: there is no ATAK APK (the guided run carries on; --step atak fails).
 _step_atak() {
-  ui_header "Step 9 of 11: ATAK, plugins, maps and KML layers"
+  ui_header "ATAK and maps" ""
   local f rc=0 dest n no_atak=0
   local overlays=/sdcard/atak/overlays maps=/sdcard/atak/imagery/mobile/mapsources other=/sdcard/Download/rngr-atak
   local forms=/sdcard/atak/tools/reports/templates grg=/sdcard/atak/grg
@@ -1188,7 +1186,7 @@ _android_import_keys() {
 }
 
 _step_copy() {
-  ui_header "Step 10 of 11: Copy your station info to the phone"
+  ui_header "Copy your station info" ""
   local -a opts=() keys=()
   local picks card pw="" rc=0 k cancelled=0
   local o_card="Station card (callsign / grid / Winlink address)" o_bm="Bookmarks"
@@ -1250,7 +1248,7 @@ _step_copy() {
 }
 
 _step_finish() {
-  ui_header "Step 11 of 11: Finish"
+  ui_header "Finish" ""
   printf '%s\n' \
     "  [ ] Set a screen-lock PIN (Settings > Security). Write recovery details down somewhere safe." \
     "  [ ] Download offline maps in CoMaps while you still have internet." \
@@ -1303,7 +1301,6 @@ _android_status() {
 _android_guided() {
   local list start="" s pick rc running=0
   ui_header "Android phone setup"
-  printf 'Steps: %s\n' "$AND_STEPS"
   # A phone with saved progress already connected: carry on from its first open step.
   list="$(and_devices 2>/dev/null)" || list=""
   if [ "$(printf '%s\n' "$list" | grep -c "$(printf '\t')device$" || [ $? -eq 1 ])" -eq 1 ] && [ -z "${AND_WANT_SERIAL:-}" ]; then
@@ -1337,7 +1334,7 @@ _android_guided() {
       *) printf 'Stopped at step "%s". Fix the problem above, then run "%s android" again to carry on.\n' "$s" "$XX_PREFIX" >&2
          return 1 ;;
     esac
-    case "$s" in prep|reset) _android_pause "Press Enter for the next step." ;; esac
+    case "$s" in prep|reset) _android_pause "Press Enter to continue." ;; esac
   done
 }
 

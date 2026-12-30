@@ -40,19 +40,19 @@ installed_with_entries() {
 _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" | sed 's#</Menu>.*##'; }
 
 @test "section: from the app's category, or its own menu field" {
-  [ "$(menu_section wsjtx)" = digital ]
+  [ "$(menu_section wsjtx)" = radio ]
   [ "$(menu_section vara)" = winlink ]
   [ "$(menu_section hamclock)" = utilities ]
-  CAT_DATA["hamclock|menu"]=maps
-  [ "$(menu_section hamclock)" = maps ]
+  CAT_DATA["hamclock|menu"]=messaging
+  [ "$(menu_section hamclock)" = messaging ]
   CAT_DATA["hamclock|cat"]=desktop
   unset 'CAT_DATA[hamclock|menu]'
   [ "$(menu_section hamclock)" = utilities ]
 }
 
-@test "refresh: each section is its own top-level menu category (Ranger · <section>), listing each installed app's own entry" {
+@test "refresh: each group is its own top-level menu category, without the name Ranger, listing each installed app's own entry" {
   installed_with_entries
-  CAT_DATA["hamclock|menu"]=maps
+  CAT_DATA["hamclock|menu"]=messaging
   menu_refresh
   [ -f "$MENU" ]
   grep -q '<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"' "$MENU"
@@ -60,20 +60,20 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   # would flatten that into one category).
   run -1 grep -q '<Name>AmRRON</Name>' "$MENU"
   run -1 grep -q 'rngr.directory' "$MENU"
-  [[ "$(tr -d '\n ' < "$MENU")" == *"<Name>Applications</Name><Menu><Name>RangerDigitalModes</Name>"* ]]
-  b="$(_block 'Ranger Digital Modes')"
-  [[ "$b" == *"<Directory>rngr-digital.directory</Directory>"* ]]
+  [[ "$(tr -d '\n ' < "$MENU")" == *"<Name>Applications</Name><Menu><Name>rngr-radio</Name>"* ]]
+  b="$(_block rngr-radio)"
+  [[ "$b" == *"<Directory>rngr-radio.directory</Directory>"* ]]
   [[ "$b" == *"<Filename>wsjtx.desktop</Filename>"* ]]
   [[ "$b" == *"<Filename>js8call-x.desktop</Filename>"* ]]
   [[ "$b" == *"<Filename>org.example.GridTracker.desktop</Filename>"* ]]
-  b="$(_block 'Ranger Maps and GPS')"
+  b="$(_block rngr-messaging)"
   [[ "$b" == *"<Filename>hamclock.desktop</Filename>"* ]]
   # Only sections with apps get a category.
-  run -1 grep -q 'Ranger Winlink' "$MENU"
+  run -1 grep -q 'rngr-winlink' "$MENU"
   [ ! -e "$DIRS/rngr.directory" ]
-  grep -q '^Type=Directory$' "$DIRS/rngr-digital.directory"
-  grep -q '^Name=Ranger · Digital Modes$' "$DIRS/rngr-digital.directory"
-  grep -q '^Name=Ranger · Maps and GPS$' "$DIRS/rngr-maps.directory"
+  grep -q '^Type=Directory$' "$DIRS/rngr-radio.directory"
+  grep -q '^Name=Radio$' "$DIRS/rngr-radio.directory"
+  grep -q '^Name=Messaging$' "$DIRS/rngr-messaging.directory"
   [ ! -e "$DIRS/rngr-winlink.directory" ]
 }
 
@@ -82,14 +82,14 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   mkdir -p "$DPKG_STUB_LIST_DIR"
   state_set hamclock 1.0 apt ok
   CAT_DATA["hamclock|pkg"]="hamclock hamclock-tools"
-  CAT_DATA["hamclock|menu"]=maps
+  CAT_DATA["hamclock|menu"]=messaging
   printf '/usr/bin/hamclock\n/usr/share/applications/xhc.desktop\n/usr/share/applications/xhc-hidden.desktop\n' > "$DPKG_STUB_LIST_DIR/hamclock.list"
   printf '/usr/share/applications/xhc-speed.desktop\n/usr/share/doc/x.desktop\n' > "$DPKG_STUB_LIST_DIR/hamclock-tools.list"
   entry "$SYS/xhc.desktop" "xhamclock"
   entry "$SYS/xhc-speed.desktop" "xhcspeed"
   entry "$SYS/xhc-hidden.desktop" "xhc --helper" "NoDisplay=true"
   menu_refresh
-  b="$(_block 'Ranger Maps and GPS')"
+  b="$(_block rngr-messaging)"
   [[ "$b" == *"<Filename>xhc.desktop</Filename>"* ]]
   [[ "$b" == *"<Filename>xhc-speed.desktop</Filename>"* ]]
   [[ "$b" != *"xhc-hidden"* ]]
@@ -106,7 +106,7 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   entry "$XX_OPT_DIR/hamclock-1.0/share/applications/hc-b.desktop" "hc-b"
   cp "$XX_OPT_DIR/hamclock-1.0/share/applications/"*.desktop "$SYS/"
   menu_refresh
-  b="$(_block 'Ranger Utilities')"
+  b="$(_block rngr-utilities)"
   [[ "$b" == *"<Filename>hc-a.desktop</Filename>"* ]]
   [[ "$b" == *"<Filename>hc-b.desktop</Filename>"* ]]
 }
@@ -124,7 +124,7 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   entry "$SYS/hamclock-Ham_Clock.desktop" '"/opt/hamclock/bin/Ham Clock"'
   entry "$SYS/hamclockother.desktop" "hamclockother"
   menu_refresh
-  b="$(_block 'Ranger Utilities')"
+  b="$(_block rngr-utilities)"
   [[ "$b" == *"<Filename>hamclock-Ham_Clock.desktop</Filename>"* ]]
   [[ "$b" != *"hamclockother"* ]]
   menu_index
@@ -151,7 +151,7 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
 @test "refresh: VARA launchers go in Winlink" {
   entry "$APPS/rngr-vara-hf.desktop" "wine vara.exe"
   menu_refresh
-  b="$(_block 'Ranger Winlink')"
+  b="$(_block rngr-winlink)"
   [[ "$b" == *"<Filename>rngr-vara-hf.desktop</Filename>"* ]]
 }
 
@@ -175,6 +175,17 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   for id in wsjtx js8call gridtracker hamclock; do state_del "$id"; done
   menu_refresh
   [ "$(cat "$DIRS/other.directory")" = mine ]
+}
+
+@test "refresh: group files from an older version with more groups are removed" {
+  installed_with_entries
+  mkdir -p "$DIRS"
+  echo old > "$DIRS/rngr-digital.directory"; echo old > "$DIRS/rngr-rig.directory"
+  menu_refresh
+  [ ! -e "$DIRS/rngr-digital.directory" ]
+  [ ! -e "$DIRS/rngr-rig.directory" ]
+  [ -f "$DIRS/rngr-radio.directory" ]
+  run -1 grep -rq 'Ranger' "$DIRS"
 }
 
 @test "refresh: file names are XML-escaped" {
@@ -202,19 +213,21 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   : > "$XDG_CONFIG_HOME/menus/applications-merged"   # a file where the folder should be
   run menu_refresh
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Ranger menu categories"* ]]
+  [[ "$output" == *"app menu groups"* ]]
   [[ "$output" == *"rngr setup"* ]]
 }
 
-@test "the real catalog: every app's section is a known one; rig control and GPS have their own" {
+@test "the real catalog: every app's section is a known one; the groups are the five in the menu" {
   cat_load "$REPO_ROOT/apps.sh"
   local id s
   for id in $(cat_ids); do
     s="$(menu_section "$id")"
     [[ " $CAT_VALID_MENUS " == *" $s "* ]] || { echo "$id -> $s"; false; }
   done
-  [ "$(menu_section flrig)" = rig ]
-  [ "$(menu_section gps)" = maps ]
+  [ "$(menu_section flrig)" = radio ]
+  [ "$(menu_section gps)" = utilities ]
+  [ "$(menu_section pat)" = winlink ]
+  [ "$(menu_section thunderbird)" = messaging ]
   [ "$(menu_section vicinae)" = utilities ]
 }
 

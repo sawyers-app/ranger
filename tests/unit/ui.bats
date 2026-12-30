@@ -130,6 +130,13 @@ setup() {
   assert_output --partial "$XX_VERSION"
 }
 
+@test "ui_header with an empty second line shows only the title" {
+  run ui_header "Get ready" ""
+  assert_output --partial "| Get ready |"
+  refute_output --partial "$XX_VERSION"
+  [ "${#lines[@]}" -eq 3 ]
+}
+
 @test "ui_table plain prints aligned columns" {
   printf 'a\tbbb\ncc\td\n' > "$BATS_TEST_TMPDIR/t.tsv"
   run ui_table "$BATS_TEST_TMPDIR/t.tsv"

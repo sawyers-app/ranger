@@ -360,11 +360,10 @@ gstock() {
   run -1 inplan com.google.android.inputmethod.latin
 }
 
-@test "the old replacement step is gone: 11 steps, and progress saved by an older version still counts" {
+@test "the old replacement step is gone, headings have no step numbers, and progress saved by an older version still counts" {
   run -0 android --help
   [[ "$output" != *"defaults"* ]]
-  run -1 grep -q 'of 12' "$REPO_ROOT/cmd/android.sh"
-  [ "$(grep -o 'Step [0-9]* of 11' "$REPO_ROOT/cmd/android.sh" | sort -u | grep -c .)" -eq 11 ]
+  run -1 grep -Eq 'Step [0-9]+' "$REPO_ROOT/cmd/android.sh"
   moto_phone
   mkdir -p "$ST"
   printf '%s\n' dpc snapshot obtainium defaults > "$ST/steps"
@@ -1602,7 +1601,7 @@ local_plugin() {
   moto_phone
   ready
   run -0 android --step debloat --dry-run
-  [[ "$output" == *"Switch off the bloat"* ]]
+  [[ "$output" == *"Switch off unwanted apps"* ]]
 }
 
 @test "final M5: --help says --model only picks the walkthrough; debloat detects the phone" {
@@ -1619,6 +1618,8 @@ local_plugin() {
   [[ "$after" == *"Wi-Fi"* ]]
   [[ "$after" == *"work only"* ]]
   [[ "$after" == *"sign-in"* ]]
+  # The phone stays on Wi-Fi: the next parts need it.
+  [[ "$output" != *"Wi-Fi off"* ]]
 }
 
 @test "final M8: switching off Play services says Google Messages and Phone may stop, with a replacement" {

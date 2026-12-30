@@ -63,7 +63,7 @@ control on the port you choose. For scripts:
 - `rngr mode gui` turns on ARDOP's own screen (signal, levels) and opens it at
   <http://localhost:8514>. It is off by default and only allowed while the firewall is
   on (`rngr harden`), because ardopcf shares that screen with your whole network.
-  `rngr mode gui off` turns it off. The menu entry **ARDOP screen** (Ranger · Winlink)
+  `rngr mode gui off` turns it off. The menu entry **ARDOP screen** (Winlink and Packet)
   runs `rngr mode gui` in a terminal.
 
 **Winlink helpers.**

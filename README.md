@@ -216,10 +216,9 @@ tools stops gpsd from grabbing every USB serial port, so it leaves your radio al
   `temp`, `wifi`). If you installed before these rows existed, add the ones you want to
   `~/.config/rngr/conky-sections` (see the comments at its top), then run
   `rngr setup --only conky`.
-- **Menu.** After each install or removal, `rngr` sorts your radio programs into their
-  own menu categories: **Ranger · Digital Modes**, **Ranger · Winlink**, **Ranger · Rig
-  Control** and so on, each its own entry in the menu's left column. Only categories with
-  programs in them appear, and searching the menu still finds every program.
+- **Menu.** After each install or removal, `rngr` sorts your programs into five groups in
+  the menu's left column: **Radio**, **Winlink and Packet**, **Messaging**, **Security** and
+  **Utilities**. Only groups with programs in them appear, and searching the menu still finds every program.
 - **Desktop shortcuts.** `rngr setup --desktop-shortcuts` puts shortcuts to your
   installed radio apps on the desktop (setup also offers this once after installing).
 - **Vicinae launcher.** Press **Alt+Space**, type, and start apps or find files. On Mint,

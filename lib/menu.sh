@@ -1,7 +1,7 @@
 # shellcheck shell=bash
-# Ranger categories in the app menu: every installed app, sorted into sections that each
-# show as their own category ("Ranger · Digital Modes", "Ranger · Winlink", …), so they
-# are easy to find, sort together, and stay searchable.
+# Groups in the app menu: every installed app, sorted into five groups that each show as
+# their own category ("Radio", "Winlink and Packet", "Messaging", "Security", "Utilities"),
+# so they are easy to find and stay searchable.
 #
 # How (freedesktop menu spec): one merge file, ~/.config/menus/applications-merged/rngr.menu,
 # adds one top-level submenu per section to the system menu (Cinnamon reads that folder
@@ -18,17 +18,13 @@
 # otherwise the single best match (menu_app_entry).
 # Needs lib/catalog.sh and lib/state.sh. Test override: XX_APPLICATIONS_DIRS (colon-separated).
 
-# Section id -> name shown in the menu, and its icon (standard icon-theme names).
+# Group id -> name shown in the menu, and its icon (standard icon-theme names).
 declare -gA _MENU_NAME=(
-  [digital]="Digital Modes" [winlink]="Winlink" [packet]="Packet and APRS" [rig]="Rig Control"
-  [sdr]="SDR Receivers" [mesh]="Mesh Networks" [programming]="Radio Programming"
-  [propagation]="Propagation" [maps]="Maps and GPS" [comms]="Chat and Voice" [email]="Email"
+  [radio]="Radio" [winlink]="Winlink and Packet" [messaging]="Messaging"
   [security]="Security" [utilities]="Utilities"
 )
 declare -gA _MENU_ICON=(
-  [digital]=audio-card [winlink]=mail-send-receive [packet]=network-wireless [rig]=preferences-system
-  [sdr]=audio-input-microphone [mesh]=network-workgroup [programming]=accessories-text-editor
-  [propagation]=gnome-globe [maps]=mark-location [comms]=user-available [email]=mail-unread
+  [radio]=network-wireless [winlink]=mail-send-receive [messaging]=user-available
   [security]=security-high [utilities]=applications-utilities
 )
 
@@ -39,8 +35,11 @@ menu_section() {
   if [ -z "$s" ]; then
     c="$(cat_get "$1" cat)" || return 1
     case "$c" in
-      desktop) s=utilities ;;
-      *) s="$c" ;;
+      digital|sdr|programming|propagation) s=radio ;;
+      winlink|packet) s=winlink ;;
+      mesh|comms|email) s=messaging ;;
+      security) s=security ;;
+      *) s=utilities ;;
     esac
   fi
   printf '%s\n' "$s"
@@ -206,10 +205,12 @@ _menu_write() {
       ' "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">' \
       "<!-- Written by $XX_PREFIX after every install and remove; your edits here are lost. -->" \
       '<Menu>' '  <Name>Applications</Name>'
+    # <Name> keeps the prefix: a plain one could merge with a system group of that name. People
+    # see the .directory file's name instead.
     for s in $CAT_VALID_MENUS; do
       [ -n "${files[$s]:-}" ] || continue
       printf '  <Menu>\n    <Name>%s</Name>\n    <Directory>%s</Directory>\n    <Include>\n' \
-        "$(_menu_xml "$XX_DISPLAY_NAME ${_MENU_NAME[$s]}")" "$(_menu_xml "$XX_PREFIX-$s.directory")"
+        "$(_menu_xml "$XX_PREFIX-$s")" "$(_menu_xml "$XX_PREFIX-$s.directory")"
       while IFS= read -r f; do
         [ -z "$f" ] || printf '      <Filename>%s</Filename>\n' "$(_menu_xml "$f")"
       done <<< "${files[$s]}"
@@ -218,22 +219,26 @@ _menu_write() {
     printf '%s\n' '</Menu>'
   } > "$tmp" || { rm -f "$tmp"; return 1; }
   mv -f "$tmp" "$file" || { rm -f "$tmp"; return 1; }
+  # Group files this version no longer has (older ones had thirteen groups).
+  for f in "$ddir/$XX_PREFIX"-*.directory; do
+    [ -e "$f" ] || continue
+    s="${f##*/"$XX_PREFIX"-}"; s="${s%.directory}"
+    [ -n "${files[${s:-none}]:-}" ] || rm -f "$f" || return 1
+  done
   for s in $CAT_VALID_MENUS; do
     f="$ddir/$XX_PREFIX-$s.directory"
     if [ -n "${files[$s]:-}" ]; then
-      _menu_directory "$f" "$XX_DISPLAY_NAME · ${_MENU_NAME[$s]}" "${_MENU_NAME[$s]} programs installed by $XX_PREFIX" "${_MENU_ICON[$s]}" || return 1
-    else
-      rm -f "$f" || return 1
+      _menu_directory "$f" "${_MENU_NAME[$s]}" "${_MENU_NAME[$s]} programs installed by $XX_PREFIX" "${_MENU_ICON[$s]}" || return 1
     fi
   done
 }
 
-# menu_refresh: bring the Ranger menu categories up to date. Never fails an install: a
+# menu_refresh: bring the app menu groups up to date. Never fails an install: a
 # problem is a note with the fix.
 menu_refresh() {
   if ! _menu_write 2>>"${XX_LOG_FILE:-/dev/null}"; then
-    ui_note "The $XX_DISPLAY_NAME menu categories could not be updated (see: $XX_PREFIX log). Your apps are still in their usual menu places. Fix: check that $(_menu_dir) is a folder you can write to, then run: $XX_PREFIX setup"
+    ui_note "The app menu groups could not be updated (see: $XX_PREFIX log). Your apps are still in their usual menu places. Fix: check that $(_menu_dir) is a folder you can write to, then run: $XX_PREFIX setup"
     return 0
   fi
-  log_info "$XX_DISPLAY_NAME menu categories updated."
+  log_info "App menu groups updated."
 }

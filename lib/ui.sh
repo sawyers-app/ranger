@@ -55,11 +55,13 @@ _ui_gum_error() {
   printf 'Error: gum %s failed (exit %s). Re-run with XX_UI=plain to use simple prompts.\n' "$1" "$2" >&2
 }
 
+# ui_header <title> [line under it]: a boxed heading. The second line is the name and
+# version unless given; an empty one leaves it out.
 ui_header() {
-  local title="$1" sub="$XX_NAME $XX_VERSION"
+  local title="$1" sub="${2-$XX_NAME $XX_VERSION}"
   if _ui_use_gum; then
     gum style --border rounded --border-foreground "$XX_ACCENT" \
-      --foreground "$XX_ACCENT" --padding "0 2" --bold "$title" "$sub"
+      --foreground "$XX_ACCENT" --padding "0 2" --bold "$title" ${sub:+"$sub"}
     return 0
   fi
   _ui_sgr 1
@@ -69,7 +71,7 @@ ui_header() {
   bar="$(printf '%*s' "$((w + 2))" '' | tr ' ' '-')"
   printf '%s+%s+%s\n' "$_ui_pre" "$bar" "$_ui_post"
   printf '%s| %-*s |%s\n' "$_ui_pre" "$w" "$title" "$_ui_post"
-  printf '%s| %-*s |%s\n' "$_ui_pre" "$w" "$sub" "$_ui_post"
+  [ -z "$sub" ] || printf '%s| %-*s |%s\n' "$_ui_pre" "$w" "$sub" "$_ui_post"
   printf '%s+%s+%s\n' "$_ui_pre" "$bar" "$_ui_post"
 }
 
