@@ -478,8 +478,9 @@ _m_key_primary_fprs() {
 }
 
 m_apt_repo_install() {
-  local id="$1" url fpr src keyfile fprs nfpr workdir keyring sources_file content rc=0 pkgs name line gh
-  local re='^[0-9A-F]{40}$'
+  local id="$1" url fpr src keyfile fprs workdir keyring sources_file content rc=0 pkgs name line gh
+  local re='^[0-9A-F]{40}(,[0-9A-F]{40})*$'
+  local -a want=()
   name="$(cat_name "$id")"
   url="$(cat_get "$id" key_url)" || return 1
   fpr="$(cat_get "$id" key_fpr)" || return 1
@@ -487,7 +488,7 @@ m_apt_repo_install() {
   pkgs="$(_m_pkgs "$id")" || return 1
   fpr="$(printf '%s' "$fpr" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
   if ! [[ "$fpr" =~ $re ]]; then
-    method_fail unsupported "The catalog entry for $name has no valid 40-character signing-key fingerprint, so it was not installed. Report this."
+    method_fail unsupported "The catalog entry for $name has no valid 40-character signing-key fingerprint (several are separated by commas), so it was not installed. Report this."
     return 1
   fi
 
@@ -498,19 +499,20 @@ m_apt_repo_install() {
   }
   fprs="$(_m_key_primary_fprs "$keyfile")" \
     || { method_fail dependency "Could not read the signing key for $name (is gnupg installed? try 'sudo apt install gnupg'). Details are in the log (latest.log)."; return 1; }
-  nfpr="$(printf '%s\n' "$fprs" | grep -c .)" || nfpr=0
-  if [ "$nfpr" != 1 ] || [ "$fprs" != "$fpr" ]; then
-    method_fail checksum "The signing key for $name is not the single key we expect, so it was not installed. This could mean the vendor changed its key; report it and try again later."
+  # The file must hold exactly the pinned keys: none missing, none extra.
+  IFS=, read -ra want <<< "$fpr"
+  if [ "$(sort <<< "$fprs")" != "$(printf '%s\n' "${want[@]}" | sort)" ]; then
+    method_fail checksum "The signing key for $name is not exactly what we expect, so it was not installed. This could mean the vendor changed its key; report it and try again later."
     return 1
   fi
 
   workdir="$(mktemp -d "$XX_CACHE_DIR/repo.XXXXXX")" || { method_fail dependency "Could not create a temporary folder in $XX_CACHE_DIR. Check free disk space."; return 1; }
   keyring="$workdir/$id.gpg"
   gh="$workdir/gnupg"
-  # Export only the verified key, via a throw-away keyring home.
+  # Export only the verified key(s), via a throw-away keyring home.
   if ! { mkdir -m 700 "$gh" \
       && run_logged env GNUPGHOME="$gh" gpg --batch --import "$keyfile" \
-      && run_logged env GNUPGHOME="$gh" gpg --batch --export --output "$keyring" "$fpr" \
+      && run_logged env GNUPGHOME="$gh" gpg --batch --export --output "$keyring" "${want[@]}" \
       && [ -s "$keyring" ]; }; then
     rm -rf "$workdir"
     method_fail dependency "Could not prepare the signing key for $name. Retry; details are in the log (latest.log)."

@@ -337,6 +337,18 @@ repo_cat() {
   [ ! -e "$XX_APT_DIR/sources.list.d/r.sources" ]
 }
 
+@test "apt-repo: several pinned keys: the file must hold exactly those; all are exported" {
+  repo_cat
+  CAT_DATA["r|key_fpr"]="$OTHER_FPR,$REPO_FPR"
+  GPG_STUB_FPR="$REPO_FPR" run method_install r
+  [ "$status" -eq 1 ]
+  [ "$(fail_file_class)" = checksum ]
+  [ ! -e "$XX_APT_DIR/sources.list.d/r.sources" ]
+  GPG_STUB_FPR="$REPO_FPR" GPG_STUB_FPR2="$OTHER_FPR" method_install r
+  grep -q "gpg --batch --export --output .* $OTHER_FPR $REPO_FPR" "$STUB_LOG"
+  [ -f "$XX_APT_DIR/sources.list.d/r.sources" ]
+}
+
 @test "apt-repo: a matching SUBKEY with a different primary key fails with class checksum" {
   repo_cat
   GPG_STUB_FPR="$OTHER_FPR" GPG_STUB_SUBFPR="$REPO_FPR" run method_install r

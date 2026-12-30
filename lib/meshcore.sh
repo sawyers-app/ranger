@@ -426,10 +426,32 @@ mc_modemmanager_note() {
 
 # ---- ESP32 (esptool) ----
 
+# mc_esptool_find: print the esptool to use: ours (meshcore-tools puts it in /usr/local/bin),
+# else another one on the PATH. Never Linux Mint's own package: it leaves out the helper
+# program the ESP32, ESP32-S2 and ESP32-S3 need, so it stops with "No such file". rc 1 = none.
+mc_esptool_find() {
+  local p own="${XX_STOW_TARGET:-/usr/local}/bin/esptool"
+  if [ -x "$own" ]; then printf '%s\n' "$own"; return 0; fi
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    [ "$(readlink -f -- "$p")" != "$(readlink -f -- "${XX_MC_MINT_ESPTOOL:-/usr/bin/esptool}")" ] || continue
+    printf '%s\n' "$p"
+    return 0
+  done < <(type -aP esptool esptool.py)
+  return 1
+}
+
 mc_esptool() {
-  if command -v esptool >/dev/null 2>&1; then printf 'esptool\n'; return 0; fi
-  if command -v esptool.py >/dev/null 2>&1; then printf 'esptool.py\n'; return 0; fi
-  mc_fail "esptool (the ESP32 flashing tool) is not installed." "Run: $XX_PREFIX setup --only meshcore-tools"
+  mc_esptool_find && return 0
+  mc_fail "A working esptool (the ESP32 flashing tool) is not installed (Linux Mint's own copy cannot flash every ESP32 board)." "Run: $XX_PREFIX setup --only meshcore-tools"
+}
+
+# _mc_esptool_crashed <exit code> <output>: rc 0 when esptool itself broke (it did not start,
+# or stopped on a Python error) and never got as far as an answer about the board.
+_mc_esptool_crashed() {
+  [ "$1" -lt 126 ] || return 0
+  case "$2" in *"Traceback (most recent call last)"*|*"No such file or directory: "*stub_flasher*) return 0 ;; esac
+  return 1
 }
 
 # mc_esp_image_chip <file>: esptool's name for the chip a full (merged) image is built for,
@@ -471,6 +493,12 @@ mc_esp_detect() {
   _log_write CMD "$tool --port $1 --after no_reset chip_id"
   _log_write INFO "$out"
   if [ "$rc" -ne 0 ]; then
+    line="$(printf '%s\n' "$out" | tr -d '\r' | grep -v '^[[:space:]]*$' | tail -n 1)" || line=""
+    [ -z "$line" ] || ui_note "esptool said: $line" >&2
+    if _mc_esptool_crashed "$rc" "$out"; then
+      mc_fail "esptool (the flashing tool) stopped working. This is a problem with the tool, not with your board, cable or buttons." "Run: $XX_PREFIX setup --only meshcore-tools --reinstall   then try again. If it repeats, report it with the log ($XX_PREFIX log)."
+      return 1
+    fi
     mc_fail "Could not talk to the board on $1 (esptool exit $rc)." "Use a USB data cable (some cables only charge). If it still fails: hold the board's BOOT button, press and let go of RESET, let go of BOOT, and run this again."
     return 1
   fi
@@ -783,12 +811,11 @@ mc_flash_stm32() {
 # mc_doctor_row: one "ok|info|bad<TAB>message<TAB>fix" row: the tools are there, and the
 # firmware saved for offline use is the version the list is for.
 mc_doctor_row() {
-  local ver dir d old="" have=0 t missing=""
-  for t in esptool st-flash; do
-    command -v "$t" >/dev/null 2>&1 || missing+="$t "
-  done
+  local ver dir d old="" have=0 missing=""
+  mc_esptool_find >/dev/null || missing+="a working esptool, "
+  command -v st-flash >/dev/null 2>&1 || missing+="st-flash, "
   if [ -n "$missing" ]; then
-    printf "bad\tThe MeshCore flashing tools are incomplete (missing: %s).\t%s setup --only meshcore-tools\n" "${missing% }" "$XX_PREFIX"
+    printf "bad\tThe MeshCore flashing tools are incomplete (missing: %s).\t%s setup --only meshcore-tools\n" "${missing%, }" "$XX_PREFIX"
     return 0
   fi
   ver="$(mc_version)" || { printf "bad\tThe MeshCore firmware list is missing or damaged.\t%s update\n" "$XX_PREFIX"; return 0; }

@@ -71,7 +71,7 @@ of `apps.sh`.
 | `i386` | `yes` = a 32-bit program; the installer first enables i386 packages. |
 | `core` | `yes` = always installed, never optional (Conky, gum). |
 | `note` | Extra advice shown beside the app. |
-| `key_url`, `key_fpr`, `sources` | `apt-repo` only: the signing key's address, its full 40-character fingerprint, and the `.sources` text (use `\n` for line breaks). |
+| `key_url`, `key_fpr`, `sources` | `apt-repo` only: the signing key's address, its full 40-character fingerprint (when the file holds several keys: all of them, separated by commas; the file must hold exactly those), and the `.sources` text (use `\n` for line breaks). |
 | `menu` | Which Ranger menu category the app goes in, when it should not follow `cat`: `digital winlink packet rig sdr mesh programming propagation maps comms email security utilities`. The app's menu entry is found by `<id>.desktop`, the Flatpak id, the `bin`, the deb's own files, or (jpackage `.deb`s like PFTE) `<pkg>-*.desktop`. |
 | `icon` | Menu icon for an entry the installer writes itself (AppImages, Python/Java apps, Mercury, QtTermTCP...): a PNG in `assets/icons` (square, a standard size such as 64 or 256; installed as `rngr-<id>` in your icon theme) or a stock icon name that Linux Mint's Mint-Y theme has, such as `network-wireless`. Apps whose own package brings a menu entry and icon do not need it. |
 

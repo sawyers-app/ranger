@@ -192,11 +192,11 @@ _mc_download() {
 _mc_ensure_tools() {
   local have=1
   case "$1" in
-    esp32) command -v esptool >/dev/null 2>&1 || command -v esptool.py >/dev/null 2>&1 || have=0 ;;
+    esp32) mc_esptool_find >/dev/null || have=0 ;;
     stm32) command -v st-flash >/dev/null 2>&1 || have=0 ;;
   esac
   [ "$have" = 0 ] || return 0
-  ui_note "The MeshCore flashing tools are not installed yet."
+  ui_note "The MeshCore flashing tools are not installed yet, or need a newer version."
   if [ "$MC_ASK" = 1 ] && ! ui_confirm "Install them now?" --default-yes; then
     mc_fail "The flashing tools are needed to flash this board, so nothing was changed." "Run: $XX_PREFIX setup --only meshcore-tools"
     return 1
@@ -299,6 +299,9 @@ _mc_flash() {
     stm32) mc_flash_stm32 "$path" "$sha" "$erase" || return 1 ;;
   esac
   ui_ok "MeshCore $(mc_version) is on the $board as $(mc_role_label "$role")."
+  if [ "$fam" = esp32 ]; then
+    ui_note "If the board does not start by itself, press its RESET button once (it can stay in flashing mode after its BOOT button was used)."
+  fi
   _mc_next_steps "$role" "$port"
 }
 

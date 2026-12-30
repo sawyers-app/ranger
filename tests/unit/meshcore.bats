@@ -487,6 +487,49 @@ cache() { printf '%s/rngr/meshcore/%s\n' "$XDG_STATE_HOME" "$1"; }
   assert_output --partial "--erase"
 }
 
+# --- which esptool, and what went wrong --------------------------------------------------
+
+@test "esptool: Linux Mint's own copy is never used; ours comes first" {
+  source "$REPO_ROOT/lib/core.sh"; source "$REPO_ROOT/lib/meshcore.sh"
+  xx_paths_init
+  local mint; mint="$(command -v esptool)"
+  XX_MC_MINT_ESPTOOL="$mint" run mc_esptool_find
+  [ "$status" -ne 0 ]
+  XX_MC_MINT_ESPTOOL="$mint" run mc_doctor_row
+  [[ "$output" == bad*"a working esptool"*"setup --only meshcore-tools"* ]]
+  export XX_STOW_TARGET="$T/usr-local"
+  mkdir -p "$XX_STOW_TARGET/bin"; cp "$mint" "$XX_STOW_TARGET/bin/esptool"
+  XX_MC_MINT_ESPTOOL="$mint" run -0 mc_esptool_find
+  [ "$output" = "$XX_STOW_TARGET/bin/esptool" ]
+}
+
+@test "flash: a crash inside esptool is not blamed on the board, cable or buttons" {
+  export ESPTOOL_STUB_RC=1
+  export ESPTOOL_STUB_OUT="Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: 'stub_flasher_32s3.json'"
+  run mc flash --board "Test S3" --role companion-ble --port "$LORA"
+  [ "$status" -ne 0 ]
+  assert_output --partial "esptool said: FileNotFoundError"
+  assert_output --partial "problem with the tool, not with your board"
+  assert_output --partial "setup --only meshcore-tools --reinstall"
+  [[ "$output" != *"BOOT"* ]]
+}
+
+@test "flash: a board that does not answer still gets the cable and button advice, with esptool's reason" {
+  export ESPTOOL_STUB_RC=2 ESPTOOL_STUB_OUT="A fatal error occurred: Failed to connect to ESP32-S3: No serial data received."
+  run mc flash --board "Test S3" --role companion-ble --port "$LORA"
+  [ "$status" -ne 0 ]
+  assert_output --partial "No serial data received"
+  assert_output --partial "BOOT"
+  [[ "$output" != *"problem with the tool"* ]]
+}
+
+@test "flash: an ESP32 board gets the press-RESET hint afterwards" {
+  run mc flash --board "Test S3" --role companion-ble --port "$LORA"
+  [ "$status" -eq 0 ]
+  assert_output --partial "press its RESET button once"
+}
+
 # --- doctor row -------------------------------------------------------------------------
 
 @test "doctor row: saved firmware matches the list, or says how to refresh" {
@@ -594,14 +637,14 @@ bump_fixture() {
 
 # --- catalog row ------------------------------------------------------------------------
 
-@test "catalog: meshcore-tools is an apt row (esptool, stlink-tools) with a doctor row" {
+@test "catalog: meshcore-tools is an apt row (stlink-tools) with a doctor row" {
   run bash -c '
     source lib/brand.sh; source lib/core.sh; source lib/catalog.sh
     xx_paths_init; cat_load
     printf "%s|%s|%s|%s\n" "$(cat_get meshcore-tools method)" "$(cat_get meshcore-tools pkg)" "$(cat_get meshcore-tools cat)" "$(cat_get meshcore-tools platform)"
     cat_has_fn meshcore-tools doctor && meshcore-tools::doctor'
   [ "$status" -eq 0 ]
-  [ "${lines[0]}" = "apt|esptool stlink-tools|mesh|mesh" ]
+  [ "${lines[0]}" = "apt|stlink-tools|mesh|mesh" ]
   [[ "${lines[1]}" == info*"meshcore download --all"* ]]
 }
 
@@ -805,9 +848,11 @@ bump_fixture() {
     source lib/brand.sh; source lib/core.sh; source lib/ui.sh; source lib/catalog.sh
     xx_paths_init; cat_load
     m_apt_remove() { echo "apt remove $1"; }
+    journal_file_uninstall() { echo "file remove $2"; }
     meshcore-tools::remove'
   [ "$status" -eq 0 ]
   assert_output --partial "apt remove meshcore-tools"
+  assert_output --partial "bin/esptool"
   assert_output --partial "rngr/meshcore"
 }
 

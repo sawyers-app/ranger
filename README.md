@@ -132,6 +132,7 @@ overlay (Conky) is always installed and started with your desktop.
 **Security and privacy**
 
 - KeePassXC: Password manager that keeps everything in one encrypted file on your computer.
+- Brave: Web browser that blocks ads and trackers.
 - VeraCrypt: Encrypts a whole drive, a USB stick or a single container file.
 - Kleopatra: Manage OpenPGP keys, and encrypt, sign and check files and email.
 - GPA: A simple window for managing your encryption keys (GnuPG).
@@ -300,7 +301,7 @@ How each kind of board is flashed (the command tells you when):
 
 | Chip | Boards (examples) | How |
 |---|---|---|
-| ESP32 | Heltec V3/V4, T-Beam, T-Deck, Xiao S3/C3, Station G2 | over its USB port with esptool. If it cannot connect: hold BOOT, press and let go of RESET, let go of BOOT, run it again. |
+| ESP32 | Heltec V3/V4, T-Beam, T-Deck, Xiao S3/C3, Station G2 | over its USB port with esptool. If it cannot connect: hold BOOT, press and let go of RESET, let go of BOOT, run it again. If the board does not start after flashing, press RESET once. |
 | nRF52 | RAK4631, T-Echo, T1000-E, Heltec T114, ProMicro | double-tap RESET when told: a new drive appears and the firmware is copied onto it (a drive that was already there is used only if you say yes, or name it with `--drive`) |
 | RP2040 | Pico W, Pico 2 W, RAK11310, Xiao RP2040 | hold BOOTSEL while plugging it in: the RPI-RP2 drive appears |
 | STM32 | Wio-E5, RAK3172, Nucleo-WL55 | through an ST-Link programmer wired to SWDIO, SWCLK, GND and 3.3V (a Nucleo has one built in) |

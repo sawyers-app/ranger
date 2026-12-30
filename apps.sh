@@ -447,10 +447,15 @@ app meshchatx \
   desc="Desktop chat app for Reticulum and LXMF mesh networks." \
   note="A community fork of MeshChat. It converts your old MeshChat data on first run, so the installer copies ~/.reticulum-meshchat to a backup first."
 
-# source: https://packages.ubuntu.com/noble/esptool (and noble/stlink-tools); firmware: https://github.com/meshcore-dev/MeshCore/releases
+# esptool comes from its author: Linux Mint's package leaves out the helper program that the
+# ESP32, ESP32-S2 and ESP32-S3 need, so it cannot flash them. Stay on 4.x: 5.x renamed the
+# commands and changed the output lib/meshcore.sh reads.
+# source: https://github.com/espressif/esptool/releases (and https://packages.ubuntu.com/noble/stlink-tools); firmware: https://github.com/meshcore-dev/MeshCore/releases
 app meshcore-tools \
   name="MeshCore flashing tools" cat=mesh platform=mesh easy=yes hidden=yes \
-  method=apt pkg="esptool stlink-tools" bin=esptool \
+  method=apt pkg=stlink-tools bin=esptool ver=4.14.0 \
+  url="https://github.com/espressif/esptool/releases/download/v{ver}/esptool-v{ver}-linux-amd64.tar.gz" \
+  sha256=7892d8c8e04227dd4fa57dc03b504212c537794c6b27ff9042c0f35bc488bb1f \
   desc="Puts MeshCore firmware on LoRa boards (ESP32, nRF52, RP2040, STM32) with the rngr meshcore command." \
   note="Run 'rngr meshcore' and follow the steps. 'rngr meshcore download --all' saves every firmware file for flashing without internet."
 
@@ -643,6 +648,16 @@ app keepassxc \
   name="KeePassXC" cat=security platform=none easy=yes \
   method=flatpak pkg=org.keepassxc.KeePassXC \
   desc="Password manager that keeps everything in one encrypted file on your computer."
+
+# source: https://brave.com/linux/ (signing keys: https://brave.com/signing-keys/)
+app brave \
+  name="Brave" cat=security platform=none easy=yes \
+  method=apt-repo pkg=brave-browser bin=brave-browser \
+  key_url="https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg" \
+  key_fpr="DBF1A116C220B8C7164F98230686B78420038257,47D32A74E9A9E013A4B4926C68D513D36A73CD96,B2A3DCA350E67256740DF904DE4EC67BE4B0DCA0" \
+  sources="Types: deb\nURIs: https://brave-browser-apt-release.s3.brave.com\nSuites: stable\nComponents: main\nArchitectures: amd64" \
+  desc="Web browser that blocks ads and trackers." \
+  note="Installed from Brave's own software source, so Update Manager keeps it current. Firefox stays installed."
 
 # source: https://veracrypt.io/en/Downloads.html
 app veracrypt \
@@ -2468,11 +2483,33 @@ meshcore-tools::doctor() {
   mc_doctor_row
 }
 
-# meshcore-tools::remove: the generic apt removal, then say where the firmware saved for
+# meshcore-tools::install: st-flash from Linux Mint, and the pinned esptool from its author
+# in /usr/local/bin (Linux Mint's own esptool, if it is there, is left alone and not used).
+meshcore-tools::install() {
+  local dir rc=0
+  m_apt_install meshcore-tools || return 1
+  _m_fetch meshcore-tools || return 1
+  dir="$(mktemp -d "$XX_CACHE_DIR/build.XXXXXX")" \
+    || { method_fail disk_full "Could not create a temporary folder in $XX_CACHE_DIR. Check free disk space and retry."; return 1; }
+  if ! _m_extract "$_M_FILE" "$dir/esptool" || [ ! -f "$dir/esptool/esptool" ]; then
+    method_fail unknown "Could not unpack esptool. Check free disk space and retry; details are in the log (latest.log)."
+    rc=1
+  else
+    _apps_install_bin meshcore-tools "$dir/esptool/esptool" esptool || rc=1
+  fi
+  rm -rf "$dir"
+  return "$rc"
+}
+
+meshcore-tools::check() { m_apt_check meshcore-tools && [ -x "$(_apps_bin_path esptool)" ]; }
+
+# meshcore-tools::remove: the generic removal, then say where the firmware saved for
 # offline use is (kept: it is the user's download, a few hundred MB).
 meshcore-tools::remove() {
   local d="$XX_STATE_DIR/meshcore"
   m_apt_remove meshcore-tools || return 1
+  journal_file_uninstall install "$(_apps_bin_path esptool)" \
+    || { method_fail unknown "The esptool in $(_apps_tgt)/bin could not be removed. Check that sudo works ('sudo -v') and retry."; return 1; }
   [ -d "$d" ] || return 0
   ui_note "The MeshCore firmware saved for offline use is still in $d. Delete that folder to free the space if you no longer need it."
 }

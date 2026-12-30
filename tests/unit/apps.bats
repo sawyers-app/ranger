@@ -442,7 +442,7 @@ patch_fixture() {
 
 # --- part B: comms, security, utilities, desktop ---------------------------
 
-PART_B_IDS="signal session simplex adamant thunderbird protonmail tuta nmail blackmail localsend keepassxc veracrypt kleopatra gpa gtkhash pgpony pfte wireshark etcher lynis opensnitch fail2ban ufw libreoffice audio adb uad-ng vicinae conky wine gum jq"
+PART_B_IDS="brave signal session simplex adamant thunderbird protonmail tuta nmail blackmail localsend keepassxc veracrypt kleopatra gpa gtkhash pgpony pfte wireshark etcher lynis opensnitch fail2ban ufw libreoffice audio adb uad-ng vicinae conky wine gum jq"
 
 @test "every app from the Task 12 table is in the catalog" {
   local id missing=""
@@ -490,9 +490,15 @@ PART_B_IDS="signal session simplex adamant thunderbird protonmail tuta nmail bla
   [ "$(cat_get lynis key_url)" = https://packages.cisofy.com/keys/cisofy-software-public.key ]
   local id
   for id in $(cat_ids_where method apt-repo); do
-    [[ "$(cat_get "$id" key_fpr)" =~ ^[0-9A-F]{40}$ ]] || { echo "$id key_fpr"; false; }
+    [[ "$(cat_get "$id" key_fpr)" =~ ^[0-9A-F]{40}(,[0-9A-F]{40})*$ ]] || { echo "$id key_fpr"; false; }
     [[ "$(cat_get "$id" key_url)" == https://* ]] || { echo "$id key_url"; false; }
   done
+}
+
+@test "Brave is an apt repository with its three signing keys pinned" {
+  [ "$(cat_get brave method)" = apt-repo ]
+  [ "$(cat_get brave pkg)" = brave-browser ]
+  [ "$(cat_get brave key_fpr | tr ',' '\n' | sort -u | grep -c .)" = 3 ]
 }
 
 @test "KeePassXC and Kleopatra come from Flathub" {
@@ -529,7 +535,7 @@ PART_B_IDS="signal session simplex adamant thunderbird protonmail tuta nmail bla
   [ "$(cat_get pfte method)" = deb ]
   [[ "$(cat_get pfte url)" == https://paranoiaworks.com/download/* ]]
   local id
-  for id in signal session simplex adamant thunderbird protonmail tuta nmail blackmail localsend keepassxc veracrypt kleopatra gpa gtkhash pgpony pfte wireshark etcher libreoffice audio adb uad-ng vicinae conky gum jq; do
+  for id in signal session simplex adamant thunderbird protonmail tuta nmail blackmail localsend keepassxc brave veracrypt kleopatra gpa gtkhash pgpony pfte wireshark etcher libreoffice audio adb uad-ng vicinae conky gum jq; do
     [ "$(cat_get "$id" easy)" = yes ] || { echo "$id should be easy=yes"; false; }
   done
 }
@@ -734,6 +740,48 @@ opensnitch_fixture() {
   DPKG_STUB_INSTALLED="opensnitch python3-opensnitch-ui" method_check opensnitch
   DPKG_STUB_INSTALLED="opensnitch" run method_check opensnitch
   [ "$status" -ne 0 ]
+}
+
+# meshcore-tools: st-flash from apt, esptool from its author pinned by checksum
+
+meshcore_tools_fixture() {
+  local d="$BATS_TEST_TMPDIR/esp"
+  mkdir -p "$d/esptool-linux-amd64" "$XX_CACHE_DIR/downloads"
+  printf '#!/bin/sh\necho good\n' > "$d/esptool-linux-amd64/esptool"
+  chmod 755 "$d/esptool-linux-amd64/esptool"
+  tar -C "$d" -czf "$d/esptool-test.tar.gz" esptool-linux-amd64
+  CAT_DATA["meshcore-tools|sha256"]="$(sha256sum "$d/esptool-test.tar.gz" | cut -d' ' -f1)"
+  CAT_DATA["meshcore-tools|url"]="https://example.test/esptool-test.tar.gz"
+  cp "$d/esptool-test.tar.gz" "$XX_CACHE_DIR/downloads/esptool-test.tar.gz"
+}
+
+@test "meshcore-tools installs st-flash and the pinned esptool, not Linux Mint's; remove takes it away" {
+  meshcore_tools_fixture
+  method_install meshcore-tools
+  grep -q 'apt-get install -y stlink-tools' "$STUB_LOG"
+  run -1 grep -q 'apt-get install.* esptool' "$STUB_LOG"
+  [ "$("$XX_STOW_TARGET/bin/esptool")" = good ]
+  DPKG_STUB_INSTALLED="stlink-tools" method_check meshcore-tools
+  [ -z "$(find "$XX_CACHE_DIR" -maxdepth 1 -name 'build.*')" ]
+  method_remove meshcore-tools
+  [ ! -e "$XX_STOW_TARGET/bin/esptool" ]
+}
+
+@test "meshcore-tools: Linux Mint's packages alone do not count as installed (so an older install is repaired)" {
+  DPKG_STUB_INSTALLED="esptool stlink-tools" run method_check meshcore-tools
+  [ "$status" -ne 0 ]
+}
+
+@test "meshcore-tools: an older install (no esptool of ours) can still be removed" {
+  DPKG_STUB_INSTALLED="stlink-tools" method_remove meshcore-tools
+}
+
+@test "meshcore-tools: an esptool with the wrong checksum is not installed" {
+  meshcore_tools_fixture
+  CAT_DATA["meshcore-tools|sha256"]="$(printf '0%.0s' {1..64})"
+  run method_install meshcore-tools
+  [ "$status" -ne 0 ]
+  [ ! -e "$XX_STOW_TARGET/bin/esptool" ]
 }
 
 # wine: apt packages, 32-bit support, upstream winetricks pinned by checksum
