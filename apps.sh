@@ -73,7 +73,7 @@
 #   icon         Menu icon for an entry the installer writes itself (AppImages,
 #                Python/Java apps, Mercury, QtTermTCP...): a PNG file name in
 #                assets/icons (AmRRON's images, installed into your icon theme as
-#                rngr-<id>), or a stock icon name such as network-wireless.
+#                ranger-<id>), or a stock icon name such as network-wireless.
 #
 # OVERRIDES
 #   When one app needs special steps, define functions named
@@ -829,7 +829,7 @@ _apps_write_launcher() {
   path="$(_apps_launcher_path "$name")"
   mkdir -p "$(dirname "$path")" || return 1
   {
-    printf '#!/bin/sh\n# Written by %s. Delete it, or reinstall the app, to change it.\ncd %s || exit 1\nexec' "$XX_NAME" "$(_apps_sq "$dir")"
+    printf '#!/bin/sh\n# Written by %s. Delete it, or reinstall the app, to change it.\ncd %s || exit 1\nexec' "$XX_DISPLAY_NAME" "$(_apps_sq "$dir")"
     for arg in "$@"; do
       printf ' %s' "$(_apps_sq "$arg")"
     done
@@ -1157,7 +1157,7 @@ _commstatone_clean_db() {
   for t in StatRep_Data bulletins_Data checkins_Data heard_Data members_Data responder_Data Settings_Data NETS marquees_Data; do
     sql+="DELETE FROM $t;"$'\n'
   done
-  sql+="INSERT INTO marquees_Data (idnum,callsign,groupname,date,color,message) VALUES ('0000','RNGR','RNGR','$now','1','Welcome to CommStat One');"$'\n'
+  sql+="INSERT INTO marquees_Data (idnum,callsign,groupname,date,color,message) VALUES ('0000','RANGER','RANGER','$now','1','Welcome to CommStat One');"$'\n'
   sql+="VACUUM;"$'\n'
   printf '%s' "$sql" | run_logged sqlite3 "$db" \
     || { method_fail unknown "Could not empty the old sample traffic in $db. Delete that file and run 'ranger setup --only commstatone' again; details are in the log (latest.log)."; return 1; }
@@ -1281,7 +1281,7 @@ _findardop_vara() {
 }
 
 _FINDARDOP_BINS=(findardop getardoplist findvara getvaralist)
-_FINDARDOP_UNITS=(rngr-gatewaylist.service rngr-gatewaylist.timer)
+_FINDARDOP_UNITS=(ranger-gatewaylist.service ranger-gatewaylist.timer)
 
 findardop::check() {
   local b
@@ -1296,7 +1296,7 @@ findardop::configure() {
   # shellcheck disable=SC2034
   XX_GETVARALIST_BIN="$(_apps_bin_path getvaralist)"
   _apps_units_write "${_FINDARDOP_UNITS[@]}" || return 1
-  _apps_units_enable rngr-gatewaylist.timer
+  _apps_units_enable ranger-gatewaylist.timer
 }
 
 findardop::remove() {
@@ -1566,7 +1566,7 @@ voacapl::configure() {
 #     address is the one in AmRRON's public setup script.
 #   - The ratspeak.org community hubs Ruby and Emerald are added switched OFF (they
 #     connect over the internet); change their interface_enabled to true to use them.
-#   - rnsd runs as the user service rngr-rnsd, so every Reticulum app shares one
+#   - rnsd runs as the user service ranger-rnsd, so every Reticulum app shares one
 #     instance. An rnsd.service made by AmRRON's own script is left alone.
 _RNS_AMRRONNET_HOST=31.220.30.74
 _RNS_AMRRONNET_PORT=4242
@@ -1664,7 +1664,7 @@ reticulum::configure() {
   reticulum_write_config || return 1
   dir="$(user_unit_dir)"
   if [ -e "$dir/rnsd.service" ] || [ -e /etc/systemd/system/rnsd.service ]; then
-    ui_note "Reticulum: an rnsd.service from another setup script already runs rnsd, so it was left as it is and rngr-rnsd was not added."
+    ui_note "Reticulum: an rnsd.service from another setup script already runs rnsd, so it was left as it is and ranger-rnsd was not added."
     return 0
   fi
   # pipx puts rnsd in ~/.local/bin unless PIPX_BIN_DIR says otherwise (AmRRON's script
@@ -1674,14 +1674,14 @@ reticulum::configure() {
   if [ -z "$XX_RNSD_BIN" ] && [ -x "$HOME/.local/bin/rnsd" ]; then XX_RNSD_BIN="$HOME/.local/bin/rnsd"; fi
   if [ -z "$XX_RNSD_BIN" ]; then
     XX_RNSD_BIN="$HOME/.local/bin/rnsd"
-    ui_note "Reticulum: rnsd was not found on your PATH, so the rngr-rnsd service expects it at $XX_RNSD_BIN. If it lives elsewhere, run: $XX_CMD setup --only reticulum"
+    ui_note "Reticulum: rnsd was not found on your PATH, so the ranger-rnsd service expects it at $XX_RNSD_BIN. If it lives elsewhere, run: $XX_CMD setup --only reticulum"
   fi
-  _apps_units_write rngr-rnsd.service || return 1
-  _apps_units_enable rngr-rnsd.service
+  _apps_units_write ranger-rnsd.service || return 1
+  _apps_units_enable ranger-rnsd.service
 }
 
 reticulum::remove() {
-  _apps_units_remove rngr-rnsd.service || return 1
+  _apps_units_remove ranger-rnsd.service || return 1
   m_pipx_remove reticulum || return 1
   [ ! -f "$(_rns_cfg)" ] || ui_note "Removed Reticulum, but kept your settings in $(_rns_cfg). Delete ~/.reticulum yourself if you don't need it."
 }
@@ -1722,9 +1722,9 @@ reticulum_set_amrronnet() {
       return 1
     fi
     ui_ok "Added AmRRONNet to $(_rns_cfg)."
-    if user_session_ok && [ -e "$(user_unit_dir)/rngr-rnsd.service" ]; then
-      run_logged systemctl --user try-restart rngr-rnsd.service \
-        || ui_note "Restart Reticulum to use it: systemctl --user restart rngr-rnsd"
+    if user_session_ok && [ -e "$(user_unit_dir)/ranger-rnsd.service" ]; then
+      run_logged systemctl --user try-restart ranger-rnsd.service \
+        || ui_note "Restart Reticulum to use it: systemctl --user restart ranger-rnsd"
     fi
   else
     ui_note "Reticulum is not set up yet; AmRRONNet is added when you install it: $XX_CMD setup --only reticulum"
@@ -1761,13 +1761,13 @@ sdrpp::configure() { radio_sdr_apply; }
 # `Label|field`; configure turns them into Conky lines and renders
 # config/templates/conky.conf.tmpl to ~/.config/conky/<name>.conf.
 # nets.conf (the "Next net" rows) is seeded the same way. An "amcon" row also
-# switches on the rngr-amcon.timer user unit that fetches the AmCON level; with no
+# switches on the ranger-amcon.timer user unit that fetches the AmCON level; with no
 # such row the timer is switched off, so nothing is fetched unless it is shown.
 conky::configure() {
   local sections="$XX_CONFIG_DIR/conky-sections" status qstatus n=0 line label field body i amcon=off
-  local conf="${XDG_CONFIG_HOME:-$HOME/.config}/conky/$XX_NAME.conf"
-  local auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$XX_NAME-conky.desktop"
-  status="$XX_REPO_DIR/config/conky/rngr-status.sh"
+  local conf="${XDG_CONFIG_HOME:-$HOME/.config}/conky/$XX_PREFIX.conf"
+  local auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$XX_PREFIX-conky.desktop"
+  status="$XX_REPO_DIR/config/conky/ranger-status.sh"
   if [ ! -f "$sections" ]; then
     { mkdir -p "$XX_CONFIG_DIR" && cp "$XX_REPO_DIR/config/conky/conky-sections.default" "$sections"; } \
       || { method_fail unknown "Could not create $sections. Check free disk space and permissions on ~/.config."; return 1; }
@@ -1832,7 +1832,7 @@ conky::configure() {
       "Exec=conky -c $(_m_desktop_quote "$conf")" X-GNOME-Autostart-Delay=10 X-GNOME-Autostart-enabled=true Terminal=false; } \
     || { method_fail unknown "Could not write the autostart entry $auto. Check free disk space and permissions on ~/.config."; return 1; }
   _apps_amcon_timer "$amcon"
-  if [ -n "${DISPLAY:-}" ] && ! pgrep -u "$(id -u)" -f "conky.*$XX_NAME.conf" >/dev/null 2>&1; then
+  if [ -n "${DISPLAY:-}" ] && ! pgrep -u "$(id -u)" -f "conky.*$XX_PREFIX.conf" >/dev/null 2>&1; then
     run_logged conky -d -c "$conf" \
       || log_warn "Conky could not start now. It will start at your next login; to try again run: conky -c $conf"
   fi
@@ -1841,20 +1841,20 @@ conky::configure() {
 # conky::remove: the package, plus the panel's autostart entry and the AmCON timer.
 conky::remove() {
   _apps_amcon_timer off
-  rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$XX_NAME-conky.desktop"
+  rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$XX_PREFIX-conky.desktop"
   m_apt_remove conky
 }
 
 # _apps_amcon_timer <on|off>: install and start, or stop and remove, the
-# rngr-amcon.timer user unit. Problems are warnings: the panel works without it
+# ranger-amcon.timer user unit. Problems are warnings: the panel works without it
 # (the AmCON row then says how old its value is).
 _apps_amcon_timer() {
   local dir out
-  local svc="rngr-amcon.service" tmr="rngr-amcon.timer"
+  local svc="ranger-amcon.service" tmr="ranger-amcon.timer"
   dir="$(user_unit_dir)"
   if [ "$1" = on ]; then
     # shellcheck disable=SC2034  # read by template_render (indirect expansion)
-    AMCON_FETCH="$XX_REPO_DIR/config/conky/rngr-amcon-fetch.sh"
+    AMCON_FETCH="$XX_REPO_DIR/config/conky/ranger-amcon-fetch.sh"
     case "$AMCON_FETCH" in
       *[\"\\%\$]*|*$'\n'*)
         log_warn "Conky: the AmCON level cannot be fetched because the installer folder ($XX_REPO_DIR) has a character systemd cannot handle (\" \\ % \$). Move the installer to a plain path such as ~/.local/share and run '$XX_CMD setup --only conky' again."
@@ -2256,7 +2256,7 @@ _apps_vicinae_template() {
 
 # The shortcut's name in Keyboard settings: ours alone, so a "Vicinae" shortcut you made
 # yourself is never taken over or removed.
-_apps_vicinae_shortcut() { printf 'Vicinae (%s)\n' "$XX_PREFIX"; }
+_apps_vicinae_shortcut() { printf 'Vicinae (%s)\n' "$XX_DISPLAY_NAME"; }
 
 vicinae::configure() {
   _apps_vicinae_template

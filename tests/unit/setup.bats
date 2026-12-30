@@ -38,11 +38,11 @@ harden_menu() { echo "harden_menu" >> "$CALLS"; }
 harden_apply() { echo "harden_apply $*" >> "$CALLS"; }
 harden_undo() { echo "harden_undo" >> "$CALLS"; }
 CAT
-  STATE="$XDG_STATE_HOME/rngr/state.tsv"
-  CONF="$XDG_CONFIG_HOME/rngr"
+  STATE="$XDG_STATE_HOME/ranger-radio/state.tsv"
+  CONF="$XDG_CONFIG_HOME/ranger-radio"
   # The Linux Mint update offer: the earlier tests model a user who already said no,
   # so their scripted answers are not used up by it. The upgrade tests remove this.
-  UPG="$XDG_STATE_HOME/rngr/system-update"
+  UPG="$XDG_STATE_HOME/ranger-radio/system-update"
   mkdir -p "${UPG%/*}"
   printf 'declined 1\n' > "$UPG"
   export XX_REBOOT_REQUIRED_FILE="$BATS_TEST_TMPDIR/reboot-required"
@@ -266,8 +266,8 @@ CAT
   installed conky gum
   run ranger setup --only wsjtx --yes
   [ "$status" -eq 0 ]
-  [ -L "$XDG_STATE_HOME/rngr/logs/latest.log" ]
-  grep -q 'wsjtx begin' "$XDG_STATE_HOME/rngr/logs/latest.log"
+  [ -L "$XDG_STATE_HOME/ranger-radio/logs/latest.log" ]
+  grep -q 'wsjtx begin' "$XDG_STATE_HOME/ranger-radio/logs/latest.log"
 }
 
 @test "minor4: setup --force continues on an unsupported OS but does not reinstall current apps" {
@@ -479,7 +479,7 @@ make_fixture_repo() {
   local t
   for t in "$@"; do git -C "$FIX" tag "$t"; done
   export XX_REPO_URL="file://$FIX" XX_INSTALL_ALLOW_FILE=1
-  SRC="$XDG_DATA_HOME/rngr/src"
+  SRC="$XDG_DATA_HOME/ranger-radio/src"
 }
 
 @test "install.sh refuses to run as root" {
@@ -537,7 +537,7 @@ make_fixture_repo() {
   [ "$status" -eq 0 ]
   run bash "$REPO_ROOT/install.sh" --help
   [ "$status" -eq 0 ]
-  [ "$(grep -c 'rngr installer' "$HOME/.bashrc")" -eq 1 ]
+  [ "$(grep -c 'ranger installer' "$HOME/.bashrc")" -eq 1 ]
 }
 
 @test "install.sh leaves .bashrc alone when ~/.local/bin is already on PATH" {
@@ -753,40 +753,6 @@ CAT
   [ "$(readlink "$HOME/.local/bin/ranger")" = /opt/pipx/ranger ]
 }
 
-@test "the old rngr command is replaced by ranger, with the ARDOP screen menu entry" {
-  local bin="$HOME/.local/bin" apps="$XDG_DATA_HOME/applications"
-  mkdir -p "$bin" "$apps"
-  ln -s "$REPO_ROOT/bin/dispatch" "$bin/rngr"
-  printf "Comment=ARDOP's web screen (runs: rngr mode gui)\nExec=bash -c \"%s/rngr mode gui; read\"\n" "$bin" > "$apps/ardopcf.desktop"
-  # Typed by its old name: it says the new one and is gone.
-  run "$bin/rngr" log --failures
-  [ "$status" -eq 2 ]
-  [[ "$output" == *"Run: ranger log --failures"* ]]
-  [ ! -L "$bin/rngr" ]
-  [ "$(readlink -f "$bin/ranger")" = "$(readlink -f "$REPO_ROOT/bin/dispatch")" ]
-  grep -qF "$bin/ranger mode gui; read" "$apps/ardopcf.desktop"
-  run grep -q rngr "$apps/ardopcf.desktop"
-  [ "$status" -ne 0 ]
-  # The installer made the new link and starts it: the old one goes too.
-  ln -s "$REPO_ROOT/bin/dispatch" "$bin/rngr"
-  run "$bin/ranger" log --failures
-  [ ! -L "$bin/rngr" ]
-  # Somebody else's rngr stays.
-  ln -s /bin/true "$bin/rngr"
-  run "$bin/ranger" log --failures
-  [ -L "$bin/rngr" ]
-}
-
-@test "the old command stays while another program is called ranger" {
-  local bin="$HOME/.local/bin"
-  mkdir -p "$bin"
-  ln -s "$REPO_ROOT/bin/dispatch" "$bin/rngr"
-  ln -s /bin/true "$bin/ranger"
-  "$REPO_ROOT/bin/dispatch" log --failures || true # allow-fail: only the links matter here
-  [ -L "$bin/rngr" ]
-  [ "$(readlink "$bin/ranger")" = /bin/true ]
-}
-
 @test "fix6: install.sh refuses a non-amd64 computer" {
   make_fixture_repo v0.1.0
   UNAME_STUB_M=aarch64 run bash "$REPO_ROOT/install.sh" --help
@@ -870,7 +836,7 @@ CAT
   grep -qx 'winlink=s3cretPW' "$CONF/secrets.conf"
   [ "$(stat -c %a "$CONF/secrets.conf")" = 600 ]
   [[ "$output" != *s3cretPW* ]]
-  run grep -rq s3cretPW "$XDG_STATE_HOME/rngr"
+  run grep -rq s3cretPW "$XDG_STATE_HOME/ranger-radio"
   [ "$status" -ne 0 ]
 }
 
@@ -901,7 +867,7 @@ amrronnet_flow() {
   grep -qx 'amrronnet_pass=FakePassWordXYZ1' "$CONF/secrets.conf"
   [[ "$output" != *FakeNetXYZ* ]]
   [[ "$output" != *FakePassWordXYZ1* ]]
-  run grep -rqE 'FakeNetXYZ|FakePassWordXYZ1' "$XDG_STATE_HOME/rngr"
+  run grep -rqE 'FakeNetXYZ|FakePassWordXYZ1' "$XDG_STATE_HOME/ranger-radio"
   [ "$status" -ne 0 ]
 }
 
@@ -992,7 +958,7 @@ _probe_repo() { # _probe_repo <cmd_main body>: a repo copy with cmd/probe.sh
 }
 
 @test "I7: an unexpected failure says what went wrong and where the log is, once" {
-  _probe_repo 'f() { mkdir /proc/rngr-nope 2>/dev/null; }; f'
+  _probe_repo 'f() { mkdir /proc/ranger-nope 2>/dev/null; }; f'
   run env XX_REPO_DIR="$r" "$r/bin/dispatch" probe
   [ "$status" -eq 1 ]
   [[ "$output" == *"Something went wrong (exit 1). See: ranger log"* ]]
@@ -1017,10 +983,10 @@ _probe_repo() { # _probe_repo <cmd_main body>: a repo copy with cmd/probe.sh
 
 @test "I7: grid whose settings render fails print its error, not the generic line" {
   h="$BATS_TEST_TMPDIR/home"
-  mkdir -p "$h/.config/pat/config.json" "$h/.config/rngr"
-  printf 'XX_CALL=KD7ABC\nXX_GRID=CN87up\n' > "$h/.config/rngr/user.conf"
-  mkdir -p "$h/.local/state/rngr"
-  printf 'pat\t1.1.0\tdeb\tok\t1\n' > "$h/.local/state/rngr/state.tsv"
+  mkdir -p "$h/.config/pat/config.json" "$h/.config/ranger-radio"
+  printf 'XX_CALL=KD7ABC\nXX_GRID=CN87up\n' > "$h/.config/ranger-radio/user.conf"
+  mkdir -p "$h/.local/state/ranger-radio"
+  printf 'pat\t1.1.0\tdeb\tok\t1\n' > "$h/.local/state/ranger-radio/state.tsv"
   run env HOME="$h" XDG_CONFIG_HOME="$h/.config" XDG_DATA_HOME="$h/.local/share" XDG_STATE_HOME="$h/.local/state" \
     "$REPO_ROOT/bin/dispatch" grid CN88
   [ "$status" -ne 0 ]
@@ -1085,8 +1051,8 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   run ranger setup <<< "$(printf '\nq\n')"
   [ "$status" -eq 0 ]
   ran_mint_upgrade
-  grep -q 'mintupdate-cli' "$XDG_STATE_HOME/rngr/logs/latest.log"
-  grep -q 'using mintupdate-cli' "$XDG_STATE_HOME/rngr/logs/latest.log"
+  grep -q 'mintupdate-cli' "$XDG_STATE_HOME/ranger-radio/logs/latest.log"
+  grep -q 'using mintupdate-cli' "$XDG_STATE_HOME/ranger-radio/logs/latest.log"
   # sudo -v before the update (the keep-alive asks once, then refreshes in the background)
   [ "$(grep -n '^sudo -v' "$STUB_LOG" | tail -n 1 | cut -d: -f1)" -lt "$(grep -n '^sudo LC_ALL=C .*mintupdate-cli' "$STUB_LOG" | cut -d: -f1)" ]
 }
@@ -1221,7 +1187,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf 'upgrade system\ninstall wsjtx\nreboot')" ]
   [[ "$output" == *"$REBOOT_NOW_Q [Y/n]"*"you will be asked again at the end"*"WSJT-X"*"$REBOOT_END_Q [Y/n]"* ]]
-  grep -q 'Restarting the computer' "$XDG_STATE_HOME/rngr/logs/latest.log"
+  grep -q 'Restarting the computer' "$XDG_STATE_HOME/ranger-radio/logs/latest.log"
 }
 
 @test "restart: the menu run asks when the menu is left, and no means no" {
@@ -1335,7 +1301,7 @@ no_mintupdate() { # a PATH whose stubs have no mintupdate-cli (a non-Mint system
   grep -qx 'sudo LC_ALL=C apt-get update' "$STUB_LOG"
   grep -qx 'sudo LC_ALL=C DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Status-Fd=2 full-upgrade' "$STUB_LOG"
   run ! grep -q mintupdate-cli "$STUB_LOG"
-  grep -q 'mintupdate-cli not found, using apt-get' "$XDG_STATE_HOME/rngr/logs/latest.log"
+  grep -q 'mintupdate-cli not found, using apt-get' "$XDG_STATE_HOME/ranger-radio/logs/latest.log"
   grep -qx 'install wsjtx' "$CALLS"
 }
 
@@ -1449,8 +1415,8 @@ n_upgrades() { grep -c '^mintupdate-cli upgrade' "$STUB_LOG"; }
   run ranger setup --upgrade --yes
   [ "$status" -eq 0 ]
   [[ "$output" == *"… Updating Linux Mint"*"downloading file"*"installed "*" of 3 — now: "*"Linux Mint is up to date"* ]]
-  run ! grep -q 'status:' "$XDG_STATE_HOME/rngr/logs/latest.log"
-  grep -q 'Setting up pkg3' "$XDG_STATE_HOME/rngr/logs/latest.log"
+  run ! grep -q 'status:' "$XDG_STATE_HOME/ranger-radio/logs/latest.log"
+  grep -q 'Setting up pkg3' "$XDG_STATE_HOME/ranger-radio/logs/latest.log"
 }
 
 @test "progress: on a terminal the update redraws one line with a bar, fitted to the width" {
@@ -1550,11 +1516,11 @@ F
   have_user
   installed conky gum
   run -0 ranger setup --only js8call --yes
-  [ -f "$XDG_CONFIG_HOME/systemd/user/rngr-update-check.timer" ]
-  rm -f "$XDG_CONFIG_HOME/systemd/user/rngr-update-check."*
+  [ -f "$XDG_CONFIG_HOME/systemd/user/ranger-update-check.timer" ]
+  rm -f "$XDG_CONFIG_HOME/systemd/user/ranger-update-check."*
   printf 'UPDATE_NOTIFY=off\n' > "$CONF/update.conf"
   run -0 ranger setup --only wsjtx --yes
-  [ ! -e "$XDG_CONFIG_HOME/systemd/user/rngr-update-check.timer" ]
+  [ ! -e "$XDG_CONFIG_HOME/systemd/user/ranger-update-check.timer" ]
 }
 
 @test "date tags: install.sh picks the newest of vYY.M.D and a same-day vYY.M.D.N; malformed tags are ignored" {
@@ -1619,7 +1585,7 @@ F
   [[ "$output" == *"The update was stopped part-way"* ]]
   grep -qx 'stub got INT' "$STUB_LOG"
   grep -qx 'stub finished on its own' "$STUB_LOG"
-  grep -qx 'late line 8' "$XDG_STATE_HOME/rngr/logs/latest.log"
+  grep -qx 'late line 8' "$XDG_STATE_HOME/ranger-radio/logs/latest.log"
 }
 
 @test "restart fix (M4): Ctrl+C during the installs still says to restart" {

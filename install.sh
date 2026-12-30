@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/sawyers-app/ranger/main/install.sh | bash
 #
-# It downloads the installer with git into ~/.local/share/rngr/src, puts one
+# It downloads the installer with git into ~/.local/share/ranger-radio/src, puts one
 # command, "ranger", in ~/.local/bin, and starts "ranger setup". Running it again
 # updates an existing copy instead. Anything after the command is passed on to
 # "ranger setup" (for example: --easy).
@@ -22,7 +22,7 @@ _INSTALL_REPO_URL="https://github.com/sawyers-app/ranger.git"
 
 # Must match lib/brand.sh (a test checks that the two stay the same).
 XX_CMD="ranger"
-XX_NAME="rngr"
+XX_NAME="ranger-radio"
 
 _install_say()  { printf '%s\n' "$*"; }
 _install_warn() { printf 'Warning: %s\n' "$*" >&2; }
@@ -146,7 +146,7 @@ _install_launcher() {
 
 # _install_path: make sure ~/.local/bin is on PATH now and in future terminals.
 _install_path() {
-  local bin="$HOME/.local/bin" rc="$HOME/.bashrc" marker="# added by the $XX_NAME installer"
+  local bin="$HOME/.local/bin" rc="$HOME/.bashrc" marker="# added by the $XX_CMD installer"
   case ":$PATH:" in
     *":$bin:"*) return 0 ;;
   esac

@@ -2,7 +2,7 @@
 # Radio modes: which background services (systemd --user units) and GUI apps each
 # mode needs, plus the Maidenhead grid helpers used by `ranger grid`.
 #
-# Units are rendered from config/templates/systemd/rngr-<name>.service.tmpl into
+# Units are rendered from config/templates/systemd/ranger-<name>.service.tmpl into
 # ~/.config/systemd/user (user scope: no sudo) and removed again when the mode stops.
 # Only one mode is active at a time; the name is kept in $XX_STATE_DIR/mode.
 # Tri-Mode (trimode) is one mode that runs ARDOP, fldigi and JS8Call together: all three
@@ -93,7 +93,7 @@ mode_units_for() {
 # _mode_vara_launcher <vara-hf|vara-fm>: the launcher script 'vara' installs.
 _mode_vara_launcher() { printf '%s/bin/%s-%s\n' "$XX_DATA_DIR" "$XX_PREFIX" "$1"; }
 
-_mode_unit_name() { printf 'rngr-%s.service\n' "$1"; }
+_mode_unit_name() { printf 'ranger-%s.service\n' "$1"; }
 
 # _mode_safe <value>: rc 0 if the value is safe to put in a unit's ExecStart line.
 _mode_safe() { [[ "${1:-}" =~ ^[A-Za-z0-9._:,=/+-]+$ ]]; }
@@ -150,7 +150,7 @@ _mode_rigctld_args() {
 }
 
 # The pseudo serial port the ardop-cat unit makes (%t = $XDG_RUNTIME_DIR, expanded by systemd).
-_MODE_ARDOP_PTY='%t/rngr-ardop-cat'
+_MODE_ARDOP_PTY='%t/ranger-ardop-cat'
 # ardopcf's CAT key strings, in hex: rigctld's "T 1\n" (transmit) and "T 0\n" (receive).
 # Adapted from AmRRON's AmRRON-TriMode-Setup.sh (GPL-3.0, gitlab.com/amrron/setup-scripts).
 _MODE_ARDOP_KEY='5420310A'
@@ -278,7 +278,7 @@ _mode_ardop_args() {
       return 1
     fi
   done
-  # -G first (rngr-ardop-run finds it anywhere, this is belt and braces).
+  # -G first (ranger-ardop-run finds it anywhere, this is belt and braces).
   if [ "${_MODE_ARDOP_GUI:-0}" = 1 ]; then out="-G $(_mode_ardop_gui_port "$port") "; fi
   if [ "$keyed" = 1 ]; then out+="-c $_MODE_ARDOP_PTY:38400 -k $_MODE_ARDOP_KEY -u $_MODE_ARDOP_UNKEY "; fi
   printf '%s\n' "$out-l $XX_LOG_DIR $port $cap $play"
@@ -300,7 +300,7 @@ _mode_ardop_pulse() {
 }
 
 # _mode_ardop_run: the script the ardop unit runs (it starts ardopcf; see _mode_write_ardop_run).
-_mode_ardop_run() { printf '%s/bin/rngr-ardop-run\n' "$XX_DATA_DIR"; }
+_mode_ardop_run() { printf '%s/bin/ranger-ardop-run\n' "$XX_DATA_DIR"; }
 
 # _mode_ufw_paths: ufw's world-readable settings and its rule files (the rule files themselves
 # are root-only, but their change times can be read by anyone).
@@ -330,7 +330,7 @@ _mode_write_ardop_run() {
   for v in "$f" "$XX_UFW_CONF_PATH" "$XX_UFW_DEFAULTS_PATH" "$XX_UFW_RULES_PATH" "$XX_RIGCTL_BIN"; do
     _mode_safe "$v" || { log_error "Path '$v' has characters that cannot go in a service file."; return 1; }
   done
-  template_render "$(_tpl_dir)/rngr-ardop-run.sh.tmpl" "$f"
+  template_render "$(_tpl_dir)/ranger-ardop-run.sh.tmpl" "$f"
 }
 
 # _mode_validate <mode> <units…>: in a subshell, check the radio settings every unit will use

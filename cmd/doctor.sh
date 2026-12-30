@@ -58,7 +58,7 @@ _doctor_required_groups() {
 
 _doctor_conky_installed() { command -v conky >/dev/null 2>&1; }
 _doctor_conky_running() { pgrep -x conky >/dev/null 2>&1; }
-_doctor_conky_start_hint() { printf 'conky -d -c %s/conky/%s.conf' "${XDG_CONFIG_HOME:-$HOME/.config}" "$XX_NAME"; }
+_doctor_conky_start_hint() { printf 'conky -d -c %s/conky/%s.conf' "${XDG_CONFIG_HOME:-$HOME/.config}" "$XX_PREFIX"; }
 
 _doctor_mode_file() { printf '%s/mode\n' "$XX_STATE_DIR"; }
 
@@ -378,7 +378,7 @@ _doctor_keys() {
       _doctor_bad "Caps Lock is set up as your Hyper key, but keyd is not running." "sudo systemctl restart keyd   (or put Caps Lock back: $XX_CMD keys --hyper off)"
     fi
   fi
-  name="Vicinae ($XX_PREFIX)"
+  name="Vicinae ($XX_DISPLAY_NAME)"
   keys_shortcut_recorded "$name" || return 0
   if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     _doctor_info "Vicinae's Alt+Space shortcut can only be checked from your desktop."

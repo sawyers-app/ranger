@@ -27,7 +27,7 @@ setup() {
 }
 
 gps() { ln -s ../../ttyACM0 "$XX_SERIAL_BYID_DIR/${1:-$UBLOX}"; }
-drop_in() { printf '%s/rngr-gps.conf\n' "$XX_CHRONY_CONFD"; }
+drop_in() { printf '%s/ranger-gps.conf\n' "$XX_CHRONY_CONFD"; }
 
 # ---- detection ----
 

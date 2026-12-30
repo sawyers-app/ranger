@@ -76,7 +76,7 @@ control on the port you choose. For scripts:
   has no password, so use it only on a network you trust. `ranger pat lan off` closes it.
 - **Gateway lists.** `findardop` / `getardoplist` (ARDOP) and `findvara` / `getvaralist`
   (VARA) list nearby Winlink gateways; the lists refresh every night at 23:30
-  (`systemctl --user list-timers rngr-gatewaylist.timer`).
+  (`systemctl --user list-timers ranger-gatewaylist.timer`).
 
 ## VARA, VarAC and Winlink Express
 

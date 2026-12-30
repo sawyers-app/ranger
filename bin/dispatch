@@ -50,13 +50,6 @@ _dispatch_version() {
 xx_cmd_check "$XX_REPO_DIR" || exit 70
 
 _base="${0##*/}"
-# The command used to be called rngr. Typed once more by its old name (this copy was updated
-# by hand), it is replaced and says so.
-if [ "$_base" = "$XX_NAME" ] && [ "$XX_NAME" != "$XX_CMD" ]; then
-  xx_old_command_replace
-  printf 'The command is now called "%s". Run: %s %s\n' "$XX_CMD" "$XX_CMD" "${*:-help}" >&2
-  exit 2
-fi
 if [ "$_base" != dispatch ] && [ "$_base" != "$XX_CMD" ]; then
   printf 'This launcher is named "%s", but the command is "%s <command>". Reinstall or update %s.\n\n' "$_base" "$XX_CMD" "$XX_DISPLAY_NAME" >&2
   _usage >&2
@@ -98,7 +91,6 @@ case "${1:-}" in -h|--help) cmd_main --help; exit $? ;; esac
 
 xx_paths_init
 log_init
-xx_old_command_replace
 
 # _dispatch_on_err: an unexpected failure (errexit) gets one plain line pointing at the
 # log. A function that returns non-zero (BASH_COMMAND is then its `return`, or the

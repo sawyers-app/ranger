@@ -10,7 +10,7 @@ _backup_usage() {
 Usage: ${XX_CMD} backup [--output <file|folder>] [--with-secrets] [--with-gpg]
   Saves your ${XX_DISPLAY_NAME} settings and the radio apps' settings (fldigi, flrig, flmsg,
   JS8Call, WSJT-X, Pat and its mailbox, Dire Wolf, ARIM) into one file only you can read.
-  --output <file|folder>  where to save it (default: ~/${XX_NAME}-backup-<date>.tar.gz;
+  --output <file|folder>  where to save it (default: ~/${XX_PREFIX}-backup-<date>.tar.gz;
                     a folder, such as a USB stick, gets that dated name inside it)
   --with-secrets    also save secrets: your passwords (Winlink), the VARA licence key
                     (VARA.ini, VARAFM.ini), Reticulum's identity and network passphrase,

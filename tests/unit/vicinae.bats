@@ -66,7 +66,7 @@ setup() {
 
 @test "install: starts at login (Cinnamon does not start the systemd user service), not as root" {
   method_install vicinae
-  f="$XDG_CONFIG_HOME/autostart/rngr-vicinae.desktop"
+  f="$XDG_CONFIG_HOME/autostart/ranger-vicinae.desktop"
   grep -qx "Exec=$HOME/.local/bin/vicinae server --replace" "$f"
   grep -qx 'NoDisplay=true' "$f"
   run -1 grep -q 'setcap\|modprobe\|sudo' "$STUB_LOG"
@@ -126,7 +126,7 @@ setup() {
   [ ! -e "$XDG_DATA_HOME/icons/hicolor/512x512/apps/vicinae.png" ]
   [ ! -e "$XDG_DATA_HOME/vicinae/themes/fixture-dark.toml" ]
   [ -f "$XDG_DATA_HOME/vicinae/themes/my-own.toml" ]
-  [ ! -e "$XDG_CONFIG_HOME/autostart/rngr-vicinae.desktop" ]
+  [ ! -e "$XDG_CONFIG_HOME/autostart/ranger-vicinae.desktop" ]
   run method_check vicinae
   [ "$status" -ne 0 ]
 }
@@ -156,9 +156,9 @@ setup() {
   method_install vicinae
   vicinae::configure
   cfg="$XDG_CONFIG_HOME/vicinae"
-  [ "$(cat "$cfg/rngr-station.jsonc")" = '{ "theme": { "name": "fixture-dark" } }' ]
-  [ -f "$cfg/rngr-keys.json" ]
-  grep -q '"imports": \["rngr-keys.json", "rngr-station.jsonc"\]' "$cfg/settings.json"
+  [ "$(cat "$cfg/ranger-station.jsonc")" = '{ "theme": { "name": "fixture-dark" } }' ]
+  [ -f "$cfg/ranger-keys.json" ]
+  grep -q '"imports": \["ranger-keys.json", "ranger-station.jsonc"\]' "$cfg/settings.json"
 }
 
 @test "template: your own settings.json is never edited; you are told the line to add" {
@@ -169,9 +169,9 @@ setup() {
   run vicinae::configure
   [ "$status" -eq 0 ]
   [ "$(cat "$XDG_CONFIG_HOME/vicinae/settings.json")" = '{ "mine": 1 }' ]
-  [[ "$output" == *'"imports": ["rngr-station.json"]'* ]]
+  [[ "$output" == *'"imports": ["ranger-station.json"]'* ]]
   # Already imported: nothing to say.
-  echo '{ "imports": ["rngr-station.json"] }' > "$XDG_CONFIG_HOME/vicinae/settings.json"
+  echo '{ "imports": ["ranger-station.json"] }' > "$XDG_CONFIG_HOME/vicinae/settings.json"
   run vicinae::configure
   [[ "$output" != *'"imports"'* ]]
 }
@@ -192,14 +192,14 @@ setup() {
   [ "$(gsettings get "$CUSTOM/custom0/" name)" = "'Vicinae'" ]
 }
 
-@test "I2/I3: our shortcut is named 'Vicinae (rngr)'; removing without a desktop session keeps it on record" {
+@test "I2/I3: our shortcut is named 'Vicinae (Ranger)'; removing without a desktop session keeps it on record" {
   method_install vicinae
   vicinae::configure
-  [ "$(gsettings get "$CUSTOM/custom0/" name)" = "'Vicinae (rngr)'" ]
+  [ "$(gsettings get "$CUSTOM/custom0/" name)" = "'Vicinae (Ranger)'" ]
   unset DBUS_SESSION_BUS_ADDRESS
   run method_remove vicinae
   [ "$status" -eq 0 ]
   [[ "$output" == *"from your desktop"* ]]
   [ ! -e "$LIB" ]
-  [ "$(journal_list install | grep -c 'rngr-cinnamon-shortcut.sh')" -eq 2 ]
+  [ "$(journal_list install | grep -c 'ranger-cinnamon-shortcut.sh')" -eq 2 ]
 }

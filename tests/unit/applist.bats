@@ -40,9 +40,9 @@ for _i in conky gum hamlib js8call wsjtx amrron-keys; do
 done
 unset _i
 CAT
-  STATE="$XDG_STATE_HOME/rngr/state.tsv"
-  CONF="$XDG_CONFIG_HOME/rngr"
-  UPG="$XDG_STATE_HOME/rngr/system-update"
+  STATE="$XDG_STATE_HOME/ranger-radio/state.tsv"
+  CONF="$XDG_CONFIG_HOME/ranger-radio"
+  UPG="$XDG_STATE_HOME/ranger-radio/system-update"
   mkdir -p "${UPG%/*}"
   printf 'declined 1\n' > "$UPG"
   export XX_REBOOT_REQUIRED_FILE="$BATS_TEST_TMPDIR/reboot-required"

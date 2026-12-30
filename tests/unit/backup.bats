@@ -27,7 +27,7 @@ setup() {
   printf '[Configuration]\nMyCall=N0CALL\n' > "$C/WSJT-X.ini"
   printf '{"mycall":"N0CALL","secure_login_password":"hunter2","locator":"EM48"}\n' > "$C/pat/config.json"
   printf 'MYCALL N0CALL\n' > "$C/direwolf/direwolf.conf"
-  printf 'conky\n' > "$C/conky/$XX_NAME.conf"
+  printf 'conky\n' > "$C/conky/$XX_PREFIX.conf"
   printf 'msg\n' > "$XDG_DATA_HOME/pat/mailbox/N0CALL/in/ABC.b2f"
   printf '[Setup]\nRegistration=1\n' > "$XX_DATA_DIR/wine/vara/drive_c/VARA/VARA.ini"
   printf '[Setup]\n' > "$XX_DATA_DIR/wine/vara/drive_c/VARA FM/VARAFM.ini"
@@ -61,19 +61,19 @@ members() { tar -tzf "$1"; }
   assert_output --partial "SSH private keys"
   [ "$(stat -c %a "$OUT")" = 600 ]
   run members "$OUT"
-  for m in .config/rngr/user.conf .config/rngr/radio.conf .fldigi/fldigi_def.xml .flrig/IC-7300.prefs \
+  for m in .config/ranger-radio/user.conf .config/ranger-radio/radio.conf .fldigi/fldigi_def.xml .flrig/IC-7300.prefs \
            .nbems/CUSTOM/form.html .config/JS8Call.ini .config/WSJT-X.ini .config/pat/config.json \
-           .config/direwolf/direwolf.conf ".config/conky/$XX_NAME.conf" .local/share/pat/mailbox/N0CALL/in/ABC.b2f \
+           .config/direwolf/direwolf.conf ".config/conky/$XX_PREFIX.conf" .local/share/pat/mailbox/N0CALL/in/ABC.b2f \
            arim/arim.ini garim/garim.ini varim/varim.ini \
-           .ssh/authorized_keys .ssh/config "$XX_NAME-backup.txt"; do
+           .ssh/authorized_keys .ssh/config "$XX_PREFIX-backup.txt"; do
     printf '%s\n' "$output" | grep -qxF -- "$m" || { echo "missing $m"; false; }
   done
-  for m in .config/rngr/secrets.conf .ssh/id_ed25519 .gnupg/private-keys-v1.d/abc.key .fldigi/trace.txt arim/arim.log \
+  for m in .config/ranger-radio/secrets.conf .ssh/id_ed25519 .gnupg/private-keys-v1.d/abc.key .fldigi/trace.txt arim/arim.log \
            .reticulum/storage/identity .reticulum/storage/transport_identity .reticulum/config .config/G8BPQ/QtTermTCP.ini \
            ".local/share/$XX_NAME/wine/vara/drive_c/VARA/VARA.ini" ".local/share/$XX_NAME/wine/vara/drive_c/VARA FM/VARAFM.ini"; do
     if printf '%s\n' "$output" | grep -qxF -- "$m"; then echo "should not contain $m"; false; fi
   done
-  [ "$(tar -xzOf "$OUT" "$XX_NAME-backup.txt" | grep -c '^secrets=no$')" -eq 1 ]
+  [ "$(tar -xzOf "$OUT" "$XX_PREFIX-backup.txt" | grep -c '^secrets=no$')" -eq 1 ]
 }
 
 @test "backup: only regular files are archived (no directories, no symlinks)" {
@@ -99,14 +99,14 @@ members() { tar -tzf "$1"; }
   assert_output --partial "password"
   assert_output --partial "VARA"
   assert_output --partial "Reticulum"
-  members "$OUT" | grep -qx .config/rngr/secrets.conf
+  members "$OUT" | grep -qx .config/ranger-radio/secrets.conf
   for m in .reticulum/config .reticulum/storage/identity .reticulum/storage/transport_identity .config/G8BPQ/QtTermTCP.ini \
            ".local/share/$XX_NAME/wine/vara/drive_c/VARA/VARA.ini" ".local/share/$XX_NAME/wine/vara/drive_c/VARA FM/VARAFM.ini"; do
     members "$OUT" | grep -qxF -- "$m" || { echo "missing $m"; false; }
   done
   run -1 bash -c "tar -tzf '$OUT' | grep -q 'reticulum/storage/cache'"
   tar -xzOf "$OUT" .config/pat/config.json | grep -q hunter2
-  [ "$(tar -xzOf "$OUT" "$XX_NAME-backup.txt" | grep -c '^secrets=yes$')" -eq 1 ]
+  [ "$(tar -xzOf "$OUT" "$XX_PREFIX-backup.txt" | grep -c '^secrets=yes$')" -eq 1 ]
 }
 
 @test "backup --with-gpg: ~/.gnupg included (private keys) with a plain warning; sockets skipped" {
@@ -114,7 +114,7 @@ members() { tar -tzf "$1"; }
   [ "$status" -eq 0 ]
   assert_output --partial "PRIVATE"
   members "$OUT" | grep -qx .gnupg/private-keys-v1.d/abc.key
-  [ "$(tar -xzOf "$OUT" "$XX_NAME-backup.txt" | grep -c '^gnupg=yes$')" -eq 1 ]
+  [ "$(tar -xzOf "$OUT" "$XX_PREFIX-backup.txt" | grep -c '^gnupg=yes$')" -eq 1 ]
 }
 
 @test "backup: covers every app config file the templates write" {
@@ -164,7 +164,7 @@ members() { tar -tzf "$1"; }
   assert_output --partial ".config/JS8Call.ini"
   grep -q 'MyCall=N0CALL' "$C/JS8Call.ini"
   [ -f "$HOME/.fldigi/fldigi_def.xml" ]
-  [ ! -e "$HOME/$XX_NAME-backup.txt" ]
+  [ ! -e "$HOME/$XX_PREFIX-backup.txt" ]
   pre="$(ls "$XX_DATA_DIR"/backups/pre-restore-*.tar.gz)"
   [ "$(stat -c %a "$pre")" = 600 ]
   tar -xzOf "$pre" .config/JS8Call.ini | grep -q CHANGED
@@ -229,7 +229,7 @@ members() { tar -tzf "$1"; }
 _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus extra members
   local d="$BATS_TEST_TMPDIR/evil"
   mkdir -p "$d"
-  printf 'format=1\n' > "$d/$XX_NAME-backup.txt"
+  printf 'format=1\n' > "$d/$XX_PREFIX-backup.txt"
   EVIL="$BATS_TEST_TMPDIR/$1.tar.gz"; shift
   (cd "$d" && "$@")
 }
@@ -242,16 +242,16 @@ _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus
 }
 
 @test "restore: refuses absolute paths, '..' and symlinks inside the archive" {
-  _evil abs tar -czf "$BATS_TEST_TMPDIR/abs.tar.gz" -P "$XX_NAME-backup.txt" "$HOME/.ssh/config"
+  _evil abs tar -czf "$BATS_TEST_TMPDIR/abs.tar.gz" -P "$XX_PREFIX-backup.txt" "$HOME/.ssh/config"
   run backup_restore "$EVIL" 1
   [ "$status" -eq 1 ]
   assert_output --partial "unsafe"
-  _evil dots bash -c "printf x > x && tar -czf '$BATS_TEST_TMPDIR/dots.tar.gz' --transform 's,^x\$,sub/../../x,' '$XX_NAME-backup.txt' x"
+  _evil dots bash -c "printf x > x && tar -czf '$BATS_TEST_TMPDIR/dots.tar.gz' --transform 's,^x\$,sub/../../x,' '$XX_PREFIX-backup.txt' x"
   tar -tzf "$EVIL" | grep -qxF 'sub/../../x'
   run backup_restore "$EVIL" 1
   [ "$status" -eq 1 ]
   assert_output --partial "unsafe"
-  _evil link bash -c "ln -sf /etc lnk && tar -czf '$BATS_TEST_TMPDIR/link.tar.gz' '$XX_NAME-backup.txt' lnk"
+  _evil link bash -c "ln -sf /etc lnk && tar -czf '$BATS_TEST_TMPDIR/link.tar.gz' '$XX_PREFIX-backup.txt' lnk"
   run backup_restore "$EVIL" 1
   [ "$status" -eq 1 ]
   assert_output --partial "unsafe"
@@ -298,7 +298,7 @@ _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus
   export XX_REPO_DIR="$REPO_ROOT"
   run "$REPO_ROOT/bin/dispatch" backup
   [ "$status" -eq 0 ]
-  ls "$HOME/$XX_NAME"-backup-*.tar.gz
+  ls "$HOME/$XX_PREFIX"-backup-*.tar.gz
 }
 
 @test "ranger restore re-applies the stored Winlink password to Pat after a backup without secrets" {
@@ -316,7 +316,7 @@ _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus
   mkdir "$BATS_TEST_TMPDIR/stick"
   run backup_create "$BATS_TEST_TMPDIR/stick" 0 0
   [ "$status" -eq 0 ]
-  ls "$BATS_TEST_TMPDIR/stick/$XX_NAME"-backup-*.tar.gz
+  ls "$BATS_TEST_TMPDIR/stick/$XX_PREFIX"-backup-*.tar.gz
   [ "$(ls -A "$BATS_TEST_TMPDIR/stick" | wc -l)" -eq 1 ]
 }
 
@@ -338,7 +338,7 @@ _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus
 @test "restore: refuses files a backup can never contain (.bashrc, autostart, ~/.local/bin)" {
   printf 'echo safe\n' > "$HOME/.bashrc"
   for evil in .bashrc .config/autostart/x.desktop .local/bin/x; do
-    _evil "plant$RANDOM" bash -c "mkdir -p \"\$(dirname '$evil')\" && printf 'evil\n' > '$evil' && tar -czf '$BATS_TEST_TMPDIR/plant.tar.gz' '$XX_NAME-backup.txt' '$evil'"
+    _evil "plant$RANDOM" bash -c "mkdir -p \"\$(dirname '$evil')\" && printf 'evil\n' > '$evil' && tar -czf '$BATS_TEST_TMPDIR/plant.tar.gz' '$XX_PREFIX-backup.txt' '$evil'"
     run backup_restore "$BATS_TEST_TMPDIR/plant.tar.gz" 1
     [ "$status" -eq 1 ]
     assert_output --partial "unsafe"
@@ -394,7 +394,7 @@ _evil() {  # _evil <name> <tar args...>: build an archive with our manifest plus
   run backup_restore "$OUT" 1
   pre="$(ls "$XX_DATA_DIR"/backups/pre-restore-*.tar.gz)"
   tar -xzOf "$pre" .config/pat/config.json | grep -q hunter2
-  [ "$(tar -xzOf "$pre" "$XX_NAME-backup.txt" | grep -c '^secrets=yes$')" -eq 1 ]
+  [ "$(tar -xzOf "$pre" "$XX_PREFIX-backup.txt" | grep -c '^secrets=yes$')" -eq 1 ]
   assert_output --partial "delete old ones"
 }
 

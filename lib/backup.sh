@@ -2,7 +2,7 @@
 # Backup and restore of the station's settings (ranger backup / ranger restore).
 #
 # A backup is a .tar.gz of regular files only, stored relative to $HOME, plus a small
-# manifest ($XX_NAME-backup.txt) at the top. It covers our own settings folder, every
+# manifest ($XX_PREFIX-backup.txt) at the top. It covers our own settings folder, every
 # app config file the templates write, and the radio/app settings AmRRON's
 # list-backup.txt covers that live in the home folder (idea from AmRRON's backup.sh /
 # restore.sh, https://gitlab.com/amrron/setup-scripts, GPL-3.0; rewritten here).
@@ -27,7 +27,7 @@
 # Sourced by cmd/backup.sh and cmd/restore.sh. Needs lib/core.sh and lib/ui.sh,
 # xx_paths_init and log_init.
 
-_bk_manifest_name() { printf '%s-backup.txt\n' "$XX_NAME"; }
+_bk_manifest_name() { printf '%s-backup.txt\n' "$XX_PREFIX"; }
 
 # _bk_hook <query> [args]: ask every catalog app with an <id>::backup hook, in catalog
 # order, and print their answers (a hook that fails is logged). Queries:
@@ -83,7 +83,7 @@ _bk_items() {
     "$cfg/pat" \
     "$data/pat/mailbox" \
     "$cfg/direwolf" \
-    "$cfg/conky/$XX_NAME.conf" \
+    "$cfg/conky/$XX_PREFIX.conf" \
     "$HOME/arim" \
     "$HOME/garim" \
     "$HOME/varim" \
@@ -269,7 +269,7 @@ _bk_create_in() {
 }
 
 # backup_default_name: the file name used when none (or only a folder) is given.
-backup_default_name() { printf '%s-backup-%s.tar.gz\n' "$XX_NAME" "$(date +%Y%m%d-%H%M%S)"; }
+backup_default_name() { printf '%s-backup-%s.tar.gz\n' "$XX_PREFIX" "$(date +%Y%m%d-%H%M%S)"; }
 
 # backup_create <out file or folder> <secrets:0|1> <gpg:0|1>
 backup_create() {
@@ -415,7 +415,7 @@ backup_restore() {
   local file="$1" yes="${2:-0}" man mtext names listing m n=0 over pre="" secrets shown=0 ak=.ssh/authorized_keys added=0 newkeys="" nk=0 kr=0
   man="$(_bk_manifest_name)"
   if [ ! -f "$file" ]; then
-    log_error "Cannot find the backup file $file. Fix: check the name and folder (for example: $XX_CMD restore ~/$XX_NAME-backup-20261218-120000.tar.gz)."
+    log_error "Cannot find the backup file $file. Fix: check the name and folder (for example: $XX_CMD restore ~/$XX_PREFIX-backup-20261218-120000.tar.gz)."
     return 1
   fi
   if ! names="$(LC_ALL=C tar -tzf "$file" 2>> "$XX_LOG_FILE")" \

@@ -14,7 +14,7 @@ setup() {
   export XX_LYNIS_REPORT="$BATS_TEST_TMPDIR/lynis-report.dat"
   printf 'DEFAULT_INPUT_POLICY="DROP"\nDEFAULT_OUTPUT_POLICY="ACCEPT"\n' > "$XX_UFW_DEFAULTS"
   export DPKG_STUB_INSTALLED="ufw fail2ban opensnitch python3-opensnitch-ui lynis"
-  DROPIN="$XX_HARDEN_NM_DIR/99-$XX_NAME-mac.conf"
+  DROPIN="$XX_HARDEN_NM_DIR/99-$XX_PREFIX-mac.conf"
 }
 
 @test "ufw: issues the exact rules, default policy, and enables" {
@@ -183,12 +183,12 @@ setup() {
 @test "fail2ban: with SSH, enables the sshd jail and the service; undo reverses" {
   export DPKG_STUB_INSTALLED="ufw fail2ban opensnitch python3-opensnitch-ui lynis openssh-server"
   harden_apply fail2ban
-  grep -q 'enabled = true' "$XX_HARDEN_F2B_DIR/99-$XX_NAME-sshd.local"
+  grep -q 'enabled = true' "$XX_HARDEN_F2B_DIR/99-$XX_PREFIX-sshd.local"
   grep -q '^systemctl enable --now fail2ban$' "$STUB_LOG"
   : > "$STUB_LOG"
   harden_undo
   grep -q '^systemctl try-reload-or-restart fail2ban$' "$STUB_LOG"
-  [ ! -e "$XX_HARDEN_F2B_DIR/99-$XX_NAME-sshd.local" ]
+  [ ! -e "$XX_HARDEN_F2B_DIR/99-$XX_PREFIX-sshd.local" ]
   grep -q '^systemctl disable --now fail2ban$' "$STUB_LOG"
 }
 
@@ -338,7 +338,7 @@ _ssh_setup() {
   chmod 700 "$HOME/.ssh"
   printf '# my laptop\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq0tIqUuFhgNvWkJ3Dn4lGkD3x4c5W2nJ7hX0d8kKfE me@laptop\n' > "$HOME/.ssh/authorized_keys"
   chmod 600 "$HOME/.ssh/authorized_keys"
-  SSHDROP="$XX_HARDEN_SSHD_DIR/00-$XX_NAME-key-only.conf"
+  SSHDROP="$XX_HARDEN_SSHD_DIR/00-$XX_PREFIX-key-only.conf"
 }
 
 @test "ssh-keys: writes the drop-in, tests the config before reloading, journals it" {
@@ -573,16 +573,16 @@ app security name="Security" cat=security platform=none easy=no method=config de
 security::check() { pkg_installed ufw && pkg_installed fail2ban && pkg_installed lynis; }
 security::remove() { harden_undo; }
 CAT
-  mkdir -p "$XDG_CONFIG_HOME/rngr"
-  printf 'XX_CALL=KD7ABC\nXX_GRID=CN87\nXX_NAME_OP=Pat\n' > "$XDG_CONFIG_HOME/rngr/user.conf"
-  mkdir -p "$XDG_STATE_HOME/rngr"; printf 'declined 1\n' > "$XDG_STATE_HOME/rngr/system-update"
+  mkdir -p "$XDG_CONFIG_HOME/ranger-radio"
+  printf 'XX_CALL=KD7ABC\nXX_GRID=CN87\nXX_NAME_OP=Pat\n' > "$XDG_CONFIG_HOME/ranger-radio/user.conf"
+  mkdir -p "$XDG_STATE_HOME/ranger-radio"; printf 'declined 1\n' > "$XDG_STATE_HOME/ranger-radio/system-update"
   export XX_REBOOT_REQUIRED_FILE="$BATS_TEST_TMPDIR/reboot-required"
   run "$REPO_ROOT/bin/dispatch" setup --only security --yes
   [ "$status" -eq 0 ]
   [[ "$output" == *"Run 'ranger harden' to turn it on."* ]]
   run grep -E '^ufw --force enable$' "$STUB_LOG"
   [ "$status" -eq 1 ]
-  [ "$(awk -F'\t' '$1 == "security" { print $4 }' "$XDG_STATE_HOME/rngr/state.tsv")" = ok ]
+  [ "$(awk -F'\t' '$1 == "security" { print $4 }' "$XDG_STATE_HOME/ranger-radio/state.tsv")" = ok ]
   XX_ASSUME_TTY=1 run "$REPO_ROOT/bin/dispatch" setup --only security --reinstall <<< "y"
   [ "$status" -eq 0 ]
   grep -qE '^ufw --force enable$' "$STUB_LOG"

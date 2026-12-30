@@ -2,10 +2,10 @@
 {{! Dire Wolf only looks in the current folder and $HOME for its config, so -c names the rendered one. -t 0: no colour codes in the journal. }}
 {{! -p: Dire Wolf also offers KISS on a pseudo serial port, /tmp/kisstnc, for kissattach (the Linux AX.25 tools; see the packet note in ranger mode). }}
 [Unit]
-Description=rngr: Dire Wolf packet modem
-After=rngr-rigctld.service
-{{?XX_T_PTT_RIGCTLD}}Requires=rngr-rigctld.service
-{{?XX_T_PTT_RIGCTLD}}PartOf=rngr-rigctld.service
+Description=Ranger: Dire Wolf packet modem
+After=ranger-rigctld.service
+{{?XX_T_PTT_RIGCTLD}}Requires=ranger-rigctld.service
+{{?XX_T_PTT_RIGCTLD}}PartOf=ranger-rigctld.service
 StartLimitIntervalSec=60
 StartLimitBurst=3
 

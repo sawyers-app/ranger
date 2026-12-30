@@ -21,8 +21,9 @@ how to change what Easy Install includes, and the rules every change must follow
 | `docs/hardware-test.md` | The by-hand checklist for real radio hardware. |
 | `docs/specs/app-sources.md` | Where each app in the catalog comes from: its official source, version and any red flags, checked live when written. |
 
-Brand lives only in `lib/brand.sh` (`XX_NAME`, `XX_CMD`); every path and command
-name derives from it.
+Brand lives only in `lib/brand.sh`: `XX_CMD` (the command, `ranger`), `XX_PREFIX` (starts
+service and file names, `ranger-…`) and `XX_NAME` (our folders, `ranger-radio`, because the
+`ranger` file manager uses the plain name for its own).
 
 ## Supported desktops
 
@@ -73,7 +74,7 @@ of `apps.sh`.
 | `note` | Extra advice shown beside the app. |
 | `key_url`, `key_fpr`, `sources` | `apt-repo` only: the signing key's address, its full 40-character fingerprint (when the file holds several keys: all of them, separated by commas; the file must hold exactly those), and the `.sources` text (use `\n` for line breaks). |
 | `menu` | Which Ranger menu category the app goes in, when it should not follow `cat`: `digital winlink packet rig sdr mesh programming propagation maps comms email security utilities`. The app's menu entry is found by `<id>.desktop`, the Flatpak id, the `bin`, the deb's own files, or (jpackage `.deb`s like PFTE) `<pkg>-*.desktop`. |
-| `icon` | Menu icon for an entry the installer writes itself (AppImages, Python/Java apps, Mercury, QtTermTCP...): a PNG in `assets/icons` (square, a standard size such as 64 or 256; installed as `rngr-<id>` in your icon theme) or a stock icon name that Linux Mint's Mint-Y theme has, such as `network-wireless`. Apps whose own package brings a menu entry and icon do not need it. |
+| `icon` | Menu icon for an entry the installer writes itself (AppImages, Python/Java apps, Mercury, QtTermTCP...): a PNG in `assets/icons` (square, a standard size such as 64 or 256; installed as `ranger-<id>` in your icon theme) or a stock icon name that Linux Mint's Mint-Y theme has, such as `network-wireless`. Apps whose own package brings a menu entry and icon do not need it. |
 
 Methods: `apt` (Mint's own package list), `deb`, `appimage`, `tarball` (ready-made
 `.tar.gz`), `source` (source `.tar.gz` built here), `pipx` (PyPI, in its own folder),
@@ -200,7 +201,7 @@ download into a shell, never run a downloaded file before its checksum matches, 
 every system change outside `$HOME` goes through the `journal_*` helpers so
 `ranger` can undo it. Source builds are staged as the normal user, copied to
 `/opt/<id>-<ver>` and linked into `/usr/local` with `stow`. Python apps use pipx or
-a venv under `~/.local/share/rngr/venvs/<id>`.
+a venv under `~/.local/share/ranger-radio/venvs/<id>`.
 
 ## Never re-host
 
@@ -228,8 +229,8 @@ On a radio with CAT control (or RTS keying), the serial port `/dev/radio-cat` ha
 WSJT-X, JS8Call and fldigi connect as Hamlib "NET rigctl" (model 2) at
 `127.0.0.1:4532`; Pat keys ARDOP and VARA through it; Dire Wolf keys with
 `PTT RIG 2 localhost:4532`; flrig is not used by modes. ardopcf has no network CAT
-option (1.0.4.1.3), so it keys through `rngr-ardop-cat`: socat makes a pseudo serial
-port (`$XDG_RUNTIME_DIR/rngr-ardop-cat`) and forwards ardopcf's `T 1`/`T 0` key
+option (1.0.4.1.3), so it keys through `ranger-ardop-cat`: socat makes a pseudo serial
+port (`$XDG_RUNTIME_DIR/ranger-ardop-cat`) and forwards ardopcf's `T 1`/`T 0` key
 strings to rigctld, discarding the replies; ardopcf's `-c` points at that pseudo port,
 never at the radio, and Pat's `ardop.ptt_ctrl` is always false. Two programs opening
 one serial port breaks keying, so **never write a template or a mode that opens the CAT
@@ -258,7 +259,7 @@ tests/run.sh integration         # end to end: `ranger setup --easy --yes` for r
   every failed app is listed in `tests/integration/known-container-gaps.txt`
   (`<id> | <reason>`). Only list an app for a genuine container reason; a real bug
   must be fixed, not listed.
-- If you change `tests/Dockerfile`, run `docker rmi rngr-unit:noble rngr-test:mint22.3` so the images rebuild.
+- If you change `tests/Dockerfile`, run `docker rmi ranger-unit:noble ranger-test:mint22.3` so the images rebuild.
 - Test the maintainer tools with `tests/unit/dev.bats` (a fake web serves the
   GitHub API and downloads from local files, so no real network is used).
 - Hardware (radio, sound card, Wine/VARA, desktop): `docs/hardware-test.md`.
@@ -288,7 +289,7 @@ dpkg_interrupted dependency build disk_full unsupported user_skipped unknown`.
    release the same day adds .2, .3 … (`v26.12.18.2`; `v26.12.18` counts as .1). No
    leading zeros (`v27.1.3`, not `v27.01.03`). `install.sh` and `ranger update` use the
    newest such tag (`sort -V`: v26.12.18 < v26.12.18.2 < v27.1.3). Users are told within a
-   week: the weekly check (`rngr-update-check.timer`, `lib/updatecheck.sh`) sees the new
+   week: the weekly check (`ranger-update-check.timer`, `lib/updatecheck.sh`) sees the new
    tag and shows a desktop notice, a Conky row and a line before commands. Other tags
    (`v27.1.3-rc1`, `v26.12`) are never offered.
 9. Push the tag (`git push origin <tag>`). Then check from a clean account that the

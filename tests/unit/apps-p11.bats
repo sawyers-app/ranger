@@ -178,7 +178,7 @@ findardop_fixture() {
 
 @test "27: findardop setup adds a nightly user timer that refreshes both gateway lists" {
   findardop::configure
-  local svc="$XX_UNIT_DIR/rngr-gatewaylist.service" tmr="$XX_UNIT_DIR/rngr-gatewaylist.timer"
+  local svc="$XX_UNIT_DIR/ranger-gatewaylist.service" tmr="$XX_UNIT_DIR/ranger-gatewaylist.timer"
   [ -f "$svc" ] && [ -f "$tmr" ]
   grep -qx "ExecStart=$XX_STOW_TARGET/bin/getardoplist" "$svc"
   grep -qx "ExecStart=$XX_STOW_TARGET/bin/getvaralist" "$svc"
@@ -187,15 +187,15 @@ findardop_fixture() {
   grep -qx 'Persistent=true' "$tmr"
   grep -qx 'WantedBy=timers.target' "$tmr"
   grep -q 'systemctl --user daemon-reload' "$STUB_LOG"
-  grep -q 'systemctl --user enable --now rngr-gatewaylist.timer' "$STUB_LOG"
+  grep -q 'systemctl --user enable --now ranger-gatewaylist.timer' "$STUB_LOG"
 }
 
 @test "27: without a desktop session the timer files are written and the note says how to start it" {
   unset XDG_RUNTIME_DIR
   findardop::configure
-  [ -f "$XX_UNIT_DIR/rngr-gatewaylist.timer" ]
+  [ -f "$XX_UNIT_DIR/ranger-gatewaylist.timer" ]
   run -1 grep -q 'enable --now' "$STUB_LOG"
-  notes | grep -q 'systemctl --user enable --now rngr-gatewaylist.timer'
+  notes | grep -q 'systemctl --user enable --now ranger-gatewaylist.timer'
 }
 
 @test "27: findardop remove stops and deletes the timer" {
@@ -203,9 +203,9 @@ findardop_fixture() {
   method_install findardop
   findardop::configure
   method_remove findardop
-  grep -q 'systemctl --user disable --now rngr-gatewaylist.timer' "$STUB_LOG"
-  [ ! -e "$XX_UNIT_DIR/rngr-gatewaylist.timer" ]
-  [ ! -e "$XX_UNIT_DIR/rngr-gatewaylist.service" ]
+  grep -q 'systemctl --user disable --now ranger-gatewaylist.timer' "$STUB_LOG"
+  [ ! -e "$XX_UNIT_DIR/ranger-gatewaylist.timer" ]
+  [ ! -e "$XX_UNIT_DIR/ranger-gatewaylist.service" ]
 }
 
 # --- Reticulum: AmRRONNet config and rnsd --------------------------------------
@@ -284,19 +284,19 @@ _AMRRONNET_SECRET_SHAS="1fa3c9f51040469efa705aa6f6ab248ba4a3451e48a02651efae9a57
 
 @test "5: rnsd gets a user unit that is enabled and started" {
   reticulum::configure
-  local u="$XX_UNIT_DIR/rngr-rnsd.service"
+  local u="$XX_UNIT_DIR/ranger-rnsd.service"
   [ -f "$u" ]
   grep -qx "ExecStart=$HOME/.local/bin/rnsd --service" "$u"
   grep -qx 'WantedBy=default.target' "$u"
   grep -qx 'Restart=on-failure' "$u"
-  grep -q 'systemctl --user enable --now rngr-rnsd.service' "$STUB_LOG"
+  grep -q 'systemctl --user enable --now ranger-rnsd.service' "$STUB_LOG"
 }
 
 @test "5: an rnsd service set up by AmRRON's own script is left alone" {
   mkdir -p "$XX_UNIT_DIR"
   printf '[Service]\nExecStart=/x/rnsd\n' > "$XX_UNIT_DIR/rnsd.service"
   reticulum::configure
-  [ ! -e "$XX_UNIT_DIR/rngr-rnsd.service" ]
+  [ ! -e "$XX_UNIT_DIR/ranger-rnsd.service" ]
   notes | grep -q 'rnsd.service'
 }
 
@@ -304,8 +304,8 @@ _AMRRONNET_SECRET_SHAS="1fa3c9f51040469efa705aa6f6ab248ba4a3451e48a02651efae9a57
   reticulum::configure
   method_remove reticulum
   grep -q 'pipx uninstall rns' "$STUB_LOG"
-  grep -q 'systemctl --user disable --now rngr-rnsd.service' "$STUB_LOG"
-  [ ! -e "$XX_UNIT_DIR/rngr-rnsd.service" ]
+  grep -q 'systemctl --user disable --now ranger-rnsd.service' "$STUB_LOG"
+  [ ! -e "$XX_UNIT_DIR/ranger-rnsd.service" ]
   [ -f "$(rns_cfg)" ]
 }
 
@@ -396,7 +396,7 @@ commstatone_stubs() {
   grep -q 'DELETE FROM StatRep_Data;' "$STUB_LOG"
   grep -q 'DELETE FROM heard_Data;' "$STUB_LOG"
   grep -q 'DELETE FROM Settings_Data;' "$STUB_LOG"
-  grep -q "INSERT INTO marquees_Data (idnum,callsign,groupname,date,color,message) VALUES ('0000','RNGR','RNGR'," "$STUB_LOG"
+  grep -q "INSERT INTO marquees_Data (idnum,callsign,groupname,date,color,message) VALUES ('0000','RANGER','RANGER'," "$STUB_LOG"
 }
 
 @test "19: reinstalling CommStat One never touches your database" {
@@ -514,12 +514,12 @@ MK
   mkdir -p "$fb"
   printf '#!/bin/sh\n' > "$fb/rnsd"; chmod +x "$fb/rnsd"
   PATH="$fb:$PATH" reticulum::configure
-  grep -qx "ExecStart=$fb/rnsd --service" "$XX_UNIT_DIR/rngr-rnsd.service"
+  grep -qx "ExecStart=$fb/rnsd --service" "$XX_UNIT_DIR/ranger-rnsd.service"
 }
 
 @test "M3: with no rnsd found, the unit points at ~/.local/bin/rnsd and a note says so" {
   reticulum::configure
-  grep -qx "ExecStart=$HOME/.local/bin/rnsd --service" "$XX_UNIT_DIR/rngr-rnsd.service"
+  grep -qx "ExecStart=$HOME/.local/bin/rnsd --service" "$XX_UNIT_DIR/ranger-rnsd.service"
   notes | grep -q 'rnsd was not found'
 }
 

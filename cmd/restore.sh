@@ -27,7 +27,7 @@ cmd_main() {
     esac
     shift
   done
-  [ -n "$file" ] || { printf 'Error: which backup file? For example: %s restore ~/%s-backup-20261218-120000.tar.gz\n' "$XX_CMD" "$XX_NAME" >&2; _restore_usage >&2; return 2; }
+  [ -n "$file" ] || { printf 'Error: which backup file? For example: %s restore ~/%s-backup-20261218-120000.tar.gz\n' "$XX_CMD" "$XX_PREFIX" >&2; _restore_usage >&2; return 2; }
   backup_restore "$file" "$yes" || return $?
   # Re-apply identity, radio and the stored Winlink password to the installed apps, so the
   # restored settings and Pat's password (blanked in a backup made without secrets) agree.

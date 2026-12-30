@@ -44,7 +44,7 @@ if [ -z "$image" ]; then
 fi
 
 if [ "$image" = native ]; then
-  tag="rngr-unit:noble"
+  tag="ranger-unit:noble"
   platform=""
   if ! docker image inspect "$tag" >/dev/null 2>&1; then
     docker build --build-arg "BASE_IMAGE=ubuntu:24.04" \
@@ -52,7 +52,7 @@ if [ "$image" = native ]; then
   fi
 else
   short=${image%-amd64}
-  tag="rngr-test:$short"
+  tag="ranger-test:$short"
   platform="--platform linux/amd64"
   if ! docker image inspect "$tag" >/dev/null 2>&1; then
     docker build --platform linux/amd64 \
@@ -85,4 +85,4 @@ docker run --rm $platform -v "$ROOT:/src:ro" "$tag" bash -c '
   cd /work
   export PATH="/work/tests/lib/bats-core/bin:$PATH"
   '"$run"'
-' rngr-smoke $ids
+' ranger-smoke $ids

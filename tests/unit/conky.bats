@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Tests for Conky status panel (apps.sh conky::configure, rngr-status.sh).
+# Tests for Conky status panel (apps.sh conky::configure, ranger-status.sh).
 load '../helpers'
 bats_require_minimum_version 1.5.0
 
@@ -11,8 +11,8 @@ setup() {
   xx_paths_init
   log_init
   cat_load "$REPO_ROOT/apps.sh"
-  ST="$REPO_ROOT/config/conky/rngr-status.sh"
-  CONF="$XDG_CONFIG_HOME/conky/$XX_NAME.conf"
+  ST="$REPO_ROOT/config/conky/ranger-status.sh"
+  CONF="$XDG_CONFIG_HOME/conky/$XX_PREFIX.conf"
   SECT="$XX_CONFIG_DIR/conky-sections"
   unset DISPLAY
   export XX_DEV_DIR="$BATS_TEST_TMPDIR/dev"
@@ -30,8 +30,8 @@ setup() {
   run conky::configure
   [ "$status" -eq 0 ]
   [ -f "$CONF" ]
-  grep -q 'rngr-status.sh. call' "$CONF"
-  grep -q 'rngr-status.sh. mode' "$CONF"
+  grep -q 'ranger-status.sh. call' "$CONF"
+  grep -q 'ranger-status.sh. mode' "$CONF"
   grep -q 'own_window_type = .desktop.' "$CONF"
   grep -q 'undecorated,below,sticky,skip_taskbar,skip_pager' "$CONF"
   grep -q 'own_window_argb_value' "$CONF"
@@ -42,11 +42,11 @@ setup() {
 @test "configure: autostart entry with a 10 second delay" {
   run conky::configure
   [ "$status" -eq 0 ]
-  F="$HOME/.config/autostart/$XX_NAME-conky.desktop"
+  F="$HOME/.config/autostart/$XX_PREFIX-conky.desktop"
   [ -f "$F" ]
   grep -qx 'X-GNOME-Autostart-Delay=10' "$F"
   grep -q '^Exec=conky ' "$F"
-  grep -q -- "$XX_NAME.conf" "$F"
+  grep -q -- "$XX_PREFIX.conf" "$F"
 }
 
 @test "configure: starts conky when a display is present, not otherwise" {
@@ -55,7 +55,7 @@ setup() {
   run -1 grep -q '^conky' "$STUB_LOG"
   DISPLAY=:0 run conky::configure
   [ "$status" -eq 0 ]
-  grep -q '^conky -d -c .*'"$XX_NAME"'.conf' "$STUB_LOG"
+  grep -q '^conky -d -c .*'"$XX_PREFIX"'.conf' "$STUB_LOG"
 }
 
 @test "sections: seeded on first configure, never overwritten" {
@@ -171,15 +171,15 @@ setup() {
 @test "fix: paths with spaces are quoted in conky and autostart; odd paths refused" {
   export XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/my conf"
   mkdir -p "$XDG_CONFIG_HOME"
-  CONF="$XDG_CONFIG_HOME/conky/$XX_NAME.conf"
+  CONF="$XDG_CONFIG_HOME/conky/$XX_PREFIX.conf"
   export XX_REPO_DIR="$BATS_TEST_TMPDIR/my repo"
   mkdir -p "$XX_REPO_DIR/config"; cp -r "$REPO_ROOT/config/conky" "$XX_REPO_DIR/config/conky"
   cp -r "$REPO_ROOT/config/templates" "$XX_REPO_DIR/config/templates"
   xx_paths_init
   run conky::configure
   [ "$status" -eq 0 ]
-  grep -q "execi 5 '$XX_REPO_DIR/config/conky/rngr-status.sh' call" "$CONF"
-  grep -q "^Exec=conky -c \"$CONF\"" "$XDG_CONFIG_HOME/autostart/$XX_NAME-conky.desktop"
+  grep -q "execi 5 '$XX_REPO_DIR/config/conky/ranger-status.sh' call" "$CONF"
+  grep -q "^Exec=conky -c \"$CONF\"" "$XDG_CONFIG_HOME/autostart/$XX_PREFIX-conky.desktop"
   export XX_REPO_DIR="$BATS_TEST_TMPDIR/bad}dir"
   mkdir -p "$XX_REPO_DIR/config"; cp -r "$REPO_ROOT/config/conky" "$XX_REPO_DIR/config/conky"
   cp -r "$REPO_ROOT/config/templates" "$XX_REPO_DIR/config/templates"
@@ -190,7 +190,7 @@ setup() {
 @test "notice: the panel shows an Update row only while update-available holds a release" {
   run -0 conky::configure
   grep -q "if_existing $XX_STATE_DIR/update-available" "$CONF"
-  grep -q 'rngr-status.sh. update' "$CONF"
+  grep -q 'ranger-status.sh. update' "$CONF"
   run -0 env XX_STATE_DIR="$XX_STATE_DIR" XX_CONFIG_DIR="$XX_CONFIG_DIR" "$ST" update
   [ -z "$output" ]
   printf 'v0.2.0\n' > "$XX_STATE_DIR/update-available"

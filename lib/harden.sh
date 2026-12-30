@@ -217,7 +217,7 @@ _harden_pat_addr_undo() {
   printf -v f '%q' "$1"
   printf -v q '%q' "localhost:$2"
   # shellcheck disable=SC2016  # $f and $a belong to the undo command, expanded when it runs
-  printf 'f=%s; if [ -f "$f" ]; then jq --arg a %s %s "$f" > "$f.rngr-tmp" && chmod 600 "$f.rngr-tmp" && mv -f "$f.rngr-tmp" "$f" || exit 1; systemctl --user try-restart rngr-pat.service 2>/dev/null; fi; :\n' \
+  printf 'f=%s; if [ -f "$f" ]; then jq --arg a %s %s "$f" > "$f.ranger-tmp" && chmod 600 "$f.ranger-tmp" && mv -f "$f.ranger-tmp" "$f" || exit 1; systemctl --user try-restart ranger-pat.service 2>/dev/null; fi; :\n' \
     "$f" "$q" "'.http_addr = \$a'"
 }
 
@@ -254,7 +254,7 @@ _harden_mac() {
     || { rm -f "$tmp"; log_error "Could not write a temporary file. Check free disk space and retry."; return 1; }
   # Journaled first (undone last): after undo has removed the drop-in, restart NetworkManager once more.
   journal_cmd harden ":" "sudo systemctl restart NetworkManager" || { rm -f "$tmp"; return 1; }
-  journal_file_install harden "$tmp" "$dir/99-$XX_NAME-mac.conf" 0644 || { rm -f "$tmp"; return 1; }
+  journal_file_install harden "$tmp" "$dir/99-$XX_PREFIX-mac.conf" 0644 || { rm -f "$tmp"; return 1; }
   rm -f "$tmp"
   run_logged sudo systemctl restart NetworkManager \
     || { log_error "NetworkManager did not restart. Run 'sudo systemctl restart NetworkManager' yourself (the Wi-Fi may drop for a moment)."; return 1; }
@@ -275,7 +275,7 @@ _harden_fail2ban() {
     || { rm -f "$tmp"; log_error "Could not write a temporary file. Check free disk space and retry."; return 1; }
   # Journaled first (undone last): once undo has removed the jail file, reload a running fail2ban.
   journal_cmd harden ":" "sudo systemctl try-reload-or-restart fail2ban" || { rm -f "$tmp"; return 1; }
-  journal_file_install harden "$tmp" "$dir/99-$XX_NAME-sshd.local" 0644 || { rm -f "$tmp"; return 1; }
+  journal_file_install harden "$tmp" "$dir/99-$XX_PREFIX-sshd.local" 0644 || { rm -f "$tmp"; return 1; }
   rm -f "$tmp"
   if systemctl is-enabled fail2ban >/dev/null 2>&1; then
     run_logged sudo fail2ban-client reload \
@@ -372,7 +372,7 @@ _harden_ssh_keyonly() {
   local dir="${XX_HARDEN_SSHD_DIR:-/etc/ssh/sshd_config.d}" dest f found="" tmp eff reload_row=""
   local reload="sudo systemctl try-reload-or-restart ssh"
   # 00- so it is read first: sshd keeps the FIRST value it sees for a setting.
-  dest="$dir/00-$XX_NAME-key-only.conf"
+  dest="$dir/00-$XX_PREFIX-key-only.conf"
   if ! _harden_ssh_installed; then
     log_error "Key-only SSH login needs an SSH server, and none is installed here. Fix: install one with 'sudo apt install openssh-server', add your key, then choose this item again."
     return 1

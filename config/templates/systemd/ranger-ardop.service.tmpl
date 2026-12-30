@@ -1,17 +1,17 @@
 {{! ardopcf [-c <pty>:38400 -k 5420310A -u 5420300A] -G <web-port> -l <logdir> <port> <capture> <playback>. Built by _mode_ardop_args in lib/modes.sh. }}
-{{! With cat or rts keying ardopcf keys the radio by sending rigctld's T 1 / T 0 through the pseudo serial port of rngr-ardop-cat (socat to 127.0.0.1:4532), never the radio's own port. %t is $XDG_RUNTIME_DIR. }}
+{{! With cat or rts keying ardopcf keys the radio by sending rigctld's T 1 / T 0 through the pseudo serial port of ranger-ardop-cat (socat to 127.0.0.1:4532), never the radio's own port. %t is $XDG_RUNTIME_DIR. }}
 {{! Arguments come from the rendered ardop.env (see ranger mode). -G (ardopcf's web screen, usually port 8514) only after `ranger mode gui` and only while the firewall keeps it in. }}
-{{! ardopcf runs through rngr-ardop-run (written by ranger mode), which drops -G at every start or restart when the firewall changed since ranger checked it. }}
+{{! ardopcf runs through ranger-ardop-run (written by ranger mode), which drops -G at every start or restart when the firewall changed since ranger checked it. }}
 {{! Tri-Mode: ardopcf's ALSA device is plain "pulse"; PULSE_SOURCE/PULSE_SINK pick the radio's sound card (the names are too long for ardopcf's own arguments). }}
 {{! ExecStopPost un-keys the radio through rigctld after every stop, crash or kill, so a dead ardopcf never leaves it transmitting. "-" ignores a failure (rigctld already gone). }}
 {{! Requires + PartOf (not BindsTo): when rigctld or the bridge restarts after a crash, systemd restarts this unit too (checked on systemd 255: BindsTo leaves it stopped). }}
 [Unit]
-Description=rngr: ARDOP modem (ardopcf)
-After=rngr-rigctld.service rngr-ardop-cat.service
-{{?XX_T_USE_RIGCTLD}}Requires=rngr-rigctld.service
-{{?XX_T_USE_RIGCTLD}}PartOf=rngr-rigctld.service
-{{?XX_ARDOP_KEYED}}Requires=rngr-ardop-cat.service
-{{?XX_ARDOP_KEYED}}PartOf=rngr-ardop-cat.service
+Description=Ranger: ARDOP modem (ardopcf)
+After=ranger-rigctld.service ranger-ardop-cat.service
+{{?XX_T_USE_RIGCTLD}}Requires=ranger-rigctld.service
+{{?XX_T_USE_RIGCTLD}}PartOf=ranger-rigctld.service
+{{?XX_ARDOP_KEYED}}Requires=ranger-ardop-cat.service
+{{?XX_ARDOP_KEYED}}PartOf=ranger-ardop-cat.service
 StartLimitIntervalSec=60
 StartLimitBurst=3
 

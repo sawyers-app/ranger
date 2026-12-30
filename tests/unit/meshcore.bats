@@ -124,7 +124,7 @@ wait_log() {
   local i c
   for i in $(seq 400); do
     # Only the timestamped logs: latest.log is a link to the same file.
-    c="$(cat "$XDG_STATE_HOME"/rngr/logs/[0-9]*.log 2>/dev/null | grep -c 'Waiting for a new bootloader drive')" || c=0
+    c="$(cat "$XDG_STATE_HOME"/ranger-radio/logs/[0-9]*.log 2>/dev/null | grep -c 'Waiting for a new bootloader drive')" || c=0
     [ "$c" -ge "$1" ] && return 0
     sleep 0.05
   done
@@ -151,8 +151,8 @@ rak_drive() {
 }
 
 logline() { grep -nF -m1 -- "$1" "$STUB_LOG" | cut -d: -f1 || true; }
-runlog() { cat "$XDG_STATE_HOME"/rngr/logs/[0-9]*.log; }
-cache() { printf '%s/rngr/meshcore/%s\n' "$XDG_STATE_HOME" "$1"; }
+runlog() { cat "$XDG_STATE_HOME"/ranger-radio/logs/[0-9]*.log; }
+cache() { printf '%s/ranger-radio/meshcore/%s\n' "$XDG_STATE_HOME" "$1"; }
 
 # --- manifest ---------------------------------------------------------------------------
 
@@ -274,7 +274,7 @@ cache() { printf '%s/rngr/meshcore/%s\n' "$XDG_STATE_HOME" "$1"; }
   run mc flash --board "Test S3" --role companion-ble --port "$LORA"
   [ "$status" -ne 0 ]
   run -1 grep -q 'write_flash' "$STUB_LOG"
-  [ -z "$(find "$XDG_STATE_HOME/rngr/meshcore" "$XDG_CACHE_HOME/rngr/downloads" -type f -name 'Test_S3*' 2>/dev/null)" ]
+  [ -z "$(find "$XDG_STATE_HOME/ranger-radio/meshcore" "$XDG_CACHE_HOME/ranger-radio/downloads" -type f -name 'Test_S3*' 2>/dev/null)" ]
 }
 
 @test "checksum: a saved copy that was changed is deleted and never written" {
@@ -463,7 +463,7 @@ cache() { printf '%s/rngr/meshcore/%s\n' "$XDG_STATE_HOME" "$1"; }
   [ "$status" -eq 0 ]
   [ -f "$(cache 9.9.9)/Test_Wio_E5_repeater-v9.9.9-abc1234.hex" ]
   [ -f "$(cache nRF52-Flash-Format-v1.1)/FLASH_ERASE_nrf52_softdevice_v6.uf2" ]
-  [ -z "$(find "$XDG_STATE_HOME/rngr/meshcore" -name '*room*')" ]
+  [ -z "$(find "$XDG_STATE_HOME/ranger-radio/meshcore" -name '*room*')" ]
   rm -f "$FAKE_WEB"/*
   run mc flash --board "Test S3" --role repeater --port "$LORA"
   [ "$status" -eq 0 ]
@@ -831,14 +831,14 @@ bump_fixture() {
   run mc --help
   assert_output --partial "or the one on its screen"
   refute_output --partial '$HOME'
-  assert_output --partial "$XDG_STATE_HOME/rngr/meshcore/"
+  assert_output --partial "$XDG_STATE_HOME/ranger-radio/meshcore/"
 }
 
 @test "M-9 download --all: the count is of distinct files (shared erasers counted once)" {
   row "Test Card" erase nrf52 FLASH_ERASE_nrf52_softdevice_v6.uf2 v1.1 nRF52-Flash-Format >> "$XX_MC_MANIFEST"
   run mc download --all
   [ "$status" -eq 0 ]
-  n="$(find "$XDG_STATE_HOME/rngr/meshcore" -type f | wc -l)"
+  n="$(find "$XDG_STATE_HOME/ranger-radio/meshcore" -type f | wc -l)"
   assert_output --partial "Saved $n file(s)"
 }
 
@@ -853,7 +853,7 @@ bump_fixture() {
   [ "$status" -eq 0 ]
   assert_output --partial "apt remove meshcore-tools"
   assert_output --partial "bin/esptool"
-  assert_output --partial "rngr/meshcore"
+  assert_output --partial "ranger-radio/meshcore"
 }
 
 @test "M-12 ESP32: when the port's name changes after the erase, the new one is used" {

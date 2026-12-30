@@ -17,7 +17,7 @@ setup() {
   FP="$BATS_TEST_TMPDIR/flatpak-exports"
   export XX_APPLICATIONS_DIRS="$APPS:$SYS:$FP"
   mkdir -p "$APPS" "$SYS" "$FP"
-  MENU="$XDG_CONFIG_HOME/menus/applications-merged/rngr.menu"
+  MENU="$XDG_CONFIG_HOME/menus/applications-merged/ranger.menu"
   DIRS="$XDG_DATA_HOME/desktop-directories"
 }
 
@@ -59,22 +59,22 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   # Sections sit directly under Applications: no wrapping Ranger folder (Cinnamon's menu
   # would flatten that into one category).
   run -1 grep -q '<Name>AmRRON</Name>' "$MENU"
-  run -1 grep -q 'rngr.directory' "$MENU"
-  [[ "$(tr -d '\n ' < "$MENU")" == *"<Name>Applications</Name><Menu><Name>rngr-radio</Name>"* ]]
-  b="$(_block rngr-radio)"
-  [[ "$b" == *"<Directory>rngr-radio.directory</Directory>"* ]]
+  run -1 grep -q 'ranger.directory' "$MENU"
+  [[ "$(tr -d '\n ' < "$MENU")" == *"<Name>Applications</Name><Menu><Name>ranger-radio</Name>"* ]]
+  b="$(_block ranger-radio)"
+  [[ "$b" == *"<Directory>ranger-radio.directory</Directory>"* ]]
   [[ "$b" == *"<Filename>wsjtx.desktop</Filename>"* ]]
   [[ "$b" == *"<Filename>js8call-x.desktop</Filename>"* ]]
   [[ "$b" == *"<Filename>org.example.GridTracker.desktop</Filename>"* ]]
-  b="$(_block rngr-messaging)"
+  b="$(_block ranger-messaging)"
   [[ "$b" == *"<Filename>hamclock.desktop</Filename>"* ]]
   # Only sections with apps get a category.
-  run -1 grep -q 'rngr-winlink' "$MENU"
-  [ ! -e "$DIRS/rngr.directory" ]
-  grep -q '^Type=Directory$' "$DIRS/rngr-radio.directory"
-  grep -q '^Name=Radio$' "$DIRS/rngr-radio.directory"
-  grep -q '^Name=Messaging$' "$DIRS/rngr-messaging.directory"
-  [ ! -e "$DIRS/rngr-winlink.directory" ]
+  run -1 grep -q 'ranger-winlink' "$MENU"
+  [ ! -e "$DIRS/ranger.directory" ]
+  grep -q '^Type=Directory$' "$DIRS/ranger-radio.directory"
+  grep -q '^Name=Radio$' "$DIRS/ranger-radio.directory"
+  grep -q '^Name=Messaging$' "$DIRS/ranger-messaging.directory"
+  [ ! -e "$DIRS/ranger-winlink.directory" ]
 }
 
 @test "refresh: every menu entry an apt/deb app's packages ship is listed (gps: xgps and xgpsspeed)" {
@@ -89,7 +89,7 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   entry "$SYS/xhc-speed.desktop" "xhcspeed"
   entry "$SYS/xhc-hidden.desktop" "xhc --helper" "NoDisplay=true"
   menu_refresh
-  b="$(_block rngr-messaging)"
+  b="$(_block ranger-messaging)"
   [[ "$b" == *"<Filename>xhc.desktop</Filename>"* ]]
   [[ "$b" == *"<Filename>xhc-speed.desktop</Filename>"* ]]
   [[ "$b" != *"xhc-hidden"* ]]
@@ -106,7 +106,7 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   entry "$XX_OPT_DIR/hamclock-1.0/share/applications/hc-b.desktop" "hc-b"
   cp "$XX_OPT_DIR/hamclock-1.0/share/applications/"*.desktop "$SYS/"
   menu_refresh
-  b="$(_block rngr-utilities)"
+  b="$(_block ranger-utilities)"
   [[ "$b" == *"<Filename>hc-a.desktop</Filename>"* ]]
   [[ "$b" == *"<Filename>hc-b.desktop</Filename>"* ]]
 }
@@ -124,7 +124,7 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
   entry "$SYS/hamclock-Ham_Clock.desktop" '"/opt/hamclock/bin/Ham Clock"'
   entry "$SYS/hamclockother.desktop" "hamclockother"
   menu_refresh
-  b="$(_block rngr-utilities)"
+  b="$(_block ranger-utilities)"
   [[ "$b" == *"<Filename>hamclock-Ham_Clock.desktop</Filename>"* ]]
   [[ "$b" != *"hamclockother"* ]]
   menu_index
@@ -149,10 +149,10 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
 }
 
 @test "refresh: VARA launchers go in Winlink" {
-  entry "$APPS/rngr-vara-hf.desktop" "wine vara.exe"
+  entry "$APPS/ranger-vara-hf.desktop" "wine vara.exe"
   menu_refresh
-  b="$(_block rngr-winlink)"
-  [[ "$b" == *"<Filename>rngr-vara-hf.desktop</Filename>"* ]]
+  b="$(_block ranger-winlink)"
+  [[ "$b" == *"<Filename>ranger-vara-hf.desktop</Filename>"* ]]
 }
 
 @test "refresh: a removed app drops out; with nothing left the folder and its files are removed" {
@@ -180,11 +180,11 @@ _block() { tr -d '\n' < "$MENU" | grep -o "<Menu>[[:space:]]*<Name>$1</Name>.*" 
 @test "refresh: group files from an older version with more groups are removed" {
   installed_with_entries
   mkdir -p "$DIRS"
-  echo old > "$DIRS/rngr-digital.directory"; echo old > "$DIRS/rngr-rig.directory"
+  echo old > "$DIRS/ranger-digital.directory"; echo old > "$DIRS/ranger-rig.directory"
   menu_refresh
-  [ ! -e "$DIRS/rngr-digital.directory" ]
-  [ ! -e "$DIRS/rngr-rig.directory" ]
-  [ -f "$DIRS/rngr-radio.directory" ]
+  [ ! -e "$DIRS/ranger-digital.directory" ]
+  [ ! -e "$DIRS/ranger-rig.directory" ]
+  [ -f "$DIRS/ranger-radio.directory" ]
   run -1 grep -rq 'Ranger' "$DIRS"
 }
 

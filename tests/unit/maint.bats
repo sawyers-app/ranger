@@ -236,12 +236,12 @@ write_radio_conf() { # extra lines…
   # the real lib/modes.sh is loaded: rigctld only runs for cat/rts PTT or when a CAT device is set
   printf 'winlink-ardop\n' > "$XX_STATE_DIR/mode"
   printf 'XX_CAT_DEV=none\nXX_PTT_METHOD=vox\n' > "$XX_CONFIG_DIR/radio.conf"
-  SYSTEMCTL_STUB_INACTIVE="rngr-rigctld.service" run -0 cmd_main
-  run -1 grep -q 'rngr-rigctld' "$STUB_LOG"
-  grep -q 'is-active rngr-pat.service' "$STUB_LOG"
+  SYSTEMCTL_STUB_INACTIVE="ranger-rigctld.service" run -0 cmd_main
+  run -1 grep -q 'ranger-rigctld' "$STUB_LOG"
+  grep -q 'is-active ranger-pat.service' "$STUB_LOG"
   write_radio_conf 'XX_PTT_METHOD=cat'
-  SYSTEMCTL_STUB_INACTIVE="rngr-rigctld.service" run -1 cmd_main
-  [[ "$output" == *"rngr-rigctld.service is not running"* ]]
+  SYSTEMCTL_STUB_INACTIVE="ranger-rigctld.service" run -1 cmd_main
+  [[ "$output" == *"ranger-rigctld.service is not running"* ]]
 }
 
 @test "doctor: notes installed apps that are not in the catalog" {
@@ -259,7 +259,7 @@ write_radio_conf() { # extra lines…
   printf '#!/bin/sh\n' > "$BATS_TEST_TMPDIR/bin/conky"
   chmod +x "$BATS_TEST_TMPDIR/bin/conky"
   PATH="$BATS_TEST_TMPDIR/bin:$PATH" DISPLAY=:0 run -1 cmd_main
-  [[ "$output" == *"$XDG_CONFIG_HOME/conky/$XX_NAME.conf"* ]]
+  [[ "$output" == *"$XDG_CONFIG_HOME/conky/$XX_PREFIX.conf"* ]]
 }
 
 # vara_tool <name> <label> <prefix> <exe path in the prefix>: the launcher + menu entry
@@ -598,13 +598,13 @@ C
   state_set vara-hf 4.8.9 manual ok
   state_set vara-fm float manual failed:user_skipped
   mkdir -p "$XX_DATA_DIR/bin"
-  printf '#!/bin/sh\n' > "$XX_DATA_DIR/bin/rngr-vara-hf"
-  chmod +x "$XX_DATA_DIR/bin/rngr-vara-hf"
+  printf '#!/bin/sh\n' > "$XX_DATA_DIR/bin/ranger-vara-hf"
+  chmod +x "$XX_DATA_DIR/bin/ranger-vara-hf"
   run -0 cmd_main
   [[ "$output" == *"✓ VARA HF"* ]]
   [[ "$output" == *"VARA FM is not set up"*"ranger vara --fm"* ]]
   [[ "$output" != *"not in this version's catalog"* ]]
-  rm "$XX_DATA_DIR/bin/rngr-vara-hf"
+  rm "$XX_DATA_DIR/bin/ranger-vara-hf"
   run -1 cmd_main
   [[ "$output" == *"VARA HF"*"ranger vara --hf"* ]]
 }
@@ -706,24 +706,24 @@ UNITDIR() { printf '%s/systemd/user\n' "$XDG_CONFIG_HOME"; }
 @test "notice: --notify on writes and switches on the weekly timer (journaled); off switches it off and removes it" {
   make_origin; notice_env
   run -0 dispatch update --notify on
-  grep -qx 'OnCalendar=weekly' "$(UNITDIR)/rngr-update-check.timer"
-  grep -qx 'Persistent=true' "$(UNITDIR)/rngr-update-check.timer"
-  grep -qx 'RandomizedDelaySec=6h' "$(UNITDIR)/rngr-update-check.timer"
-  grep -q "^ExecStart=.*bin/dispatch\"\? update --check --notify-only$" "$(UNITDIR)/rngr-update-check.service"
-  grep -q 'systemctl --user enable --now rngr-update-check.timer' "$STUB_LOG"
-  journal_list update | grep -q 'rngr-update-check.timer'
+  grep -qx 'OnCalendar=weekly' "$(UNITDIR)/ranger-update-check.timer"
+  grep -qx 'Persistent=true' "$(UNITDIR)/ranger-update-check.timer"
+  grep -qx 'RandomizedDelaySec=6h' "$(UNITDIR)/ranger-update-check.timer"
+  grep -q "^ExecStart=.*bin/dispatch\"\? update --check --notify-only$" "$(UNITDIR)/ranger-update-check.service"
+  grep -q 'systemctl --user enable --now ranger-update-check.timer' "$STUB_LOG"
+  journal_list update | grep -q 'ranger-update-check.timer'
   printf 'v0.2.0\n' > "$XX_STATE_DIR/update-available"
   run -0 dispatch update --notify off
-  [ ! -e "$(UNITDIR)/rngr-update-check.timer" ]
-  [ ! -e "$(UNITDIR)/rngr-update-check.service" ]
-  grep -q 'systemctl --user disable --now rngr-update-check.timer' "$STUB_LOG"
+  [ ! -e "$(UNITDIR)/ranger-update-check.timer" ]
+  [ ! -e "$(UNITDIR)/ranger-update-check.service" ]
+  grep -q 'systemctl --user disable --now ranger-update-check.timer' "$STUB_LOG"
   [ -z "$(journal_list update)" ]
   [ ! -e "$XX_STATE_DIR/update-available" ]
   # off stays off: the check does nothing and an update does not switch it back on
   run -0 dispatch update --check --notify-only
   [ ! -e "$XX_STATE_DIR/update-available" ]
   run -0 dispatch update --post v0.1.0
-  [ ! -e "$(UNITDIR)/rngr-update-check.timer" ]
+  [ ! -e "$(UNITDIR)/ranger-update-check.timer" ]
   run -2 dispatch update --notify maybe
 }
 
@@ -732,8 +732,8 @@ UNITDIR() { printf '%s/systemd/user\n' "$XDG_CONFIG_HOME"; }
   run -0 dispatch update --notify on
   export SYSTEMCTL_STUB_SYSRUN_RC=1
   run -0 dispatch update --notify off
-  [ ! -e "$(UNITDIR)/rngr-update-check.timer" ]
-  [ ! -e "$(UNITDIR)/timers.target.wants/rngr-update-check.timer" ]
+  [ ! -e "$(UNITDIR)/ranger-update-check.timer" ]
+  [ ! -e "$(UNITDIR)/timers.target.wants/ranger-update-check.timer" ]
   [ -z "$(journal_list update)" ]
 }
 
@@ -743,7 +743,7 @@ UNITDIR() { printf '%s/systemd/user\n' "$XDG_CONFIG_HOME"; }
   run -0 dispatch update
   [ "$(git -C "$XX_REPO_DIR" describe --tags --exact-match)" = v0.2.0 ]
   [ ! -e "$XX_STATE_DIR/update-available" ]
-  [ -f "$(UNITDIR)/rngr-update-check.timer" ]
+  [ -f "$(UNITDIR)/ranger-update-check.timer" ]
 }
 
 @test "notice: any interactive command prints one line about the waiting update" {
@@ -787,8 +787,8 @@ UNITDIR() { printf '%s/systemd/user\n' "$XDG_CONFIG_HOME"; }
   run _doctor_update_notice
   [[ "$output" == *"weekly update check is off"* ]]
   [[ "$output" == *"$XX_CMD update --notify on"* ]]
-  mkdir -p "$(UNITDIR)"; : > "$(UNITDIR)/rngr-update-check.timer"
-  export SYSTEMCTL_STUB_ENABLED="rngr-update-check.timer"
+  mkdir -p "$(UNITDIR)"; : > "$(UNITDIR)/ranger-update-check.timer"
+  export SYSTEMCTL_STUB_ENABLED="ranger-update-check.timer"
   run _doctor_update_notice
   [[ "$output" == *"weekly update check is on"* ]]
   [[ "$output" != *"is available"* ]]
@@ -857,7 +857,7 @@ date_origin() { # make_origin, plus date tags on new commits: v26.12.18, v26.12.
   export XX_TEST_TTY=1
   run dispatch log --path
   [[ "$output" == *"Ranger v26.12.18.2 is available"* ]]
-  run -0 env XX_STATE_DIR="$XX_STATE_DIR" XX_CONFIG_DIR="$XX_CONFIG_DIR" "$REPO_ROOT/config/conky/rngr-status.sh" update
+  run -0 env XX_STATE_DIR="$XX_STATE_DIR" XX_CONFIG_DIR="$XX_CONFIG_DIR" "$REPO_ROOT/config/conky/ranger-status.sh" update
   [ "$output" = "v26.12.18.2: ranger update" ]
 }
 
@@ -891,7 +891,7 @@ date_origin() { # make_origin, plus date tags on new commits: v26.12.18, v26.12.
 }
 
 @test "the weekly update check has a start timeout so a stalled download can't block next week's" {
-  grep -qx 'TimeoutStartSec=15min' "$XX_REPO_DIR/config/templates/systemd/rngr-update-check.service.tmpl"
+  grep -qx 'TimeoutStartSec=15min' "$XX_REPO_DIR/config/templates/systemd/ranger-update-check.service.tmpl"
 }
 
 @test "nocall: doctor shows the listen-only note without a callsign, and it is not a failure" {

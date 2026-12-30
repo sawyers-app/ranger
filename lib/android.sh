@@ -622,13 +622,13 @@ and_apply_plan() {
     for i in "${!batch[@]}"; do
       p="${batch[$i]}"
       printf '%s\t%s\t0\t%s\tdisable\n' "$p" "${reasons[$i]}" "$(date +%s)" >> "$inflight" || return 1
-      cmd+="${cmd:+; }echo rngr-pkg:$p; pm disable-user --user 0 $p"
+      cmd+="${cmd:+; }echo ranger-pkg:$p; pm disable-user --user 0 $p"
     done
     out="$(and_sh "$cmd")" || shrc=$?
     cur=""
     while IFS= read -r line; do
       case "$line" in
-        rngr-pkg:*) cur="${line#rngr-pkg:}" ;;
+        ranger-pkg:*) cur="${line#ranger-pkg:}" ;;
         *) [ -z "$cur" ] || [ -z "$line" ] || said[$cur]="$line" ;;
       esac
     done <<< "$out"

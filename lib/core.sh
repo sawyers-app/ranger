@@ -62,25 +62,6 @@ log_info()  { _log_write INFO "$*"; }
 log_warn()  { _log_write WARN "$*"; printf 'Warning: %s\n' "$*" >&2; }
 log_error() { _log_write ERROR "$*"; printf 'Error: %s\n' "$*" >&2; }
 
-# xx_old_command_replace: the command was called rngr before it was called ranger. When
-# ~/.local/bin/rngr still starts this copy, put the new name there, point the ARDOP screen
-# menu entry at it and delete the old one. A `rngr` that is not ours is left alone.
-xx_old_command_replace() {
-  local bin="$HOME/.local/bin" old new to e
-  old="$bin/$XX_NAME"; new="$bin/$XX_CMD"
-  [ "$old" != "$new" ] && [ -L "$old" ] || return 0
-  to="$(readlink -f "$old")" || return 0
-  [ "$to" = "$(readlink -f "$XX_REPO_DIR/bin/dispatch")" ] || return 0
-  if [ ! -e "$new" ] && [ ! -L "$new" ]; then ln -s "$to" "$new" || return 0; fi
-  # Someone else's program has the new name: keep the old one, or no command would be left.
-  [ "$(readlink -f "$new")" = "$to" ] || return 0
-  e="${XDG_DATA_HOME:-$HOME/.local/share}/applications/ardopcf.desktop"
-  if [ -f "$e" ] && [ ! -L "$e" ]; then
-    sed -i "s#/\.local/bin/$XX_NAME mode gui#/.local/bin/$XX_CMD mode gui#; s#(runs: $XX_NAME mode gui)#(runs: $XX_CMD mode gui)#" "$e" || return 0
-  fi
-  rm -f "$old" || return 0
-}
-
 # Run a command with stdout+stderr appended to the log; return its exit code.
 run_logged() {
   local rc=0

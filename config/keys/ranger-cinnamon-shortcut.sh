@@ -30,7 +30,7 @@ MK=org.cinnamon.desktop.keybindings.media-keys
 SLOT_SCHEMA=org.cinnamon.desktop.keybindings.custom-keybinding
 SLOT_BASE=/org/cinnamon/desktop/keybindings/custom-keybindings
 
-die() { printf 'rngr-cinnamon-shortcut: %s\n' "$*" >&2; exit 1; }
+die() { printf 'ranger-cinnamon-shortcut: %s\n' "$*" >&2; exit 1; }
 
 # strv_items <gvariant string list>: one item per line (items hold no quotes or commas).
 strv_items() { grep -o "'[^']*'" <<< "$1" | sed "s/^'//; s/'\$//" || [ $? -eq 1 ]; }

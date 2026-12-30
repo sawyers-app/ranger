@@ -39,7 +39,7 @@ body:
     validations:
       required: true
   - type: input
-    id: rngr-version
+    id: ranger-version
     attributes:
       label: Ranger version
       description: "Run: ranger --version"

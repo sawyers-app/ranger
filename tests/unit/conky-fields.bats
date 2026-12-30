@@ -11,9 +11,9 @@ setup() {
   xx_paths_init
   log_init
   cat_load "$REPO_ROOT/apps.sh"
-  ST="$REPO_ROOT/config/conky/rngr-status.sh"
-  FETCH="$REPO_ROOT/config/conky/rngr-amcon-fetch.sh"
-  CONF="$XDG_CONFIG_HOME/conky/$XX_NAME.conf"
+  ST="$REPO_ROOT/config/conky/ranger-status.sh"
+  FETCH="$REPO_ROOT/config/conky/ranger-amcon-fetch.sh"
+  CONF="$XDG_CONFIG_HOME/conky/$XX_PREFIX.conf"
   SECT="$XX_CONFIG_DIR/conky-sections"
   UNITS="$XDG_CONFIG_HOME/systemd/user"
   unset DISPLAY
@@ -207,12 +207,12 @@ EOF
 @test "configure: an amcon row installs and starts the 15-minute timer" {
   run conky::configure
   [ "$status" -eq 0 ]
-  [ -f "$UNITS/rngr-amcon.timer" ] && [ -f "$UNITS/rngr-amcon.service" ]
-  grep -qx 'OnUnitActiveSec=15min' "$UNITS/rngr-amcon.timer"
-  grep -qx "ExecStart=\"$REPO_ROOT/config/conky/rngr-amcon-fetch.sh\"" "$UNITS/rngr-amcon.service"
+  [ -f "$UNITS/ranger-amcon.timer" ] && [ -f "$UNITS/ranger-amcon.service" ]
+  grep -qx 'OnUnitActiveSec=15min' "$UNITS/ranger-amcon.timer"
+  grep -qx "ExecStart=\"$REPO_ROOT/config/conky/ranger-amcon-fetch.sh\"" "$UNITS/ranger-amcon.service"
   grep -q 'systemctl --user daemon-reload' "$STUB_LOG"
-  grep -q 'systemctl --user enable --now rngr-amcon.timer' "$STUB_LOG"
-  run -1 grep -q '{{' "$UNITS/rngr-amcon.service"
+  grep -q 'systemctl --user enable --now ranger-amcon.timer' "$STUB_LOG"
+  run -1 grep -q '{{' "$UNITS/ranger-amcon.service"
 }
 
 @test "configure: no amcon row means no timer (and an old one is stopped and removed)" {
@@ -221,8 +221,8 @@ EOF
   : > "$STUB_LOG"
   run conky::configure
   [ "$status" -eq 0 ]
-  grep -q 'systemctl --user disable --now rngr-amcon.timer' "$STUB_LOG"
-  [ ! -e "$UNITS/rngr-amcon.timer" ] && [ ! -e "$UNITS/rngr-amcon.service" ]
+  grep -q 'systemctl --user disable --now ranger-amcon.timer' "$STUB_LOG"
+  [ ! -e "$UNITS/ranger-amcon.timer" ] && [ ! -e "$UNITS/ranger-amcon.service" ]
   : > "$STUB_LOG"
   conky::configure
   run -1 grep -q 'amcon' "$STUB_LOG"
@@ -232,7 +232,7 @@ EOF
   export SYSTEMCTL_STUB_FAIL_ON=enable
   run conky::configure
   [ "$status" -eq 0 ]
-  grep -q 'systemctl --user enable --now rngr-amcon.timer' "$XX_LOG_FILE"
+  grep -q 'systemctl --user enable --now ranger-amcon.timer' "$XX_LOG_FILE"
 }
 
 @test "remove: conky removal stops the AmCON timer and drops the autostart entry" {
@@ -241,9 +241,9 @@ EOF
   m_apt_remove() { printf 'm_apt_remove %s\n' "$1" >> "$STUB_LOG"; }
   run conky::remove
   [ "$status" -eq 0 ]
-  grep -q 'systemctl --user disable --now rngr-amcon.timer' "$STUB_LOG"
-  [ ! -e "$UNITS/rngr-amcon.timer" ]
-  [ ! -e "$XDG_CONFIG_HOME/autostart/$XX_NAME-conky.desktop" ]
+  grep -q 'systemctl --user disable --now ranger-amcon.timer' "$STUB_LOG"
+  [ ! -e "$UNITS/ranger-amcon.timer" ]
+  [ ! -e "$XDG_CONFIG_HOME/autostart/$XX_PREFIX-conky.desktop" ]
   grep -qx 'm_apt_remove conky' "$STUB_LOG"
 }
 

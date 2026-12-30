@@ -569,7 +569,7 @@ rmq_pw() { sed -n 's/^OTS_RABBITMQ_PASSWORD: //p' "$HOME/ots/config.yml"; }
   local f="$BATS_TEST_TMPDIR/x.conf" g="$BATS_TEST_TMPDIR/new.conf"
   printf 'a\nb' > "$f"
   _ots_block "$f" "one line"
-  [ "$(sed -n 3p "$f")" = "# >>> $XX_NAME: OpenTAK Server (removing OpenTAK Server takes this out again)" ]
+  [ "$(sed -n 3p "$f")" = "# >>> $XX_PREFIX: OpenTAK Server (removing OpenTAK Server takes this out again)" ]
   _ots_block "$g" "only ours"
   [ -f "$g" ]
   journal_undo install

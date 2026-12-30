@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Status fields for the on-desktop Conky panel.
-# Usage: rngr-status.sh <call|grid|mode|rig|radio|ip|battery|amcon|nextnet|netwhen|temp|wifi|update>
+# Usage: ranger-status.sh <call|grid|mode|rig|radio|ip|battery|amcon|nextnet|netwhen|temp|wifi|update>
 # Fast and offline: only reads small local files, never needs sudo or a network.
-# (The AmCON level is fetched by rngr-amcon-fetch.sh from a systemd --user timer;
+# (The AmCON level is fetched by ranger-amcon-fetch.sh from a systemd --user timer;
 # this only reads its cache file.)
 # Config files are parsed line by line, never sourced. Conky shows our output as
 # plain text (execi, never execpi), and text from outside (net names, Wi-Fi names)
@@ -34,7 +34,7 @@ if [ -z "${XX_CONFIG_DIR:-}" ] || [ -z "${XX_STATE_DIR:-}" ]; then
       case "$line" in 'export XX_NAME="'*'"') name="${line#export XX_NAME=\"}"; name="${name%\"}" ;; esac
     done < "$here/../../lib/brand.sh"
   fi
-  name="${name:-rngr}"
+  name="${name:-ranger-radio}"
   XX_CONFIG_DIR="${XX_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/$name}"
   XX_STATE_DIR="${XX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/$name}"
 fi
@@ -249,6 +249,6 @@ case "$field" in
     if [ -f "$XX_STATE_DIR/update-available" ]; then IFS= read -r t < "$XX_STATE_DIR/update-available" || t="${t:-}"; fi
     if [[ "$t" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then printf '%s: ranger update\n' "$t"; fi ;;
   *)
-    printf 'Usage: rngr-status.sh call|grid|mode|rig|radio|ip|battery|amcon|nextnet|netwhen|temp|wifi|update\n' >&2
+    printf 'Usage: ranger-status.sh call|grid|mode|rig|radio|ip|battery|amcon|nextnet|netwhen|temp|wifi|update\n' >&2
     exit 2 ;;
 esac

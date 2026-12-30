@@ -25,7 +25,7 @@ _TPL_BAUDS="300 600 1200 2400 4800 9600 19200 38400 57600 115200 230400 460800"
 
 # A managed key the template turns off ({{~VAR}} with VAR empty) is kept in an ini file as
 # a comment: this tag plus the original line. A later render with a value replaces it.
-_TPL_OFF='#rngr-off: '
+_TPL_OFF='#ranger-off: '
 
 # _tpl_drop_off: remove the "off" lines from _TPL_OUT.
 _tpl_drop_off() {
@@ -108,7 +108,7 @@ _tpl_expand() {
 
 # _tpl_derive: from XX_RIG_* / XX_PTT_* / XX_CAT_DEV / XX_AUDIO_* build the XX_T_*
 # helper variables the templates use.
-# CAT ownership (station-wide rule): rigctld (the rngr-rigctld unit) is the only program
+# CAT ownership (station-wide rule): rigctld (the ranger-rigctld unit) is the only program
 # that opens the radio's serial port. When the radio has CAT (a real Hamlib model and a CAT
 # device) apps reach it as Hamlib's "NET rigctl" rig (model 2) on 127.0.0.1:4532.
 # Audio: XX_AUDIO_ALSA_* (plughw:CARD=...) for Dire Wolf/ardopcf, XX_AUDIO_PULSE_* (PipeWire/
@@ -164,7 +164,7 @@ _tpl_derive() {
       vox)
         XX_T_PTT_CAT=0; XX_T_PTT_RTS=0; XX_T_PTT_ENUM=PTT_method_VOX; XX_T_PTT_PORT=""
         XX_T_PAT_PTT=false; XX_T_PAT_VOX=1; XX_T_ARDOP_PTT=""; XX_T_HAM_PTT=0
-        XX_T_DW_PTT_LINE="#RNGR-PTT not used with VOX keying"
+        XX_T_DW_PTT_LINE="#RANGER-PTT not used with VOX keying"
         ;;
       *)
         log_error "XX_PTT_METHOD is '$XX_PTT_METHOD'. Use cat, rts or vox (edit ${XX_CONFIG_DIR:-~/.config}/radio.conf or run '${XX_CMD:-ranger} radio' again)."
@@ -220,7 +220,7 @@ _tpl_line_key() {
       k="${line%%=*}" ;;
     dw)
       line="${line#"${line%%[![:space:]]*}"}"
-      line="${line#\#RNGR-}"   # the VOX placeholder "#RNGR-PTT ..." is the PTT line
+      line="${line#\#RANGER-}"   # the VOX placeholder "#RANGER-PTT ..." is the PTT line
       k="${line%%[[:space:]]*}"
       k="${k^^}" ;;
     *) return 1 ;;
@@ -414,7 +414,7 @@ _tpl_json_merge() {
     if [ -n "$new" ]; then
       log_error "The rendered $dest is not valid JSON (${out%%$'\n'*}). Check the values in user.conf and radio.conf."
     else
-      log_error "Could not merge into $dest (is it valid JSON?): ${out%%$'\n'*}. Fix or remove the file (a copy is kept as $dest.rngr-bak once we have touched it) and try again."
+      log_error "Could not merge into $dest (is it valid JSON?): ${out%%$'\n'*}. Fix or remove the file (a copy is kept as $dest.ranger-bak once we have touched it) and try again."
     fi
     return 1
   }
@@ -516,9 +516,9 @@ template_render() {
   fi
   if [ "$secret" = 1 ]; then dmode=600; fi
   chmod "$dmode" "$tmp" || { rm -f "$tmp"; log_error "Could not set permissions on $dest."; return 1; }
-  if [ -f "$dest" ] && [ ! -e "$dest.rngr-bak" ] && ! _tpl_seen_has "$dest"; then
-    cp -p "$dest" "$dest.rngr-bak" || { rm -f "$tmp"; log_error "Could not back up $dest first, so it was left alone. Check free disk space."; return 1; }
-    if [ "$secret" = 1 ]; then chmod 600 "$dest.rngr-bak" || { rm -f "$tmp"; log_error "Could not lock down $dest.rngr-bak."; return 1; }; fi
+  if [ -f "$dest" ] && [ ! -e "$dest.ranger-bak" ] && ! _tpl_seen_has "$dest"; then
+    cp -p "$dest" "$dest.ranger-bak" || { rm -f "$tmp"; log_error "Could not back up $dest first, so it was left alone. Check free disk space."; return 1; }
+    if [ "$secret" = 1 ]; then chmod 600 "$dest.ranger-bak" || { rm -f "$tmp"; log_error "Could not lock down $dest.ranger-bak."; return 1; }; fi
   fi
   mv -fT "$tmp" "$dest" || { rm -f "$tmp"; log_error "Could not replace $dest. Check permissions on its folder."; return 1; }
   _tpl_seen_add "$dest"

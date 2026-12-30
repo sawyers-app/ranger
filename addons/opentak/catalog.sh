@@ -169,14 +169,14 @@ _ots_cmd() {
 _ots_block() {
   local f="$1" q b e l body="" undo
   shift
-  b="# >>> $XX_NAME: OpenTAK Server (removing OpenTAK Server takes this out again)"
-  e="# <<< $XX_NAME: OpenTAK Server"
+  b="# >>> $XX_PREFIX: OpenTAK Server (removing OpenTAK Server takes this out again)"
+  e="# <<< $XX_PREFIX: OpenTAK Server"
   ! grep -qxF -- "$b" "$f" 2>/dev/null || return 0
   printf -v q '%q' "$f"
   # A file whose last line has no line break gets one first, so our lines start on their own.
   if [ -s "$f" ] && [ -n "$(tail -c 1 "$f")" ]; then body=" ''"; fi
   for l in "$b" "$@" "$e"; do printf -v l '%q' "$l"; body+=" $l"; done
-  undo="sudo sed -i '/^# >>> $XX_NAME: OpenTAK Server /,/^# <<< $XX_NAME: OpenTAK Server\$/d' $q"
+  undo="sudo sed -i '/^# >>> $XX_PREFIX: OpenTAK Server /,/^# <<< $XX_PREFIX: OpenTAK Server\$/d' $q"
   [ -e "$f" ] || undo+=" && if [ ! -s $q ]; then sudo rm -f $q; fi"
   _ots_cmd "printf '%s\n'$body | sudo tee -a $q >/dev/null" "$undo" "Could not add OpenTAK Server's settings to $f."
 }

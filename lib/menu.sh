@@ -3,10 +3,10 @@
 # their own category ("Radio", "Winlink and Packet", "Messaging", "Security", "Utilities"),
 # so they are easy to find and stay searchable.
 #
-# How (freedesktop menu spec): one merge file, ~/.config/menus/applications-merged/rngr.menu,
+# How (freedesktop menu spec): one merge file, ~/.config/menus/applications-merged/ranger.menu,
 # adds one top-level submenu per section to the system menu (Cinnamon reads that folder
 # through its cinnamon-applications-merged link); each gets its name and icon from
-# ~/.local/share/desktop-directories/rngr-<section>.directory. Apps are listed by the file name of
+# ~/.local/share/desktop-directories/ranger-<section>.directory. Apps are listed by the file name of
 # their OWN menu entry (<Filename>), so no entry is copied or edited: apt and Flatpak
 # updates keep replacing their entries as usual, and each app also stays in its normal
 # menu category. Rewritten from the installed apps after every install and remove; with

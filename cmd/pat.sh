@@ -44,14 +44,14 @@ _pat_cfg_ready() {
 }
 
 # _pat_write <json>: replace Pat's config with the given JSON, mode 600 (it holds the
-# Winlink password), atomically. The user's original file is kept once as .rngr-bak.
+# Winlink password), atomically. The user's original file is kept once as .ranger-bak.
 _pat_write() {
   local f tmp
   f="$(_pat_cfg)"
   tmp="$(umask 077; mktemp "$f.XXXXXX")" || { ui_fail "Could not create a temporary file next to $f. Check free disk space."; return 1; }
   printf '%s\n' "$1" > "$tmp" || { rm -f "$tmp"; ui_fail "Could not write $f. Check free disk space."; return 1; }
-  if [ ! -e "$f.rngr-bak" ] && ! _tpl_seen_has "$f"; then
-    if ! { cp -p "$f" "$f.rngr-bak" && chmod 600 "$f.rngr-bak"; }; then
+  if [ ! -e "$f.ranger-bak" ] && ! _tpl_seen_has "$f"; then
+    if ! { cp -p "$f" "$f.ranger-bak" && chmod 600 "$f.ranger-bak"; }; then
       rm -f "$tmp"; ui_fail "Could not back up $f first, so it was left alone. Check free disk space."; return 1
     fi
   fi
@@ -64,14 +64,14 @@ _pat_write() {
 _pat_jq() {
   local out
   if out="$(jq "$@" "$(_pat_cfg)" 2>&1)"; then printf '%s\n' "$out"; return 0; fi
-  ui_fail "Could not read $(_pat_cfg) (${out%%$'\n'*}). Fix the file, or restore the copy $(_pat_cfg).rngr-bak, then try again."
+  ui_fail "Could not read $(_pat_cfg) (${out%%$'\n'*}). Fix the file, or restore the copy $(_pat_cfg).ranger-bak, then try again."
   return 1
 }
 
-# _pat_restart: a running rngr-pat service is restarted so it loads the change.
+# _pat_restart: a running ranger-pat service is restarted so it loads the change.
 _pat_restart() {
-  if [ -e "$(user_unit_dir)/rngr-pat.service" ]; then
-    if systemctl --user try-restart rngr-pat.service >/dev/null 2>&1; then
+  if [ -e "$(user_unit_dir)/ranger-pat.service" ]; then
+    if systemctl --user try-restart ranger-pat.service >/dev/null 2>&1; then
       ui_ok "Restarted Pat so it uses the change."
     else
       ui_note "Restart Pat to use the change: $XX_CMD mode off, then start your Winlink mode again."

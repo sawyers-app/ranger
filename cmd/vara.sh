@@ -15,15 +15,15 @@
 # version-named prefix; no sudo and nothing outside $HOME.
 #
 # Hooks for `ranger mode`. After a successful run these exist:
-#   launcher scripts   $XX_DATA_DIR/bin/rngr-vara-hf      (start VARA HF under Wine)
-#                      $XX_DATA_DIR/bin/rngr-vara-fm      (start VARA FM under Wine)
-#   Set RNGR_VARA_HEADLESS=1 to run them inside xvfb-run (no window on your screen).
-#   systemd user units should be named rngr-vara-hf.service / rngr-vara-fm.service
+#   launcher scripts   $XX_DATA_DIR/bin/ranger-vara-hf      (start VARA HF under Wine)
+#                      $XX_DATA_DIR/bin/ranger-vara-fm      (start VARA FM under Wine)
+#   Set RANGER_VARA_HEADLESS=1 to run them inside xvfb-run (no window on your screen).
+#   systemd user units should be named ranger-vara-hf.service / ranger-vara-fm.service
 #   with ExecStart pointing at the launcher above.
 #   state rows         vara-hf / vara-fm  (status ok when installed)
 # Also written, for the user only (no state rows, `ranger mode` does not use them):
-#   rngr-vara-hf-<ver> / rngr-vara-fm-<ver>  (--keep-version), rngr-varac,
-#   rngr-winlink-express. All live in $XX_DATA_DIR/bin with a menu entry each.
+#   ranger-vara-hf-<ver> / ranger-vara-fm-<ver>  (--keep-version), ranger-varac,
+#   ranger-winlink-express. All live in $XX_DATA_DIR/bin with a menu entry each.
 # Functions below that other code may call once this file is sourced:
 #   vara_prefix            path of the Wine prefix
 #   vara_launcher <hf|fm>  path of the launcher script
@@ -34,7 +34,7 @@ WLE_OFFICIAL_PAGE="https://winlink.org/WinlinkExpress"
 VARA_COM_TARGET="/dev/radio-cat"
 VARA_UNZIP="${XX_UNZIP:-unzip}"  # XX_UNZIP: test hook
 # Inno Setup log for Winlink Express, inside the prefix's C: drive.
-WLE_SETUP_LOG="rngr-winlink-setup.log"
+WLE_SETUP_LOG="ranger-winlink-setup.log"
 
 # Set by cmd_main for one run: the prefix in use, and whether this is a kept
 # (side-by-side) VARA version, which never touches the vara-hf/vara-fm state rows.
@@ -444,11 +444,11 @@ _vara_write_launcher() {
   {
     printf '#!/usr/bin/env bash\n'
     printf '# Written by %s vara. Starts %s under Wine. Safe to run by hand or from systemd.\n' "$XX_CMD" "$2"
-    printf '# RNGR_VARA_HEADLESS=1 runs it on a private virtual screen (needs xvfb-run).\n'
+    printf '# RANGER_VARA_HEADLESS=1 runs it on a private virtual screen (needs xvfb-run).\n'
     printf 'export WINEPREFIX=%q WINEARCH=win32 WINEDEBUG=-all\n' "$p"
     printf 'cd %q || exit 1\n' "$3"
     # shellcheck disable=SC2016  # these $-expressions belong to the generated script
-    printf 'if [ "${RNGR_VARA_HEADLESS:-}" = 1 ]; then\n'
+    printf 'if [ "${RANGER_VARA_HEADLESS:-}" = 1 ]; then\n'
     printf '  command -v xvfb-run >/dev/null 2>&1 || { echo "Headless mode needs xvfb-run: sudo apt install xvfb" >&2; exit 1; }\n'
     printf '  exec xvfb-run -a wine %q\n' "$4"
     printf 'fi\n'

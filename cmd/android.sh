@@ -1020,13 +1020,13 @@ _android_autoload_plugins() {
   local dir=/sdcard/atak/config/prefs tmp p old pid
   [ "${#_AND_PLUGINS_ON[@]}" -gt 0 ] || return 0
   old="$(and_sh "cat $dir/defaults 2>/dev/null")" || old=""
-  if [ -n "$old" ] && [[ "$old" != *"written by ${XX_NAME}"* ]]; then
+  if [ -n "$old" ] && [[ "$old" != *"written by ${XX_DISPLAY_NAME}"* ]]; then
     ui_note "The phone already has an ATAK setup file waiting ($dir/defaults), so it was left alone and the plugins were not switched on."
     return 0
   fi
   tmp="$(mktemp "$XX_CACHE_DIR/atak-defaults.XXXXXX")" || { log_error "Could not make a temporary file. Free some disk space."; return 0; }
   {
-    printf "<?xml version='1.0' standalone='yes'?>\n<preferences>\n<!-- written by %s -->\n" "$XX_NAME"
+    printf "<?xml version='1.0' standalone='yes'?>\n<preferences>\n<!-- written by %s -->\n" "$XX_DISPLAY_NAME"
     printf '<preference version="1" name="com.atakmap.civ_preferences">\n'
     for p in "${_AND_PLUGINS_ON[@]}"; do
       printf '<entry key="shouldLoad-%s" class="class java.lang.Boolean">true</entry>\n' "$p"
@@ -1101,7 +1101,7 @@ _android_open_atak() {
 _step_atak() {
   ui_header "ATAK and maps" ""
   local f rc=0 dest n no_atak=0
-  local overlays=/sdcard/atak/overlays maps=/sdcard/atak/imagery/mobile/mapsources other=/sdcard/Download/rngr-atak
+  local overlays=/sdcard/atak/overlays maps=/sdcard/atak/imagery/mobile/mapsources other=/sdcard/Download/ranger-atak
   local forms=/sdcard/atak/tools/reports/templates grg=/sdcard/atak/grg
   local st=0
   and_has_pkg "$AND_ATAK_PKG" || st=$?
@@ -1155,7 +1155,7 @@ _step_atak() {
     [ -f "$f" ] || continue
     _android_push "$f" "$forms" || rc=1
   done
-  [ "$n" -eq 0 ] || ui_note "Files ATAK does not load by itself (like .zip shapefiles) are in Download/rngr-atak: in ATAK, Import > Local SD, then pick them."
+  [ "$n" -eq 0 ] || ui_note "Files ATAK does not load by itself (like .zip shapefiles) are in Download/ranger-atak: in ATAK, Import > Local SD, then pick them."
   [ "$no_atak" -eq 0 ] || return "$no_atak"
   if [ "$rc" -ne 0 ]; then
     and_fail "Some ATAK files did not install or copy (see above)." "Unlock the phone and run: ${XX_CMD} android --step atak"
@@ -1179,7 +1179,7 @@ _android_public_keys() {
 }
 
 # _android_import_keys <key file>...: when OpenKeychain is installed, open its import screen
-# for each key already copied to Download/rngr/pgp-keys. OpenKeychain's manifest
+# for each key already copied to Download/ranger/pgp-keys. OpenKeychain's manifest
 # (ImportKeysActivity) accepts ACTION_VIEW on file: and content: URIs ending in .asc.
 # rc 0 when every key was opened for import; rc 1 when OpenKeychain is missing or one
 # could not be opened (the caller then shows the manual steps).
@@ -1190,7 +1190,7 @@ _android_import_keys() {
   for f in "$@"; do
     n="${f##*/}"
     if [[ ! "$n" =~ ^[A-Za-z0-9._-]+\.asc$ ]]; then rc=1; continue; fi
-    out="$(and_sh "am start -a android.intent.action.VIEW -d file:///sdcard/Download/rngr/pgp-keys/$n -p $okc")" || out="Error"
+    out="$(and_sh "am start -a android.intent.action.VIEW -d file:///sdcard/Download/ranger/pgp-keys/$n -p $okc")" || out="Error"
     if [[ "$out" == *Error* ]]; then rc=1; continue; fi
     # am start succeeds even when OpenKeychain then cannot read the file (newer Android
     # limits file access), so the user says how it went; anything but Done shows the manual steps.
@@ -1209,7 +1209,7 @@ _step_copy() {
   opts+=("$o_card")
   [ ! -f "$XX_CONFIG_DIR/bookmarks.html" ] || opts+=("$o_bm")
   [ "${#keys[@]}" -gt 0 ] || ui_skip "No AmRRON public PGP keys in this installer yet (config/pgp-keys), so none are copied."
-  ui_note "Copies go to the phone's Download/rngr folder, as a spare in case this computer is lost. Passwords and private keys are never copied unless you ask with --include-secrets."
+  ui_note "Copies go to the phone's Download/ranger folder, as a spare in case this computer is lost. Passwords and private keys are never copied unless you ask with --include-secrets."
   [ "${#keys[@]}" -eq 0 ] || ui_note "The AmRRON public PGP keys are always copied."
   picks="$(ui_multi "What should be copied?" "$(IFS=,; printf '%s' "${opts[*]}")" "${opts[@]}")" || { picks=""; cancelled=1; }
   if [ -z "$picks" ] && [ "${#keys[@]}" -eq 0 ]; then
@@ -1217,8 +1217,8 @@ _step_copy() {
     [ "$cancelled" = 1 ] || and_mark_done copy
     return 0
   fi
-  and_sh "mkdir -p /sdcard/Download/rngr/pgp-keys" >/dev/null || {
-    and_fail "Could not create Download/rngr on the phone." "Unlock the phone and run: ${XX_CMD} android --step copy"
+  and_sh "mkdir -p /sdcard/Download/ranger/pgp-keys" >/dev/null || {
+    and_fail "Could not create Download/ranger on the phone." "Unlock the phone and run: ${XX_CMD} android --step copy"
     return 1
   }
   if grep -qxF -- "$o_card" <<< "$picks"; then
@@ -1238,7 +1238,7 @@ _step_copy() {
       id_is_nocall "${XX_CALL:-}" || printf 'Winlink address: %s@winlink.org\n' "$XX_CALL"
       [ -z "$pw" ] || printf 'Winlink password: %s\n' "$pw"
     } > "$card" || { rm -rf "${card%/*}"; log_error "Could not write the station card. Check free disk space."; return 1; }
-    _android_push "$card" /sdcard/Download/rngr || rc=1
+    _android_push "$card" /sdcard/Download/ranger || rc=1
     rm -rf "${card%/*}"
     if [ -n "$pw" ]; then
       ui_note "Your Winlink password is on the card in plain text (you asked for --include-secrets). Anyone holding the unlocked phone can read it."
@@ -1247,13 +1247,13 @@ _step_copy() {
     fi
   fi
   if grep -qxF -- "$o_bm" <<< "$picks"; then
-    _android_push "$XX_CONFIG_DIR/bookmarks.html" /sdcard/Download/rngr || rc=1
-    ui_note "Open Download/rngr/bookmarks.html in Fennec to use the bookmarks."
+    _android_push "$XX_CONFIG_DIR/bookmarks.html" /sdcard/Download/ranger || rc=1
+    ui_note "Open Download/ranger/bookmarks.html in Fennec to use the bookmarks."
   fi
   if [ "${#keys[@]}" -gt 0 ]; then
-    for k in "${keys[@]}"; do _android_push "$k" /sdcard/Download/rngr/pgp-keys || rc=1; done
-    _android_import_keys "${keys[@]}" || ui_note "In OpenKeychain: the + button > Import from file > Download/rngr/pgp-keys, one key at a time."
-    ui_note "In PGPony: Keys > Import > Download/rngr/pgp-keys, one key at a time."
+    for k in "${keys[@]}"; do _android_push "$k" /sdcard/Download/ranger/pgp-keys || rc=1; done
+    _android_import_keys "${keys[@]}" || ui_note "In OpenKeychain: the + button > Import from file > Download/ranger/pgp-keys, one key at a time."
+    ui_note "In PGPony: Keys > Import > Download/ranger/pgp-keys, one key at a time."
   fi
   if [ "$rc" -ne 0 ]; then
     and_fail "Some files did not copy (see above)." "Unlock the phone and run: ${XX_CMD} android --step copy"

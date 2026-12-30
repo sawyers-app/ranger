@@ -28,17 +28,17 @@ your callsign) for every transmitting step, with the power at the lowest setting
 
 ### 1.1 The one-line bootstrap
 
-- [ ] Run, in a terminal on a fresh account (no `~/.local/share/rngr`):
+- [ ] Run, in a terminal on a fresh account (no `~/.local/share/ranger-radio`):
   ```bash
   curl -fsSL https://raw.githubusercontent.com/sawyers-app/ranger/main/install.sh | bash
   ```
 - **Expect:** git is installed if it was missing (password asked once); text says
-  "Downloading the installer into ~/.local/share/rngr/src" and "Using version vYY.M.D" (the release date)
+  "Downloading the installer into ~/.local/share/ranger-radio/src" and "Using version vYY.M.D" (the release date)
   (or the main-branch warning if no tag exists); `~/.local/bin` is added to PATH if
   needed; the `ranger setup` menu appears and takes the keyboard even though the
   script came through a pipe.
 - Check afterwards: `ls -l ~/.local/bin/ranger` points at
-  `~/.local/share/rngr/src/bin/dispatch`; `ranger --version` prints a version;
+  `~/.local/share/ranger-radio/src/bin/dispatch`; `ranger --version` prints a version;
   a **new** terminal also finds `ranger`.
 - **Record:** version, anything confusing in the wording, did the menu accept keys?
 
@@ -154,13 +154,13 @@ window (not over a pipe).
 
 ### 3.1 Conky renders on Cinnamon
 
-- [ ] Look at the desktop after login (or run `conky -c ~/.config/conky/rngr.conf`).
+- [ ] Look at the desktop after login (or run `conky -c ~/.config/conky/ranger.conf`).
 - **Expect:** a translucent panel at the top right showing callsign, grid, mode and radio
   state; it stays **below** other windows, has no title bar, does not appear in the taskbar
   or Alt-Tab, and stays on every workspace; text is readable on your wallpaper.
 - The config uses `own_window_type = 'desktop'`. If it does not show, or flickers, or
-  hides behind the wallpaper: edit `~/.config/conky/rngr.conf`, change it to
-  `own_window_type = 'normal'`, run `pkill conky; conky -d -c ~/.config/conky/rngr.conf`,
+  hides behind the wallpaper: edit `~/.config/conky/ranger.conf`, change it to
+  `own_window_type = 'normal'`, run `pkill conky; conky -d -c ~/.config/conky/ranger.conf`,
   and note which setting works.
 - **Record:** `desktop` or `normal` needed; screenshot if wrong; any flicker.
 
@@ -190,7 +190,7 @@ computer; the radio on.
 
 ### 4.2 Digirig DR-891 (if you have one) and other radios
 
-- [ ] **DR-891 ALSA card name:** `arecord -l; aplay -l` and `grep ^XX_AUDIO ~/.config/rngr/radio.conf`
+- [ ] **DR-891 ALSA card name:** `arecord -l; aplay -l` and `grep ^XX_AUDIO ~/.config/ranger-radio/radio.conf`
   **Expect:** one card whose name contains "USB Audio Device" (or "USB PnP Sound Device" /
   "Digirig"), and `XX_AUDIO_ALSA_IN/OUT` use `plughw:CARD=<that name>,DEV=0`.
   **Record:** the exact card name your DR-891 reports.
@@ -218,7 +218,7 @@ For a radio without CAT, the Digirig's RTS line is the PTT.
 
 - [ ] `ranger radio --profile baofeng --iface digirig` (or `anytone`), then
   `ranger mode packet` (or `aprs`); then `ranger test`.
-- **Expect:** `systemctl --user status rngr-rigctld` is active; the test (with
+- **Expect:** `systemctl --user status ranger-rigctld` is active; the test (with
   the radio on a dummy load or a free simplex channel) keys the radio for about a second
   through rigctld (`PTT RTS`), not through any app opening the serial port itself.
   `grep PTT ~/.config/direwolf/direwolf.conf` shows `PTT RIG 2 localhost:4532`.
@@ -270,8 +270,8 @@ With the radio set up (section 4) and a mode's app open:
   `ranger mode winlink-ardop`.
 - **Expect:** Pat starts on the **first try**: the mode reports `Mode: winlink-ardop`
   with no "did not stay running" error; `ranger mode status` lists rigctld, ardop
-  and pat as running; `systemctl --user is-active rngr-rigctld rngr-ardop rngr-pat`
-  prints `active` three times; `journalctl --user -u rngr-pat -n 20 --no-pager` shows
+  and pat as running; `systemctl --user is-active ranger-rigctld ranger-ardop ranger-pat`
+  prints `active` three times; `journalctl --user -u ranger-pat -n 20 --no-pager` shows
   no restart and no `invalid addr format`.
 - [ ] `ss -ltnp | grep 8080`
 - **Expect:** Pat's web page listens on `127.0.0.1:8080` only (this computer; a
@@ -307,7 +307,7 @@ interfaces, not just localhost, so on a shared network anyone could connect to t
   **Record** exactly what it shows.
 - [ ] The one Security choice: `ranger setup` -> **Pick categories** -> **Security** -> pick it, answer **yes** once.
   **Expect:** `sudo ufw status` says `Status: active`; the Wi-Fi MAC setting is saved
-  (`/etc/NetworkManager/conf.d/99-rngr-mac.conf` exists, `wifi.cloned-mac-address=stable`); the Lynis report
+  (`/etc/NetworkManager/conf.d/99-ranger-mac.conf` exists, `wifi.cloned-mac-address=stable`); the Lynis report
   exists (`/var/log/lynis-report.dat`); Fail2ban is on only if an SSH server is installed. With `--yes`
   nothing is turned on and it says "Run 'ranger harden' to turn it on." `ranger harden --undo` restores all of it.
 - [ ] Turn on the firewall: `ranger harden` (or `ranger setup` -> **Harden this system**) -> choose **UFW**
@@ -349,19 +349,19 @@ Download the VARA HF zip yourself from <https://rosmodem.wordpress.com/> (the
 installer will never fetch it). Install Wine first: `ranger setup --only wine` (`ranger vara` also offers to).
 
 - [ ] `ranger vara --hf --zip ~/Downloads/<VARA zip name>.zip`
-- **Expect:** it creates a Wine prefix under `~/.local/share/rngr/wine/vara`,
+- **Expect:** it creates a Wine prefix under `~/.local/share/ranger-radio/wine/vara`,
   installs the 32-bit pieces, unpacks the zip (it refuses a zip with `..` or links),
   runs the VARA installer window (click through it), then says the radio port COM1
   points at `/dev/radio-cat`, and adds an **VARA HF (Wine)** menu entry and a launcher
-  `~/.local/share/rngr/bin/rngr-vara-hf`.
+  `~/.local/share/ranger-radio/bin/ranger-vara-hf`.
 - **Record:** time taken, any Wine dialog that needed manual clicks.
 
 ### 10.1 COM mapping under HKLM and win7
 
-- [ ] `WINEPREFIX=~/.local/share/rngr/wine/vara wine reg query 'HKLM\Software\Wine\Ports'`
+- [ ] `WINEPREFIX=~/.local/share/ranger-radio/wine/vara wine reg query 'HKLM\Software\Wine\Ports'`
   **Expect:** `COM1    REG_SZ    /dev/radio-cat`. (It is **HKLM**, not HKCU: if it only
   exists under HKCU the mapping is a no-op.)
-- [ ] `WINEPREFIX=~/.local/share/rngr/wine/vara winecfg` -> Applications tab.
+- [ ] `WINEPREFIX=~/.local/share/ranger-radio/wine/vara winecfg` -> Applications tab.
   **Expect:** Windows version **Windows 7**.
 - [ ] `ranger mode winlink-vara`; start the VARA HF launcher; in VARA: Settings ->
   SoundCard (Digirig's card for input and output) and Settings -> VARA Setup -> TCP
@@ -397,8 +397,8 @@ installer will never fetch it). Install Wine first: `ranger setup --only wine` (
 - [ ] Unplug the radio and run it again. **Expect:** a red line "Radio device /dev/radio-cat
   is missing" with a Fix line; exit 1; plug back in, green again.
 - [ ] `ranger update --check` **Expect:** says whether a newer version exists.
-- [ ] `systemctl --user list-timers` shows rngr-update-check. With an older release checked
-  out, `systemctl --user start rngr-update-check.service`: a desktop notice appears once,
+- [ ] `systemctl --user list-timers` shows ranger-update-check. With an older release checked
+  out, `systemctl --user start ranger-update-check.service`: a desktop notice appears once,
   the Conky panel shows an **Update** row, and `ranger log --path` (in a terminal) prints the
   "is available" line. `ranger update --notify off` removes the timer.
 - [ ] `ranger radio --undo` then `ranger doctor --journal`.  **Expect:** the radio's
@@ -416,7 +416,7 @@ installer will never fetch it). Install Wine first: `ranger setup --only wine` (
   the new version.
 - [ ] Vicinae (Easy Install or `ranger setup --only vicinae`): Alt+Space opens and closes
   it, right away and after logging out and in; right-clicking a title bar still shows the
-  window menu; Keyboard settings > Shortcuts > Custom shows "Vicinae (rngr)";
+  window menu; Keyboard settings > Shortcuts > Custom shows "Vicinae (Ranger)";
   `xdg-open vicinae://toggle` opens it. With a pre-made "Vicinae" shortcut on Super+Space,
   installing leaves yours alone and Alt+Space still opens the window menu.
 - [ ] `ranger setup --remove vicinae`: Alt+Space opens the window menu again, the custom
@@ -429,7 +429,7 @@ installer will never fetch it). Install Wine first: `ranger setup --only wine` (
   `systemctl is-enabled keyd` says disabled, /etc/keyd/default.conf and
   /etc/systemd/system/keyd.service are gone.
 - [ ] Conky: the AmCON row shows a level within a minute of login
-  (`systemctl --user status rngr-amcon.timer`); Next net / Net time look right;
+  (`systemctl --user status ranger-amcon.timer`); Next net / Net time look right;
   uncomment CPU/Memory/Temp/Wi-Fi and check them (including `°C`).
 - [ ] `garim` and `varim` from the menu and `arim` from a terminal in any folder start
   and show your callsign.
@@ -438,14 +438,14 @@ installer will never fetch it). Install Wine first: `ranger setup --only wine` (
   blank or "missing image" square) for: js8call-improved, data2g (network icon), commstat and
   commstatone (CommStat picture), mercury (Mercury picture), ragtime,
   ardopcf (TNC picture), qttermtcp, yaac, uad-ng (phone), adamant (chat) and tuta (mail).
-  `ls ~/.local/share/icons/hicolor/*/apps/rngr-*.png` lists the files for the ones that use
+  `ls ~/.local/share/icons/hicolor/*/apps/ranger-*.png` lists the files for the ones that use
   a project picture, and the same entry as a desktop shortcut shows the same icon.
   **Record:** any entry whose icon is missing or the wrong picture.
 - [ ] Icons after an upgrade: on a machine installed with a version from before the icons,
   run `ranger update`. **Expect:** the menu entries now show their icons without installing
   anything again (log in again or run `gtk-update-icon-cache` only if the menu is stale), and
   QtTermTCP has a menu entry.
-- [ ] `ranger setup --remove <id>` for one of them: its `rngr-<id>.png` files are gone.
+- [ ] `ranger setup --remove <id>` for one of them: its `ranger-<id>.png` files are gone.
 
 ## 12a. Setup without a callsign (NOCALL)
 
@@ -489,14 +489,14 @@ Use a machine (or a fresh user) with no saved callsign. Needs the radio apps ins
 ## 14. ARDOP keying, Tri-Mode, ARDOP screen, Pat helpers
 
 - [ ] `ranger mode winlink-ardop` with a CAT radio: in ARIM or gARIM, connect or beacon.
-  **Expect:** the radio keys and unkeys, `systemctl --user status rngr-ardop-cat` is
+  **Expect:** the radio keys and unkeys, `systemctl --user status ranger-ardop-cat` is
   active; Pat over ARDOP keys only once (no double keying) and still QSYs. Repeat with an
   RTS (Digirig) radio.
 - [ ] During an ARDOP transmit, `pkill -9 ardopcf`. **Expect:** the radio is back on
-  receive within about 1 s and `journalctl --user -u rngr-ardop` shows the restart. Same
-  with `systemctl --user kill -s KILL rngr-ardop-cat` (the bridge): the radio un-keys and
+  receive within about 1 s and `journalctl --user -u ranger-ardop` shows the restart. Same
+  with `systemctl --user kill -s KILL ranger-ardop-cat` (the bridge): the radio un-keys and
   both come back.
-- [ ] `systemctl --user kill -s KILL rngr-rigctld`: ardop-cat, ardop and pat come back by
+- [ ] `systemctl --user kill -s KILL ranger-rigctld`: ardop-cat, ardop and pat come back by
   themselves within about 10 s.
 - [ ] `ranger mode trimode` (with a CM108/Digirig, and with an IC-7300): fldigi, JS8Call
   and ardopcf all decode at once with no pavucontrol changes, and each transmits on its
@@ -504,7 +504,7 @@ Use a machine (or a fresh user) with no saved callsign. Needs the radio apps ins
   microphone. Afterwards `ranger mode fldigi` uses the direct card again.
 - [ ] `ranger mode gui` is refused with the firewall off and works with it on (opens the
   ARDOP screen). From another LAN machine, port 8514 is blocked. Then
-  `sudo ufw allow 9999/tcp` and `systemctl --user restart rngr-ardop`: `ss -ltn` shows no
+  `sudo ufw allow 9999/tcp` and `systemctl --user restart ranger-ardop`: `ss -ltn` shows no
   listener on 8514, the journal says "left off", and `ranger doctor` reports the screen as
   a problem. `ranger mode gui` again opens it. Repeat in Tri-Mode.
 - [ ] `ranger mode packet`, then `sudo kissattach /tmp/kisstnc radio` and `axcall` work.
@@ -518,7 +518,7 @@ Use a machine (or a fresh user) with no saved callsign. Needs the radio apps ins
   (`ssh-copy-id`), run `ranger harden`, choose key-only SSH. **Expect:** a new login with
   the key works, `ssh -o PubkeyAuthentication=no user@host` is refused, and
   `ranger harden --undo` brings password login back. If the key login fails:
-  `sudo rm /etc/ssh/sshd_config.d/00-rngr-key-only.conf && sudo systemctl reload ssh`.
+  `sudo rm /etc/ssh/sshd_config.d/00-ranger-key-only.conf && sudo systemctl reload ssh`.
 - [ ] `ranger backup`, change a setting in fldigi, `ranger restore <file>`. **Expect:** the
   setting is back and the pre-restore copy is listed. Restore the backup on a second, fresh
   Mint machine with a different user name.
@@ -579,10 +579,10 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
 ## 17. Ranger catalog: CHIRP, Reticulum, Mercury, gateways
 
 - [ ] `ranger user --set-amrronnet` with AmRRON's values. **Expect:** `rnstatus` shows
-  AmRRONNet up; `systemctl --user status rngr-rnsd` is active. A first `ranger setup`
+  AmRRONNet up; `systemctl --user status ranger-rnsd` is active. A first `ranger setup`
   offers the same two hidden questions after the Winlink password.
 - [ ] `findvara` lists VARA gateways after `getvaralist`; `systemctl --user list-timers`
-  shows rngr-gatewaylist.
+  shows ranger-gatewaylist.
 - [ ] `ranger setup --only mercury`. **Expect:** the **Mercury Modem** window opens from the
   menu (Winlink and Packet) and `~/.config/mercury/mercury.ini` exists. With `[ptt] method =
   hamlib`, `hamlib_model = 2`, `device = 127.0.0.1:4532` and a mode running, Mercury keys
@@ -628,7 +628,7 @@ Install the tools first: `ranger setup --only meshcore-tools`.
   server anywhere.
 - [ ] Offline first: `ranger meshcore download --all`, then turn Wi-Fi off / unplug the
   network for every step below. **Expect:** "Saved N file(s)", files under
-  `~/.local/state/rngr/meshcore/<version>/`.
+  `~/.local/state/ranger-radio/meshcore/<version>/`.
 - [ ] ESP32, Companion Bluetooth, wiped first: `ranger meshcore`, search the board, pick
   "Companion, Bluetooth", answer **y** to "Wipe the board completely first?", confirm.
   **Expect:** the port offered is the board's, never the Digirig's (`/dev/radio-cat`);

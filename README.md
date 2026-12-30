@@ -17,7 +17,7 @@ command-line form.
 ## Install
 
 What the one line below does: it makes sure `git` is installed, downloads this
-project into `~/.local/share/rngr/src`, adds one command, `ranger`, to
+project into `~/.local/share/ranger-radio/src`, adds one command, `ranger`, to
 `~/.local/bin`, and starts `ranger setup`. Run it again any time to update. It never
 needs to be run as root; it asks for your password only when a step needs it.
 The first time, `ranger setup` offers to bring Linux Mint up to date before it
@@ -196,7 +196,7 @@ tested on real hardware yet, so they are left out of the menus and this page. Se
 [docs/not-ready.md](docs/not-ready.md) if you want to help test them.
 
 **AmRRONNet (Reticulum).** Installing Reticulum creates `~/.reticulum/config` (local
-network only) and starts `rnsd` for you (user service `rngr-rnsd`). To join AmRRON's
+network only) and starts `rnsd` for you (user service `ranger-rnsd`). To join AmRRON's
 hub, get the network name and passphrase from AmRRON, then run
 `ranger user --set-amrronnet` (setup also offers this on the first run). They are stored
 only on this computer, never shown.
@@ -212,9 +212,9 @@ tools stops gpsd from grabbing every USB serial port, so it leaves your radio al
 - **Conky panel.** Besides callsign, grid and time it can show AmRRON's current
   **AmCON level** (row `amcon`, fetched from amrron.com every 15 minutes while the row is
   shown), your **next net** (`nextnet`, `netwhen`; edit the schedule in
-  `~/.config/rngr/nets.conf`) and **CPU, memory, temperature and Wi-Fi** (`cpu`, `mem`,
+  `~/.config/ranger-radio/nets.conf`) and **CPU, memory, temperature and Wi-Fi** (`cpu`, `mem`,
   `temp`, `wifi`). If you installed before these rows existed, add the ones you want to
-  `~/.config/rngr/conky-sections` (see the comments at its top), then run
+  `~/.config/ranger-radio/conky-sections` (see the comments at its top), then run
   `ranger setup --only conky`.
 - **Menu.** After each install or removal, `ranger` sorts your programs into five groups in
   the menu's left column: **Radio**, **Winlink and Packet**, **Messaging**, **Security** and
@@ -224,7 +224,7 @@ tools stops gpsd from grabbing every USB serial port, so it leaves your radio al
 - **Vicinae launcher.** Press **Alt+Space**, type, and start apps or find files. On Mint,
   Alt+Space used to open a window's menu (Move, Resize, Close); that menu is still there
   when you right-click a window's title bar. `ranger` adds a shortcut called **Vicinae
-  (rngr)** in Keyboard settings; if you already open Vicinae with your own shortcut, it
+  (Ranger)** in Keyboard settings; if you already open Vicinae with your own shortcut, it
   leaves yours alone. Set it up or remove it from a terminal on your desktop (not over SSH).
 - **Caps Lock as a Hyper key** (optional): `ranger keys --hyper on`. Holding Caps Lock
   then counts as Ctrl+Alt+Shift+Super, so shortcuts you make with it never clash with a
@@ -322,7 +322,7 @@ checksum); about 20 nRF52 boards have none listed, and the command says so. RP20
 have no eraser (none is needed).
 
 **Offline:** `ranger meshcore download --all` (a few hundred MB) saves every file under
-`~/.local/state/rngr/meshcore/<version>/`; later flashes use those copies, with no
+`~/.local/state/ranger-radio/meshcore/<version>/`; later flashes use those copies, with no
 internet. Backups (`ranger backup`) do not include these saved files: after restoring onto a
 rebuilt machine, run `ranger meshcore download --all` again (while online) before flashing
 offline. Every file comes from MeshCore (its GitHub releases, or its web flasher for some
@@ -404,7 +404,7 @@ See `CONTRIBUTING.md` for the full list of rules.
   AmRRON's setup scripts, that installs AmRRON's forms, keys and reference links. It is not
   the unrelated `ranger` terminal file manager. Both use the command `ranger`: with both
   installed, `ranger` starts this one, and `/usr/bin/ranger` starts the file manager. Our
-  settings are in `~/.config/rngr`, so the two never mix files.
+  settings are in `~/.config/ranger-radio`, so the two never mix files.
 - **EmComm Tools Community** (ETC): the inspiration for a one-stop emcomm station
   on Linux. Their logos and images are not used here.
 - The authors of every program installed: Hamlib, fldigi and the Fl* suite, WSJT-X, JS8Call,

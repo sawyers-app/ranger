@@ -1,9 +1,9 @@
 {{! Pat Winlink client: web interface on http://localhost:8080. Config is ~/.config/pat/config.json (ranger user). }}
 [Unit]
-Description=rngr: Pat Winlink client
-After=rngr-rigctld.service rngr-ardop.service rngr-vara-hf.service rngr-vara-fm.service
-{{?XX_T_USE_RIGCTLD}}Requires=rngr-rigctld.service
-{{?XX_T_USE_RIGCTLD}}PartOf=rngr-rigctld.service
+Description=Ranger: Pat Winlink client
+After=ranger-rigctld.service ranger-ardop.service ranger-vara-hf.service ranger-vara-fm.service
+{{?XX_T_USE_RIGCTLD}}Requires=ranger-rigctld.service
+{{?XX_T_USE_RIGCTLD}}PartOf=ranger-rigctld.service
 StartLimitIntervalSec=60
 StartLimitBurst=3
 

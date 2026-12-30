@@ -95,9 +95,9 @@ apps_with_entries() {
 
 @test "offer: VARA launchers are included" {
   printf 'yes\n' > "$XX_STATE_DIR/desktop-shortcuts"
-  entry "$APPS/rngr-vara-hf.desktop" "/home/x/.local/share/rngr/bin/vara-hf"
+  entry "$APPS/ranger-vara-hf.desktop" "/home/x/.local/share/ranger-radio/bin/vara-hf"
   run _setup_desktop_offer < /dev/null
-  [ -f "$XX_DESKTOP_DIR/rngr-vara-hf.desktop" ]
+  [ -f "$XX_DESKTOP_DIR/ranger-vara-hf.desktop" ]
 }
 
 @test "offer: gio failing is a note with what to do, not an error" {
@@ -133,11 +133,11 @@ apps_with_entries() {
 
 @test "a VARA launcher that is there gets a desktop shortcut too" {
   apps_with_entries
-  entry "$APPS/rngr-vara-hf.desktop" "/home/x/.local/share/rngr/bin/vara-hf"
+  entry "$APPS/ranger-vara-hf.desktop" "/home/x/.local/share/ranger-radio/bin/vara-hf"
   run _setup_desktop_offer <<< y
   [ "$status" -eq 0 ]
   [ -f "$XX_DESKTOP_DIR/wsjtx.desktop" ]
-  [ -x "$XX_DESKTOP_DIR/rngr-vara-hf.desktop" ]
+  [ -x "$XX_DESKTOP_DIR/ranger-vara-hf.desktop" ]
 }
 
 @test "review: no answer (end of input) is not saved as no; asked again next time" {
