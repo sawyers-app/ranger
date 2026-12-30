@@ -167,6 +167,7 @@ one() {  # one shell command, as a word list
       fi ;;
     "cmd package resolve-activity"*)
       case "$a" in
+        *LAUNCHER*com.atakmap.app.civ) [ -n "${ADB_STUB_NO_LAUNCHER:-}" ] || printf 'priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\ncom.atakmap.app.civ/com.atakmap.app.ATAKActivityCiv\n'; exit 0 ;;
         *HOME*) [ -f "$P/home" ] && printf 'priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\n%s/.Launcher\n' "$(cat "$P/home")" ;;
         *VIEW*) [ -f "$P/browser" ] && printf 'priority=0 preferredOrder=0 match=0x208000 specificIndex=-1 isDefault=true\n%s/.Browser\n' "$(cat "$P/browser")" ;;
       esac

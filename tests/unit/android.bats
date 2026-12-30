@@ -606,6 +606,52 @@ atak_web() {
   grep -qx '/sdcard/atak/overlays/Mine.kml' "$P/pushed"
 }
 
+# kml_zip <fixture>: ATAK is on the phone and the KML folder holds that zip.
+kml_zip() {
+  atak_on_phone 5.6.0.18
+  mkdir -p "$FILES/KML"; cp "$REPO_ROOT/tests/fixtures/$1" "$FILES/KML/Layers.zip"
+}
+
+@test "atak: a zip of state layers -> only the states picked go to ATAK's overlays; a wrong code is asked again" {
+  kml_zip kml-states.zip
+  run -0 android --step atak --files "$FILES" < <(printf 'mt, zz\nmt, id\n')
+  [[ "$output" == *"4 map layers, by state: ID MT WA"* ]]
+  [[ "$output" == *"Not in Layers.zip: ZZ"* ]]
+  [ "$(grep -c '^/sdcard/atak/overlays/' "$P/pushed")" -eq 3 ]
+  grep -qx '/sdcard/atak/overlays/ID_Test.kmz' "$P/pushed"
+  grep -qx '/sdcard/atak/overlays/MT_Test_2.kmz' "$P/pushed"
+  run -1 grep -q 'Layers.zip\|/\._' "$P/pushed"
+  [ -z "$(find "$XDG_CACHE_HOME" -name 'kml.*')" ]
+}
+
+@test "atak: a zip of state layers -> 'all' loads every one; Enter leaves the zip for a manual import" {
+  kml_zip kml-states.zip
+  run -0 android --step atak --files "$FILES" < <(printf 'all\n')
+  [ "$(grep -c '^/sdcard/atak/overlays/' "$P/pushed")" -eq 4 ]
+  : > "$P/pushed"
+  run -0 android --step atak --files "$FILES" < <(printf '\n')
+  [ "$(cat "$P/pushed")" = /sdcard/Download/rngr-atak/Layers.zip ]
+}
+
+@test "atak: a zip of other KML layers is loaded after one yes" {
+  kml_zip kml-layers.zip
+  run -0 android --step atak --files "$FILES" < <(printf 'y\n')
+  grep -qx '/sdcard/atak/overlays/rivers.kml' "$P/pushed"
+  grep -qx '/sdcard/atak/overlays/towns.KMZ' "$P/pushed"
+}
+
+@test "atak: at the end ATAK is opened on the phone, with the taps that are left" {
+  atak_on_phone 5.6.0.18
+  run -0 android --step atak --files "$FILES" < /dev/null
+  grep -qx 'am start -n com.atakmap.app.civ/com.atakmap.app.ATAKActivityCiv' "$P/am-started"
+  [[ "$output" == *"ATAK is opening"*"Tool Preferences > Plugins"* ]]
+  rm -f "$P/am-started"
+  export ADB_STUB_NO_LAUNCHER=1
+  run -0 android --step atak --files "$FILES" < /dev/null
+  [ ! -e "$P/am-started" ]
+  [[ "$output" == *"Open ATAK on the phone."* ]]
+}
+
 @test "atak: your own APK in the folder is used, without a download" {
   moto_phone; atak_web
   printf 'x' > "$FILES/ATAK-CIV-5.6.0.18.apk"

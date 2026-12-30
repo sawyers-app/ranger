@@ -564,6 +564,8 @@ Samsung A16 5G; any other phone is a model the steps were not written for).
 - [ ] GPS outdoors: note the time to first fix (especially on the G Play 2024).
 - [ ] ATAK step with no APK in the files folder: say yes to the download. **Expect:** about 365 MB
   with a live size, the signature check, ATAK and the seven plugins installed.
+- [ ] ATAK step with a zip of state layers in `KML`: pick two states. **Expect:** only those layers
+  are copied and show in Overlay Manager. At the end ATAK opens by itself on the phone.
 - [ ] ATAK-CIV 5.6.x starts, the UV-CORE plugin loads, KML files show, and
   `rngr android --restore --all` turns everything back on.
 

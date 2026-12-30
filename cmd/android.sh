@@ -796,7 +796,6 @@ _android_plugins() {
     [[ "$known" == *" ${f##*/} "* ]] && continue
     ui_note "${f##*/} is not on the pinned plugin list ($tsv), so it was not installed. Install it by hand in ATAK if you trust it."
   done
-  ui_note "In ATAK: Settings > Tool Preferences > Plugins, load each plugin (UV-CORE: then Tools > UV-PRO to pair the radio)."
   return "$rc"
 }
 
@@ -828,6 +827,77 @@ _android_get_atak() {
     and_fail "ATAK-CIV did not install on the phone." "Check that ${apk##*/} is the ATAK-CIV APK, then run: ${XX_PREFIX} android --step atak"
     return 1
   fi
+}
+
+# _android_kml_zip <zip> <folder on the phone>: unpack a zip of KML/KMZ layers and copy them
+# to where ATAK loads them by itself. When every layer is named after a US state (ID_x.kmz)
+# it asks which states; else whether to load them all.
+# rc 0 done; 1 a layer did not copy; 2 left alone (no layers in it, unreadable, or declined).
+_android_kml_zip() {
+  local zip="$1" dest="$2" name="${1##*/}" tmp f ans="" c st rc=0
+  local -a layers=() pick=()
+  command -v unzip >/dev/null 2>&1 || return 2
+  tmp="$(mktemp -d "$XX_CACHE_DIR/kml.XXXXXX")" || { log_error "Could not make a temporary folder. Free some disk space."; return 2; }
+  # -j drops the folders inside the zip, so nothing can land outside the temporary folder.
+  run_logged unzip -q -o -j "$zip" -d "$tmp" -x '__MACOSX/*' '*/._*' || log_info "unzip had a problem with $name; using what it unpacked."
+  for f in "$tmp"/*; do
+    if [ ! -f "$f" ] || [ -L "$f" ]; then continue; fi
+    case "${f,,}" in *.kml|*.kmz) layers+=("$f") ;; esac
+  done
+  if [ "${#layers[@]}" -eq 0 ]; then rm -rf "$tmp"; return 2; fi
+  st=" "
+  for f in "${layers[@]}"; do
+    c="${f##*/}"
+    if [[ ! "$c" =~ ^[A-Z][A-Z]_ ]]; then st=""; break; fi
+    [[ "$st" == *" ${c:0:2} "* ]] || st+="${c:0:2} "
+  done
+  if [ -n "$st" ]; then
+    ui_note "$name has ${#layers[@]} map layers, by state:$st"
+    while :; do
+      ans="$(ui_input "Which states do you want in ATAK? (such as ID MT WA, or all; Enter for none)")" || ans=""
+      ans="${ans^^}"; ans="${ans//,/ }"
+      pick=()
+      [ -n "${ans//[[:space:]]/}" ] || break
+      if [[ "$ans" =~ ^[[:space:]]*ALL[[:space:]]*$ ]]; then pick=("${layers[@]}"); break; fi
+      local bad="" w
+      local -a words=()
+      read -ra words <<< "$ans"
+      for w in "${words[@]}"; do
+        if [[ ! "$w" =~ ^[A-Z][A-Z]$ ]] || [[ "$st" != *" $w "* ]]; then bad+="$w "; fi
+      done
+      if [ -n "$bad" ]; then ui_note "Not in $name: ${bad% }. Use the two-letter codes above."; continue; fi
+      for f in "${layers[@]}"; do
+        c="${f##*/}"
+        [[ " ${words[*]} " != *" ${c:0:2} "* ]] || pick+=("$f")
+      done
+      break
+    done
+  elif ui_confirm "Load the ${#layers[@]} map layers from $name into ATAK?" --default-yes; then
+    pick=("${layers[@]}")
+  fi
+  if [ "${#pick[@]}" -eq 0 ]; then rm -rf "$tmp"; return 2; fi
+  for f in "${pick[@]}"; do _android_push "$f" "$dest" || rc=1; done
+  rm -rf "$tmp"
+  return "$rc"
+}
+
+# _android_open_atak: start ATAK on the phone and list the taps only a person can do.
+_android_open_atak() {
+  local out comp
+  out="$(and_sh "cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $AND_ATAK_PKG")" || out=""
+  comp="$(printf '%s\n' "$out" | tail -n 1)"
+  if [[ "$comp" =~ ^com\.atakmap\.app\.civ/[A-Za-z0-9_.]+$ ]] \
+    && out="$(and_sh "am start -n $comp")" && [[ "$out" != *Error* ]]; then
+    ui_ok "ATAK is opening on the phone."
+  else
+    ui_note "Open ATAK on the phone."
+  fi
+  printf '%s\n' "On the phone:" \
+    "  1. Allow what ATAK asks for: location, files, notifications." \
+    "  2. Settings > Tool Preferences > Plugins: load each plugin." \
+    "  3. For a UV-PRO radio: Tools > UV-PRO, and pair it." \
+    "KML layers show under Overlay Manager; map sources under Maps."
+  _android_pause "Press Enter when you are done in ATAK."
 }
 
 # KML, maps and forms are copied even when ATAK is not there yet, ready for later.
@@ -865,6 +935,10 @@ _step_atak() {
     [ -f "$f" ] || continue
     case "$(printf '%s' "${f##*/}" | tr '[:upper:]' '[:lower:]')" in
       *.kml|*.kmz) dest="$overlays" ;;
+      *.zip)
+        st=0; _android_kml_zip "$f" "$overlays" || st=$?
+        case "$st" in 0) continue ;; 1) rc=1; continue ;; esac
+        dest="$other" ;;
       *) dest="$other" ;;
     esac
     _android_push "$f" "$dest" || rc=1
@@ -879,13 +953,13 @@ _step_atak() {
     [ -f "$f" ] || continue
     _android_push "$f" "$forms" || rc=1
   done
-  [ "$no_atak" -ne 0 ] || ui_note "Open ATAK and allow what it asks for (location, files, notifications). KML layers show under Overlay Manager; map sources under Maps."
   [ "$n" -eq 0 ] || ui_note "Files ATAK does not load by itself (like .zip shapefiles) are in Download/rngr-atak: in ATAK, Import > Local SD, then pick them."
   [ "$no_atak" -eq 0 ] || return "$no_atak"
   if [ "$rc" -ne 0 ]; then
     and_fail "Some ATAK files did not install or copy (see above)." "Unlock the phone and run: ${XX_PREFIX} android --step atak"
     return 1
   fi
+  _android_open_atak
   and_mark_done atak
 }
 

@@ -279,7 +279,8 @@ texting and emergency calling are never touched. Ranger offers to download ATAK-
 from the address AmRRON's ATAK installer uses, and gets the plugins from their GitHub
 releases; each file must match its pinned checksum and signature. Put your own KML, map
 sources and forms (and an ATAK-CIV APK, if you prefer yours) in the `Android/`
-folder, or pass `--files`.
+folder, or pass `--files`. A zip
+of KML or KMZ layers is unpacked for you; if they are named by state, you pick the states.
 With the phone plugged in by USB, the steps that need to know the phone's brand find it themselves and skip the question.
 Once HeliBoard is installed, `rngr android` switches it on and makes it the keyboard itself. The debloat step also switches off the phone's own browser and file manager, so install the ones you want first (such as Fennec and Material Files); a keyboard you type with always stays. The AmRRON public PGP keys are always copied to the phone, and opened in OpenKeychain when it is installed. MeshCore and NXP TagWriter are only on Google Play: if Aurora Store is on the phone, the Obtainium step opens each one there for you to tap Install.
 
